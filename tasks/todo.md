@@ -8,23 +8,23 @@ Por tarea registrar: estado, evidencia de verificación, commit(s) y limitacione
 
 ## Consulta aumentada de productos por QR — prioridad actual
 
-Estado: plan preparado; todas las tareas QR permanecen pendientes. Detalle: [ra_productos_qr.md](ra_productos_qr.md).
+Estado: QR-01 completada; QR-02 a QR-10 permanecen pendientes. Detalle: [ra_productos_qr.md](ra_productos_qr.md).
 El flujo actual de RA de estanterías no satisface por sí mismo la nueva consulta de productos.
 
 ### QR-01. Definir el contrato y los estados de consulta
 
-- [ ] Implementado, verificado y registrado en Git.
+- [x] Implementado, verificado y registrado en Git.
 - Dependencias: Ninguna.
 - Archivos probables: `app/src/main/java/com/example/dajho/QrProductState.kt`, `app/src/main/java/com/example/dajho/QrPayload.kt`, `app/src/test/java/com/example/dajho/QrPayloadTest.kt`.
 - Commit previsto: `feat: definir la consulta aumentada de productos por SKU`.
 
 Criterios:
-- [ ] El QR contiene únicamente el SKU de una variante; no incluye precio, stock, datos del negocio ni direcciones ejecutables.
-- [ ] Estados explícitos: buscando QR, buscando producto, producto visible, desconocido, dato local, seguimiento perdido y error/permiso.
-- [ ] Validar longitud y formato contra el esquema real sin cambiar arbitrariamente mayúsculas, guiones o identidad del SKU; no abrir enlaces ni ejecutar el contenido.
+- [x] El QR contiene únicamente el SKU de una variante; no incluye precio, stock, datos del negocio ni direcciones ejecutables.
+- [x] Estados explícitos: buscando QR, buscando producto, producto visible, desconocido, dato local, seguimiento perdido y error/permiso.
+- [x] Validar longitud y formato contra el esquema real sin cambiar arbitrariamente mayúsculas, guiones o identidad del SKU; no abrir enlaces ni ejecutar el contenido.
 
-Verificación: Pruebas unitarias: QR vacío, inválido, SKU válido y transiciones; comprobar que no se crean ventas ni movimientos.
-Resultado/evidencia: pendiente. Hash del commit: pendiente.
+Verificación: `:app:testDebugUnitTest` — 68 pruebas exitosas, incluyendo vacío, inválido, SKU válido, transiciones y respuestas obsoletas. El contrato no contiene operaciones de ventas ni movimientos.
+Resultado/evidencia: completado en el commit de QR-01.
 
 ### QR-02. Preparar cámara y lectura QR continua
 
