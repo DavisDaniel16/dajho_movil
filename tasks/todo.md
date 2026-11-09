@@ -1,5 +1,8 @@
 # Seguimiento del cierre de brechas DAJHO
 
+> Trabajo actual: [mapas y realidad aumentada](mapas_ra.md). Las 40 tareas siguientes permanecen pendientes.
+
+
 Plan: [plan.md](plan.md). Todas las tareas de implementación comienzan pendientes.
 Por tarea registrar: estado, evidencia de verificación, commit(s) y limitaciones. No marcar hecho solo por existir código.
 

@@ -1,5 +1,8 @@
 # Plan de cierre de brechas de DAJHO
 
+> Prioridad actual aprobada: mapas de proveedores y realidad aumentada de estanterías. El cierre de brechas sigue pendiente y se retomará después. Ver [mapas_ra.md](mapas_ra.md).
+
+
 Fecha: 2026-11-09. Estado: planificación; implementación pendiente.
 Seguimiento: [todo.md](todo.md).
 
