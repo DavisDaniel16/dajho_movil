@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.activity.ktx)
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("org.maplibre.gl:android-sdk:13.7.1")
 
     // Serialization
     implementation(libs.kotlinx.serialization.json)

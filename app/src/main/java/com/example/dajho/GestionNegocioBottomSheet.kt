@@ -54,6 +54,7 @@ class GestionNegocioBottomSheet() : BottomSheetDialogFragment() {
             ModuloGestionItem("cliente", "Clientes", "Directorio, contacto y datos de clientes", R.drawable.ic_clients, "#DBEAFE"),
             ModuloGestionItem("planes", "Planes y pagos", "Suscripción activa, límites y comprobantes", R.drawable.ic_shopping_bag, "#E0F2FE"),
             ModuloGestionItem("proveedor", "Proveedores", "Gestión y contactos de proveedores", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
+            ModuloGestionItem("mapa_proveedores", "Mapa de proveedores", "Ubicaciones y rutas para tus compras", R.drawable.ic_providers, "#DBEAFE", soloPropietario = true),
             ModuloGestionItem("compra", "Compras", "Registro e historial de compras de insumos", R.drawable.ic_cart, "#FFEDD5", soloPropietario = true),
             ModuloGestionItem("categoria", "Categorías", "Clasificación y catálogo de categorías", R.drawable.ic_catalog, "#F3E8FF", soloPropietario = true),
             ModuloGestionItem("temporada", "Temporadas", "Organización de productos por temporada", R.drawable.ic_inventory, "#FCE7F3", soloPropietario = true),

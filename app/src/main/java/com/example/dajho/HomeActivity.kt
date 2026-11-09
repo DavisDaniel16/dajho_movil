@@ -144,6 +144,8 @@ class HomeActivity : ProtectedActivity() {
                         putExtra(EXTRA_ES_PROPIETARIO, esPropietario())
                     }
                     perfilLauncher.launch(intent)
+                } else if (moduleKey == "mapa_proveedores") {
+                    replaceFragment(ProviderMapFragment())
                 } else {
                     replaceFragment(ManagementFragment.newInstance(moduleKey))
                 }
