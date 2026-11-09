@@ -74,6 +74,11 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("org.maplibre.gl:android-sdk:13.7.1")
     implementation("com.google.ar:core:1.57.0")
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.camera.mlkit.vision)
+    implementation(libs.mlkit.barcode)
 
     // Serialization
     implementation(libs.kotlinx.serialization.json)
