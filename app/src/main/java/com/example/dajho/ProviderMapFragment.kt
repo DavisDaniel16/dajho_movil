@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -46,28 +45,27 @@ class ProviderMapFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         MapLibre.getInstance(requireContext())
-        val root = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16, 8, 16, 8)
-        }
-        root.addView(TextView(requireContext()).apply { text = "Mapa de proveedores"; textSize = 23f })
-        status = TextView(requireContext()).apply { text = "Cargando proveedores…" }
-        root.addView(status)
-        choose = MaterialButton(requireContext()).apply { text = "Seleccionar proveedor"; isEnabled = false }
-        root.addView(choose)
-        address = TextInputEditText(requireContext()).apply {
-            hint = "Dirección o referencia"; id = View.generateViewId()
-        }
-        root.addView(address)
-        val actions = LinearLayout(requireContext())
-        save = MaterialButton(requireContext()).apply { text = "Guardar punto"; isEnabled = false }
-        route = MaterialButton(requireContext()).apply { text = "Cómo llegar"; isEnabled = false }
-        actions.addView(save, LinearLayout.LayoutParams(0, -2, 1f))
-        actions.addView(route, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(actions)
-        val mv = MapView(requireContext())
+        val root = inflater.inflate(R.layout.fragment_provider_map, container, false)
+        root.findViewById<TextView>(R.id.spatialHeaderTitle).setText(R.string.spatial_map_title)
+        root.findViewById<TextView>(R.id.spatialHeaderSubtitle).setText(R.string.spatial_map_subtitle)
+        root.findViewById<android.widget.ImageView>(R.id.spatialHeaderIcon).setImageResource(R.drawable.ic_map_pin)
+        status = root.findViewById(R.id.tvMapStatus)
+        choose = root.findViewById(R.id.btnMapProvider)
+        address = root.findViewById(R.id.etMapAddress)
+        save = root.findViewById(R.id.btnMapSave)
+        route = root.findViewById(R.id.btnMapRoute)
+        val mv = MapView(root.context)
         mapView = mv
-        root.addView(mv, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.findViewById<android.widget.FrameLayout>(R.id.mapContainer).addView(
+            mv, android.widget.FrameLayout.LayoutParams(-1, -1)
+        )
+        mv.setOnTouchListener { touched, event ->
+            val finished = event.actionMasked == android.view.MotionEvent.ACTION_UP ||
+                event.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+            touched.parent?.requestDisallowInterceptTouchEvent(!finished)
+            if (event.actionMasked == android.view.MotionEvent.ACTION_UP) touched.performClick()
+            false
+        }
         mv.onCreate(state?.getBundle("map"))
         selected = state?.getLong("provider")?.takeIf { it > 0 }
         if (state?.containsKey("lat") == true) draft = GeoPoint(state.getDouble("lat"), state.getDouble("lon"))
@@ -100,7 +98,7 @@ class ProviderMapFragment : Fragment() {
 
     override fun onViewCreated(view: View, state: Bundle?) {
         choose.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext()).setTitle("Proveedor")
+            MaterialAlertDialogBuilder(choose.context).setTitle("Proveedor")
                 .setItems(providers.map { it.str("nombre") }.toTypedArray()) { _, index ->
                     providers[index].str("id").toLongOrNull()?.let(::selectProvider)
                 }.show()
@@ -166,6 +164,8 @@ class ProviderMapFragment : Fragment() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 status.text = e.userMessage("cargar proveedores")
+            } finally {
+                view.findViewById<View>(R.id.mapLoading).visibility = View.GONE
             }
         }
     }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Dajho.Spatial.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingHorizontal="24dp" android:hint="@string/spatial_shelf_name" app:helperText="@string/spatial_shelf_example">
+    <com.google.android.material.textfield.TextInputEditText android:id="@+id/etShelfName"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_primary"
+        android:inputType="textCapSentences" android:maxLength="60" android:maxLines="2" />
+</com.google.android.material.textfield.TextInputLayout>

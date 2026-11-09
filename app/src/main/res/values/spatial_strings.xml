@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spatial_map_title">Mapa de proveedores</string>
+    <string name="spatial_map_subtitle">Ubicaciones y rutas para tus compras</string>
+    <string name="spatial_choose_provider">Seleccionar proveedor</string>
+    <string name="spatial_address">Dirección o referencia</string>
+    <string name="spatial_save_point">Guardar punto</string>
+    <string name="spatial_route">Cómo llegar</string>
+    <string name="spatial_loading_providers">Cargando proveedores…</string>
+    <string name="spatial_local_map">Ubicaciones en este dispositivo. El mapa necesita internet.</string>
+    <string name="spatial_map_hint">Selecciona un proveedor y toca el mapa para ubicarlo.</string>
+    <string name="spatial_map_content">Mapa interactivo de ubicaciones de proveedores</string>
+    <string name="spatial_shelves_title">Estanterías</string>
+    <string name="spatial_shelves_subtitle">Organiza y encuentra tus productos</string>
+    <string name="spatial_local_shelves">Asignaciones en este dispositivo. El stock puede tener cambios pendientes de sincronización.</string>
+    <string name="spatial_refresh">Actualizar</string>
+    <string name="spatial_new_shelf">Nueva estantería</string>
+    <string name="spatial_loading_shelves">Consultando estanterías…</string>
+    <string name="spatial_empty_shelves">Organiza tu primera estantería</string>
+    <string name="spatial_empty_shelves_owner">Asigna productos e imprime su marcador para consultarlos con la cámara.</string>
+    <string name="spatial_empty_shelves_seller">El propietario debe configurar las estanterías en este dispositivo.</string>
+    <string name="spatial_shelf_ar">Ver en realidad aumentada</string>
+    <string name="spatial_marker">Ver marcador</string>
+    <string name="spatial_edit">Cambiar variantes</string>
+    <string name="spatial_delete">Eliminar estantería</string>
+    <string name="spatial_options">Opciones de %1$s</string>
+    <string name="spatial_no_variants">Las variantes asignadas no están disponibles en el catálogo local.</string>
+    <string name="spatial_shelf_name">Nombre de la estantería</string>
+    <string name="spatial_shelf_example">Ejemplo: Calzado / Estantería A</string>
+    <string name="spatial_cancel">Cancelar</string>
+    <string name="spatial_select_variants">Elegir variantes</string>
+    <string name="spatial_print_marker">Imprimir PDF</string>
+    <string name="spatial_close">Cerrar</string>
+    <string name="spatial_marker_hint" formatted="false">Imprime al 100 % y coloca la imagen de 15 × 15 cm en esta estantería.</string>
+    <string name="spatial_retry">Reintentar</string>
+    <string name="spatial_ar_title">Inventario en realidad aumentada</string>
+    <string name="spatial_ar_subtitle">Información vinculada a tu estantería</string>
+    <string name="spatial_ar_preparing">Preparando estantería…</string>
+    <string name="spatial_ar_start">Activar cámara</string>
+    <string name="spatial_ar_back">Estanterías</string>
+    <string name="spatial_ar_preview_title">Consulta tu estantería</string>
+    <string name="spatial_ar_preview_hint">Activa la cámara y enfoca el marcador impreso de 15 × 15 cm.</string>
+    <string name="spatial_ar_tracked">Estantería reconocida. Información vinculada al marcador.</string>
+    <string name="spatial_ar_searching">Apunta al marcador completo, plano y con buena luz.</string>
+    <string name="spatial_shelf_label">Estantería · %1$s</string>
+    <plurals name="spatial_variant_count">
+        <item quantity="one">%d variante asignada</item>
+        <item quantity="other">%d variantes asignadas</item>
+    </plurals>
+</resources>

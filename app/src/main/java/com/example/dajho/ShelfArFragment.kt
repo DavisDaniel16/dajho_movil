@@ -3,7 +3,6 @@ package com.example.dajho
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
@@ -49,21 +48,18 @@ class ShelfArFragment : Fragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
-        val root = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-        status = TextView(requireContext()).apply {
-            text = "Preparando estantería…"; setPadding(16, 12, 16, 12)
+        val root = inflater.inflate(R.layout.fragment_shelf_ar, container, false)
+        root.findViewById<TextView>(R.id.spatialHeaderTitle).setText(R.string.spatial_ar_title)
+        root.findViewById<TextView>(R.id.spatialHeaderSubtitle).setText(R.string.spatial_ar_subtitle)
+        root.findViewById<ImageView>(R.id.spatialHeaderIcon).setImageResource(R.drawable.ic_camera)
+        status = root.findViewById(R.id.tvArStatus)
+        start = root.findViewById(R.id.btnArStart)
+        root.findViewById<MaterialButton>(R.id.btnArBack).setOnClickListener {
+            (activity as? HomeActivity)?.replaceFragment(ShelvesFragment())
         }
-        root.addView(status)
-        start = MaterialButton(requireContext()).apply { text = "Activar cámara"; isEnabled = false }
-        val controls = LinearLayout(requireContext())
-        controls.addView(MaterialButton(requireContext()).apply {
-            text = "Volver a estanterías"
-            setOnClickListener { (activity as? HomeActivity)?.replaceFragment(ShelvesFragment()) }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(start, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(controls)
-        val scene = FrameLayout(requireContext())
-        val surface = GLSurfaceView(requireContext())
+        val scene = root.findViewById<FrameLayout>(R.id.arScene)
+        panel = root.findViewById(R.id.arStockPanel)
+        val surface = GLSurfaceView(root.context)
         glView = surface
         surface.setEGLContextClientVersion(2)
         surface.preserveEGLContextOnPause = true
@@ -74,23 +70,16 @@ class ShelfArFragment : Fragment() {
                 panel.visibility = if (point == null) View.INVISIBLE else View.VISIBLE
                 if (point != null) {
                     panel.translationX = point.x - panel.width / 2f
-                    panel.translationY = point.y - panel.height - 12f
-                    status.text = "Estantería reconocida. Información vinculada al marcador."
-                } else status.text = "Apunta al marcador completo, plano y con buena luz."
+                    panel.translationY = point.y - panel.height - 12f * resources.displayMetrics.density
+                    if (status.text != getString(R.string.spatial_ar_tracked)) status.setText(R.string.spatial_ar_tracked)
+                } else if (status.text != getString(R.string.spatial_ar_searching)) status.setText(R.string.spatial_ar_searching)
             } },
             { message -> surface.post {
                 if (glView === surface) { pauseCamera(); userStarted = false; status.text = message; start.isEnabled = true }
             } }
         )
         surface.setRenderer(renderer)
-        scene.addView(surface, FrameLayout.LayoutParams(-1, -1))
-        panel = TextView(requireContext()).apply {
-            textSize = 15f; setTextColor(Color.WHITE); setBackgroundColor(Color.argb(235, 15, 35, 55))
-            setPadding(18, 12, 18, 12); visibility = View.INVISIBLE
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        scene.addView(panel, FrameLayout.LayoutParams((270 * resources.displayMetrics.density).toInt(), -2))
-        root.addView(scene, LinearLayout.LayoutParams(-1, 0, 1f))
+        scene.addView(surface, 0, FrameLayout.LayoutParams(-1, -1))
         userStarted = state?.getBoolean("started") ?: false
         permissionRequested = state?.getBoolean("asked") ?: false
         return root
@@ -101,7 +90,7 @@ class ShelfArFragment : Fragment() {
             if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                 if (permissionRequested && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + requireContext().packageName)))
-                } else MaterialAlertDialogBuilder(requireContext()).setTitle("Ver estantería en realidad aumentada")
+                } else MaterialAlertDialogBuilder(start.context).setTitle("Ver estantería en realidad aumentada")
                     .setMessage("La cámara reconoce el marcador impreso para ubicar la información. Esta función utiliza Servicios de Google Play para RA. Puedes seguir consultando el inventario sin cámara.")
                     .setNegativeButton("Cancelar", null).setPositiveButton("Continuar") { _, _ ->
                         permissionRequested = true
@@ -178,6 +167,7 @@ class ShelfArFragment : Fragment() {
                 renderer.failed = false
                 session!!.resume()
                 running = true
+                view?.findViewById<View>(R.id.arPlaceholder)?.visibility = View.GONE
                 glView?.onResume()
                 status.text = "Busca el marcador completo. Mueve el teléfono lentamente."
             } catch (e: Exception) {
@@ -199,6 +189,7 @@ class ShelfArFragment : Fragment() {
         renderer.clearAnchor()
         session?.pause()
         panel.visibility = View.INVISIBLE
+        view?.findViewById<View>(R.id.arPlaceholder)?.visibility = View.VISIBLE
     }
 
     override fun onResume() { super.onResume(); if (userStarted && shelf != null) resumeCamera() }

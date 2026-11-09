@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true"
+    android:background="@color/bg_app" android:theme="@style/ThemeOverlay.Dajho.Spatial">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <include layout="@layout/include_spatial_header" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingVertical="12dp" android:text="@string/spatial_local_map" android:textSize="12sp" android:textColor="@color/text_secondary" />
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Dajho.Spatial.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnMapProvider"
+                    style="@style/Widget.Dajho.Spatial.SecondaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/spatial_choose_provider" android:enabled="false" app:icon="@drawable/ic_providers" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Dajho.Spatial.Input"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:hint="@string/spatial_address" app:startIconDrawable="@drawable/ic_map_pin" app:startIconTint="@color/text_secondary">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/etMapAddress"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:inputType="textPostalAddress" android:maxLines="3" android:textColor="@color/text_primary" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:layout_marginTop="12dp">
+                    <ProgressBar android:id="@+id/mapLoading" android:layout_width="24dp" android:layout_height="24dp"
+                        android:layout_marginEnd="12dp" android:indeterminateTint="@color/sale_accent" />
+                    <TextView android:id="@+id/tvMapStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:text="@string/spatial_loading_providers" android:textSize="13sp" android:textColor="@color/text_secondary"
+                        android:accessibilityLiveRegion="polite" />
+                </LinearLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnMapSave"
+                    style="@style/Widget.Dajho.Spatial.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:text="@string/spatial_save_point" android:enabled="false" app:icon="@drawable/ic_check" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnMapRoute"
+                    style="@style/Widget.Dajho.Spatial.SecondaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/spatial_route" android:enabled="false" app:icon="@drawable/ic_map_pin" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Dajho.Spatial.Card"
+            android:layout_width="match_parent" android:layout_height="320dp" android:layout_marginTop="16dp" android:clipToOutline="true">
+            <FrameLayout android:id="@+id/mapContainer" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:contentDescription="@string/spatial_map_content" />
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

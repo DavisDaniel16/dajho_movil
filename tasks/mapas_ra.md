@@ -12,7 +12,8 @@ Prioridad aprobada por el usuario. Las 40 tareas de cierre de brechas anteriores
 - [x] Cámara y RA opcionales, sin restringir toda la app a equipos compatibles.
   Commit: b434a1b — chore: habilitar camara y realidad aumentada opcional.
 - [x] Compilación de la app, APK instrumentado, pruebas unitarias y lint.
-- [ ] Ejecutar pruebas instrumentadas y validación visual en un dispositivo conectado.
+- [x] Ejecutar pruebas instrumentadas de temas y almacenamiento: 4 casos correctos en SM-S908E (Android 16).
+- [ ] Completar validación visual interactiva en el teléfono desbloqueado.
 - [ ] Validar reconocimiento y estabilidad del marcador impreso con cámara real antes de la demostración.
 
 Las casillas de código indican implementación compilada, no certifican funcionamiento físico de RA. El dispositivo no estaba conectado durante la implementación.
@@ -54,12 +55,16 @@ El patrón del marcador es determinista por estantería y no cambia al editar su
 - assembleDebug: exitoso.
 - assembleDebugAndroidTest: exitoso; compila pruebas de persistencia y aislamiento por negocio.
 - lintDebug: exitoso, con recomendaciones de estilo y recursos de texto. No se deshabilitaron detectores para estas funciones.
-- studio_ui_state: no encontró dispositivos en ejecución. Por ello no se ejecutaron pruebas instrumentadas ni cámara real.
+- Verificación inicial: no había dispositivo conectado. En la revisión de diseño se conectó un SM-S908E (Android 16): SpatialThemeTest (claro/oscuro), ProviderLocationStoreTest y ShelfStoreTest terminaron correctamente, 4 casos en total.
+- La revisión por studio_ui_state encontró el teléfono bloqueado. Las pruebas instrumentadas no sustituyen la inspección visual de la app desbloqueada ni validan el seguimiento físico del marcador.
 - No se han desplegado cambios ni migraciones de Supabase.
 - Los cambios de recuperación de contraseña que ya existían se mantuvieron fuera de los commits de esta función.
 
 Para ejecutar las pruebas de almacenamiento al conectar un dispositivo:
 `.\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.dajho.ProviderLocationStoreTest,com.example.dajho.ShelfStoreTest`
+
+## Revisión de diseño DAJHO
+Las pantallas de mapas, estanterías y RA utilizan layouts XML con estilos compartidos que reutilizan la paleta día/noche existente, ThemeOverlay.Dajho.Sale, colores de botones habilitados/deshabilitados, tarjetas de 16 dp, campos delineados y espaciado de 16 dp. Se reutilizan los iconos de inventario, proveedores, edición e impresión y se incorporan iconos de cámara y ubicación del mismo tipo vectorial. Las acciones de edición y eliminación se agrupan en Opciones para conservar jerarquía. El panel de RA adapta fondo, borde y texto al tema. Las pruebas comprueban inflación, fondos, texto y tintes reales en claro y oscuro.
 
 ## Fuentes técnicas
 - https://maplibre.org/maplibre-native/android/examples/getting-started/
