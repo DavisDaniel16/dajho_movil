@@ -55,7 +55,13 @@ class ShelfArFragment : Fragment() {
         }
         root.addView(status)
         start = MaterialButton(requireContext()).apply { text = "Activar cámara"; isEnabled = false }
-        root.addView(start)
+        val controls = LinearLayout(requireContext())
+        controls.addView(MaterialButton(requireContext()).apply {
+            text = "Volver a estanterías"
+            setOnClickListener { (activity as? HomeActivity)?.replaceFragment(ShelvesFragment()) }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(start, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(controls)
         val scene = FrameLayout(requireContext())
         val surface = GLSurfaceView(requireContext())
         glView = surface
