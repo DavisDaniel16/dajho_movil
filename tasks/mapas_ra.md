@@ -1,5 +1,7 @@
 # Mapas y realidad aumentada de DAJHO
 
+> Aclaración posterior del usuario: la prioridad de RA es detectar el QR de un producto y mostrar su descripción e información vinculada al marcador. El nuevo trabajo se planifica en [ra_productos_qr.md](ra_productos_qr.md). Este documento conserva el historial de mapas y estanterías; no implica que ese flujo ya resuelva la nueva petición.
+
 Prioridad aprobada por el usuario. Las 40 tareas de cierre de brechas anteriores permanecen pendientes.
 
 ## Entregas y commits

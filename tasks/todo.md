@@ -1,10 +1,173 @@
 # Seguimiento del cierre de brechas DAJHO
 
-> Trabajo actual: [mapas y realidad aumentada](mapas_ra.md). Las 40 tareas siguientes permanecen pendientes.
+> Trabajo actual: [consulta aumentada de productos por QR](ra_productos_qr.md), tareas QR-01 a QR-10. Las 40 tareas originales permanecen pendientes.
 
 
 Plan: [plan.md](plan.md). Todas las tareas de implementación comienzan pendientes.
 Por tarea registrar: estado, evidencia de verificación, commit(s) y limitaciones. No marcar hecho solo por existir código.
+
+## Consulta aumentada de productos por QR — prioridad actual
+
+Estado: plan preparado; todas las tareas QR permanecen pendientes. Detalle: [ra_productos_qr.md](ra_productos_qr.md).
+El flujo actual de RA de estanterías no satisface por sí mismo la nueva consulta de productos.
+
+### QR-01. Definir el contrato y los estados de consulta
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: Ninguna.
+- Archivos probables: `app/src/main/java/com/example/dajho/QrProductState.kt`, `app/src/main/java/com/example/dajho/QrPayload.kt`, `app/src/test/java/com/example/dajho/QrPayloadTest.kt`.
+- Commit previsto: `feat: definir la consulta aumentada de productos por SKU`.
+
+Criterios:
+- [ ] El QR contiene únicamente el SKU de una variante; no incluye precio, stock, datos del negocio ni direcciones ejecutables.
+- [ ] Estados explícitos: buscando QR, buscando producto, producto visible, desconocido, dato local, seguimiento perdido y error/permiso.
+- [ ] Validar longitud y formato contra el esquema real sin cambiar arbitrariamente mayúsculas, guiones o identidad del SKU; no abrir enlaces ni ejecutar el contenido.
+
+Verificación: Pruebas unitarias: QR vacío, inválido, SKU válido y transiciones; comprobar que no se crean ventas ni movimientos.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-02. Preparar cámara y lectura QR continua
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-01.
+- Archivos probables: `app/src/main/java/com/example/dajho/ProductQrCameraController.kt`, `app/src/main/java/com/example/dajho/ProductQrFragment.kt`, `app/build.gradle.kts`, `AndroidManifest.xml`.
+- Commit previsto: `feat: detectar codigos QR con CameraX y ML Kit`.
+
+Criterios:
+- [ ] Vista previa continua con CameraX CameraController/PreviewView y MlKitAnalyzer configurado solo para QR, con modelo local incluido para lectura offline desde el primer uso.
+- [ ] La cámara se vincula al ciclo de vida de la vista; analiza sin bloquear UI ni acumular frames, libera detector/ejecutor y respeta bloqueo de sesión.
+- [ ] Gestionar permiso inicial, denegación permanente, ausencia de cámara, linterna si existe y pausa/reanudación; no iniciar simultáneamente una sesión ARCore.
+
+Verificación: Prueba de cámara en teléfono: QR impreso, permiso denegado, volver de segundo plano y orientación. Acceso experimental hasta superar QR-03.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-03. Demostrar seguimiento visual del QR antes de ampliar
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-02.
+- Archivos probables: `app/src/main/java/com/example/dajho/QrOverlayGeometry.kt`, `app/src/main/java/com/example/dajho/ProductQrOverlayView.kt`, `app/src/test/java/com/example/dajho/QrOverlayGeometryTest.kt`, `app/src/main/java/com/example/dajho/ProductQrFragment.kt`.
+- Commit previsto: `feat: vincular la informacion visual a la posicion del QR`.
+
+Criterios:
+- [ ] Usar esquinas y centro detectados en coordenadas de PreviewView; comprobar recorte, rotación y cambios de tamaño sin aplicar doble transformación.
+- [ ] Un contorno o punto y su línea de conexión siguen el mismo QR al mover el teléfono; si faltan esquinas válidas o se pierde detección, retirar el contenido asociado tras una tolerancia corta documentada.
+- [ ] Con varios QR, elegir un objetivo explícito o el más próximo al retículo con identidad estable; no saltar de producto ni dibujar sobre posiciones antiguas.
+
+Verificación: Prueba física obligatoria con acercamiento, desplazamiento lateral, inclinación, salida/reentrada y dos QR. Registrar vídeo/evidencia, latencia y jitter. No avanzar a acabado ni declarar RA validada si solo se decodifica el texto.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-04. Habilitar descripción del producto en el backend
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-03.
+- Archivos probables: `supabase/migrations/ (nueva migración)`, `supabase/tests/ (descripción y permisos)`, `docs/contrato_producto_qr.md`.
+- Commit previsto: `feat: incorporar descripcion comercial al producto`.
+
+Criterios:
+- [ ] Verificar primero esquema y RPC desplegados; añadir descripción opcional, con longitud acotada y texto plano, mediante migración aditiva.
+- [ ] Permitir escritura al propietario y lectura al miembro autorizado del negocio; conservar los datos existentes y soportar clientes previos sin crear sobrecargas RPC ambiguas.
+- [ ] El catálogo devuelve nombre, marca y descripción; costes, utilidad y datos privados no se muestran en la consulta aumentada del vendedor.
+
+Verificación: Pruebas SQL de lectura/escritura, roles, negocio ajeno, valores vacíos y compatibilidad de payload antiguo. Probar primero en entorno aislado; no desplegar ni borrar datos como parte de este plan.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-05. Capturar y conservar descripciones desde Android
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-04.
+- Archivos probables: `app/src/main/java/com/example/dajho/VarianteDto.kt`, `app/src/main/java/com/example/dajho/NuevoProductoBottomSheet.kt`, `app/src/main/java/com/example/dajho/ProductForms.kt`, `layout de descripción del producto`, `pruebas de descripción/caché`.
+- Commit previsto: `feat: editar la descripcion de productos en DAJHO`.
+
+Criterios:
+- [ ] Añadir descripción en creación y edición del producto, compartida por sus variantes, sin exigirla para vender.
+- [ ] Mantenerla en DTO, payload offline, idempotencia y caché JSON; al actualizar clientes/esquemas no perderla silenciosamente.
+- [ ] Mostrar Sin descripción registrada cuando no existe; nunca inventar materiales, características o descripciones con IA.
+
+Verificación: Crear, editar, recrear formulario y consultar offline; probar datos antiguos sin descripción. Si requiere más de cinco archivos, dividir captura y persistencia en dos commits verificables.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-06. Generar la etiqueta QR de una variante
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-01.
+- Archivos probables: `app/src/main/java/com/example/dajho/ProductQrLabelGenerator.kt`, `app/src/main/java/com/example/dajho/ProductQrLabelPrinter.kt`, `app/src/main/java/com/example/dajho/InventarioFragment.kt`, `pruebas del generador`.
+- Commit previsto: `feat: generar etiquetas QR con el SKU de la variante`.
+
+Criterios:
+- [ ] Desde una variante, generar QR que decodifique exactamente a su SKU, con margen blanco y contraste suficientes.
+- [ ] Previsualizar e imprimir/exportar una etiqueta PDF con nombre/SKU legibles y tamaño documentado; no imponer el marcador de estantería de 15 cm.
+- [ ] Cambiar precio o descripción no cambia el QR; el archivo es una etiqueta de producto y no un comprobante de venta.
+
+Verificación: Decodificar el QR generado y escanear la impresión real. Probar SKU largo dentro del límite admitido y escala de impresión. Grillas adhesivas y Code 128 permanecen en el plan general.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-07. Resolver el producto exacto y el origen de los datos
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-05, QR-06.
+- Archivos probables: `app/src/main/java/com/example/dajho/ProductQrRepository.kt`, `app/src/main/java/com/example/dajho/CatalogRepository.kt`, `app/src/main/java/com/example/dajho/DajhoDatabase.kt`, `app/src/test/java/com/example/dajho/ProductQrRepositoryTest.kt`, `supabase/tests/ (si cambia la consulta)`.
+- Commit previsto: `feat: consultar variantes por QR dentro del negocio activo`.
+
+Criterios:
+- [ ] Buscar SKU exacto dentro de la membresía activa; no confundir coincidencias parciales de la búsqueda actual y tratar duplicados como inconsistencia.
+- [ ] Preferir servidor cuando responde y usar caché del mismo negocio si falla/no hay red; devolver origen y fecha conocidos. Si no hay timestamp, indicarlo sin inventar frescura.
+- [ ] Deduplicar consultas mientras se sigue el mismo QR y descartar respuestas de objetivos/cuentas anteriores. Producto desconocido permite búsqueda manual y no muestra una ficha previa.
+
+Verificación: SKUs con prefijo común, otro negocio con mismo SKU, respuesta remota tardía, cambio de cuenta, caída de red, sin caché y precio actualizado. No consultar servidor en cada frame.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-08. Construir los paneles aumentados con el diseño DAJHO
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-03, QR-07.
+- Archivos probables: `fragment_product_qr.xml`, `view_product_qr_overlay.xml`, `app/src/main/java/com/example/dajho/ProductQrFragment.kt`, `app/src/main/java/com/example/dajho/ProductQrOverlayView.kt`, `recursos y prueba de tema`.
+- Commit previsto: `feat: mostrar fichas aumentadas de producto con el diseno DAJHO`.
+
+Criterios:
+- [ ] Paneles compactos de identidad/descripción, variante y precio/stock, conectados visualmente al QR; el producto real sigue visible en cámara.
+- [ ] Reutilizar spatial_styles.xml, colores día/noche, iconos y espaciado de DAJHO. Adaptar posición/tamaño al visor sin copiar el configurador de la imagen ni tapar el QR.
+- [ ] Descripción larga se resume con acceso a detalle; indicar stock/precio de caché y usar Sin dato en vez de cero cuando falten. Coste/utilidad no visibles.
+
+Verificación: Pruebas claro/oscuro, texto grande, descripción larga o ausente, QR junto a bordes, paisaje/retrato y objetivos pequeños. Validación visual física con fichas ligadas al marcador, sin modal que sustituya la cámara.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-09. Integrar la consulta por producto en la navegación
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-08.
+- Archivos probables: `app/src/main/java/com/example/dajho/GestionNegocioBottomSheet.kt`, `app/src/main/java/com/example/dajho/HomeActivity.kt`, `app/src/main/java/com/example/dajho/InventarioFragment.kt`, `recursos de navegación`, `pruebas de acceso`.
+- Commit previsto: `feat: integrar la consulta QR aumentada en inventario`.
+
+Criterios:
+- [ ] Acceso claro Consulta de producto con QR desde Gestión/Inventario para propietario y vendedor con membresía activa.
+- [ ] Volver conserva el contexto del negocio y libera cámara; salir, bloquear o cambiar cuenta no mantiene datos ni overlays anteriores.
+- [ ] El flujo principal de RA pasa a productos; conservar mapas, registros y gestión de estanterías. No borrar la implementación anterior ni sus datos en este cambio; documentar su estado.
+
+Verificación: Navegación desde ambos accesos, roles, proceso recreado, cambio de negocio y bloqueo por inactividad; comprobar que las ventas y mapas siguen accesibles.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### QR-10. Validar la experiencia completa y documentar la demostración
+
+- [ ] Implementado, verificado y registrado en Git.
+- Dependencias: QR-09.
+- Archivos probables: `app/src/test/ (contrato/estados)`, `app/src/androidTest/ (temas/cámara/repositorio)`, `tasks/ra_productos_qr.md`, `tasks/todo.md`, `guía de demostración`.
+- Commit previsto: `test: validar la consulta aumentada de productos por QR`.
+
+Criterios:
+- [ ] Ejecutar unitarias, build debug, APK instrumentado, lint y pruebas de aislamiento; conservar resultados y hashes por tarea.
+- [ ] Demostrar QR impreso → variante correcta → descripción real sobre cámara → movimiento → pérdida/reentrada de seguimiento, con y sin internet.
+- [ ] Registrar dispositivos, tamaños/distancias de QR, fallos y límites. Validar con la rúbrica de la Ing. Patricia; no presentar consulta 2D como pose/anclaje espacial 3D ni dar por probado hardware sin ensayo.
+
+Verificación: Comandos Gradle del repositorio, pruebas físicas en un equipo principal y otro tamaño/rotación disponible. Una prueba pendiente de dispositivo queda abierta.
+Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+### Checkpoints QR
+
+- [ ] A: QR-01 a QR-03 — lectura y seguimiento físico, sin fichas fijas que simulen RA.
+- [ ] B: QR-04 a QR-07 — descripción, etiqueta, consulta exacta y aislamiento.
+- [ ] C: QR-08 a QR-10 — diseño DAJHO, navegación y demostración completa.
+
+## Plan original de brechas — se conserva pendiente
 
 ## 01. Fijar la especificación funcional
 
