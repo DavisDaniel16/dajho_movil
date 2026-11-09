@@ -36,6 +36,12 @@
                 android:contentDescription="@string/spatial_qr_preview_hint"
                 app:implementationMode="compatible"
                 app:scaleType="fillCenter" />
+            <com.example.dajho.ProductQrOverlayView
+                android:id="@+id/productQrOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:visibility="invisible" />
             <LinearLayout
                 android:id="@+id/qrPreviewPlaceholder"
                 android:layout_width="match_parent"

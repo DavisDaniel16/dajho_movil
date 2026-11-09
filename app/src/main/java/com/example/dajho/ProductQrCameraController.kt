@@ -15,7 +15,7 @@ import java.util.concurrent.Executor
 
 class ProductQrCameraController(
     context: Context,
-    private val onSkuDetected: (String) -> Unit,
+    private val onDetection: (QrDetection?) -> Unit,
     private val onAnalysisError: (Throwable) -> Unit
 ) {
     private val mainExecutor: Executor = ContextCompat.getMainExecutor(context)
@@ -38,10 +38,32 @@ class ProductQrCameraController(
                 mainExecutor
             ) { result: MlKitAnalyzer.Result? ->
                 result?.getThrowable(barcodeScanner)?.let(onAnalysisError)
-                result?.getValue(barcodeScanner)
+                val barcode = result?.getValue(barcodeScanner)
                     ?.firstOrNull { !it.rawValue.isNullOrEmpty() }
-                    ?.rawValue
-                    ?.let(onSkuDetected)
+                if (barcode == null) {
+                    onDetection(null)
+                } else {
+                    val bounds = barcode.boundingBox
+                    val rawValue = barcode.rawValue
+                    if (bounds == null || rawValue.isNullOrEmpty()) {
+                        onDetection(null)
+                    } else {
+                        onDetection(
+                            QrDetection(
+                                rawValue = rawValue,
+                                bounds = QrRect(
+                                    bounds.left.toFloat(),
+                                    bounds.top.toFloat(),
+                                    bounds.right.toFloat(),
+                                    bounds.bottom.toFloat()
+                                ),
+                                corners = barcode.cornerPoints.orEmpty().map {
+                                    QrPoint(it.x.toFloat(), it.y.toFloat())
+                                }
+                            )
+                        )
+                    }
+                }
             }
         )
         previewView.controller = cameraController

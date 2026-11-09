@@ -26,6 +26,7 @@ class ProductQrFragment : Fragment() {
     private lateinit var preview: androidx.camera.view.PreviewView
     private lateinit var placeholder: View
     private lateinit var reticle: View
+    private lateinit var overlay: ProductQrOverlayView
     private lateinit var camera: ProductQrCameraController
     private val stateMachine = QrProductStateMachine()
     private var started = false
@@ -63,12 +64,13 @@ class ProductQrFragment : Fragment() {
         preview = root.findViewById(R.id.productQrPreview)
         placeholder = root.findViewById(R.id.qrPreviewPlaceholder)
         reticle = root.findViewById(R.id.qrReticle)
+        overlay = root.findViewById(R.id.productQrOverlay)
         permissionRequested = state?.getBoolean("camera_permission_requested") ?: false
         started = state?.getBoolean("camera_started") ?: false
 
         camera = ProductQrCameraController(
             requireContext(),
-            onSkuDetected = ::onSkuDetected,
+            onDetection = ::onDetection,
             onAnalysisError = {
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                     status.setText(R.string.spatial_qr_camera_error)
@@ -130,6 +132,7 @@ class ProductQrFragment : Fragment() {
             camera.bind(viewLifecycleOwner, preview)
             placeholder.visibility = View.GONE
             reticle.visibility = View.VISIBLE
+            overlay.visibility = View.VISIBLE
             start.isEnabled = false
             status.setText(R.string.spatial_qr_searching)
         } catch (e: Exception) {
@@ -139,10 +142,22 @@ class ProductQrFragment : Fragment() {
         }
     }
 
-    private fun onSkuDetected(raw: String) {
+    private fun onDetection(detection: QrDetection?) {
+        val frame = overlay.update(detection)
+        if (detection == null) {
+            if (frame == null) {
+                stateMachine.onTrackingLost()
+                status.setText(R.string.spatial_qr_searching)
+            }
+            return
+        }
+        if (frame == null) return
+
         val current = stateMachine.state
-        if (current is QrProductState.LookingUpProduct && current.payload.sku == raw) return
-        val request = stateMachine.onDetection(raw)
+        if (current is QrProductState.LookingUpProduct &&
+            current.payload.sku == detection.rawValue
+        ) return
+        val request = stateMachine.onDetection(detection.rawValue)
         if (request == null) {
             status.setText(R.string.spatial_qr_invalid)
         } else {
@@ -155,6 +170,7 @@ class ProductQrFragment : Fragment() {
         camera.unbind()
         placeholder.visibility = View.VISIBLE
         reticle.visibility = View.GONE
+        overlay.reset()
         start.isEnabled = true
         stateMachine.resumeSearching()
     }
