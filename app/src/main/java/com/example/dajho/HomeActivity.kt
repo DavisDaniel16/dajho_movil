@@ -144,6 +144,8 @@ class HomeActivity : ProtectedActivity() {
                         putExtra(EXTRA_ES_PROPIETARIO, esPropietario())
                     }
                     perfilLauncher.launch(intent)
+                } else if (moduleKey == "estanterias") {
+                    replaceFragment(ShelvesFragment())
                 } else if (moduleKey == "mapa_proveedores") {
                     replaceFragment(ProviderMapFragment())
                 } else {

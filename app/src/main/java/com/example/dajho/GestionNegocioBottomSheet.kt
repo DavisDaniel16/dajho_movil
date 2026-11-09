@@ -51,6 +51,7 @@ class GestionNegocioBottomSheet() : BottomSheetDialogFragment() {
 
         val allModules = listOf(
             ModuloGestionItem("caja", "Caja", "Apertura, cierre y control de efectivo", R.drawable.ic_balance, "#DCFCE7"),
+            ModuloGestionItem("estanterias", "Estanterías", "Ubica productos con marcadores de inventario", R.drawable.ic_inventory, "#DCFCE7"),
             ModuloGestionItem("cliente", "Clientes", "Directorio, contacto y datos de clientes", R.drawable.ic_clients, "#DBEAFE"),
             ModuloGestionItem("planes", "Planes y pagos", "Suscripción activa, límites y comprobantes", R.drawable.ic_shopping_bag, "#E0F2FE"),
             ModuloGestionItem("proveedor", "Proveedores", "Gestión y contactos de proveedores", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
