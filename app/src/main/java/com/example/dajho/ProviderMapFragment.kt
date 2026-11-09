@@ -76,7 +76,9 @@ class ProviderMapFragment : Fragment() {
         mv.getMapAsync { ready ->
             if (view == null) return@getMapAsync
             map = ready
-            ready.setStyle("https://tiles.openfreemap.org/styles/liberty")
+            ready.setStyle("https://tiles.openfreemap.org/styles/liberty") {
+                if (map === ready && view != null) drawPins()
+            }
             if (state == null) ready.cameraPosition = CameraPosition.Builder()
                 .target(LatLng(-1.5926, -79.0000)).zoom(13.0).build()
             ready.addOnMapClickListener { p ->

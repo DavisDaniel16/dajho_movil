@@ -71,6 +71,9 @@ class ShelvesFragment : Fragment() {
                     "${variant.producto?.nombre.orEmpty()} · ${variant.talla.orEmpty()} ${variant.color.orEmpty()} · stock ${variant.stock_actual ?: 0}"
                 }.ifEmpty { "Las variantes asignadas no están disponibles en el catálogo local." }
             })
+            button("Ver en realidad aumentada") {
+                (activity as? HomeActivity)?.replaceFragment(ShelfArFragment.newInstance(business, shelf.id))
+            }
             button("Ver marcador") {
                 val image = ImageView(requireContext()).apply {
                     setImageBitmap(ShelfMarker.bitmap(shelf.id))
