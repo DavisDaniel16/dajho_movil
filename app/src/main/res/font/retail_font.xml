@@ -1,0 +1,5 @@
+<font-family xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:font="@font/roboto_variable" android:fontWeight="400" android:fontStyle="normal" android:fontVariationSettings="'wght' 400, 'wdth' 100" app:font="@font/roboto_variable" app:fontWeight="400" app:fontStyle="normal" app:fontVariationSettings="'wght' 400, 'wdth' 100" />
+    <font android:font="@font/roboto_variable" android:fontWeight="500" android:fontStyle="normal" android:fontVariationSettings="'wght' 500, 'wdth' 100" app:font="@font/roboto_variable" app:fontWeight="500" app:fontStyle="normal" app:fontVariationSettings="'wght' 500, 'wdth' 100" />
+    <font android:font="@font/roboto_variable" android:fontWeight="700" android:fontStyle="normal" android:fontVariationSettings="'wght' 700, 'wdth' 100" app:font="@font/roboto_variable" app:fontWeight="700" app:fontStyle="normal" app:fontVariationSettings="'wght' 700, 'wdth' 100" />
+</font-family>

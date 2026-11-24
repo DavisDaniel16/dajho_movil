@@ -9,5 +9,7 @@ data class EmpleadoDto(
     val correo: String? = null,
     val rol: String? = null,
     val activo: Boolean? = null,
-    val tope_descuento_usd: Double? = null
+    val tope_descuento_usd: Double? = null,
+    val sucursal_id: Long? = null,
+    val sucursal_nombre: String? = null
 )

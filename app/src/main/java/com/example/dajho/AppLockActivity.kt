@@ -47,7 +47,7 @@ class AppLockActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContentView(R.layout.activity_app_lock)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.lockRoot)) { view, insets ->

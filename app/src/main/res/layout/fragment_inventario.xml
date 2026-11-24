@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA"
+    android:background="@color/bg_app"
     tools:context=".InventarioFragment">
 
     <!-- Título de la sección -->
@@ -15,8 +15,8 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:text="Mi Inventario"
-        android:textColor="@android:color/black"
-        android:textSize="20sp"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/ui_text_section"
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -24,14 +24,14 @@
     <!-- Buscador de inventario -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilSearch"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Dajho.Input"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="12dp"
         android:hint="Buscar por producto, SKU o talla..."
         app:startIconDrawable="@drawable/ic_search"
-        app:startIconTint="#64748B"
+        app:startIconTint="@color/text_secondary"
         app:layout_constraintTop_toBottomOf="@id/tvTitle"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -60,13 +60,14 @@
 
     <TextView
         android:id="@+id/tvEstadoVacio"
+        android:accessibilityLiveRegion="polite"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
         android:gravity="center"
         android:text="No hay productos en el inventario"
-        android:textColor="#64748B"
-        android:textSize="16sp"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/ui_text_body"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="@id/rvInventario"
         app:layout_constraintBottom_toBottomOf="@id/rvInventario"
@@ -81,9 +82,32 @@
         android:layout_margin="24dp"
         android:contentDescription="Agregar producto"
         android:src="@drawable/ic_plus"
-        app:backgroundTint="#1E293B"
+        app:backgroundTint="@color/sale_action_background"
         app:tint="@android:color/white"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <ProgressBar
+        android:id="@+id/progressCargaLista"
+        android:layout_width="@dimen/ui_touch_target"
+        android:layout_height="@dimen/ui_touch_target"
+        android:contentDescription="@string/ui_loading_content"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="@id/rvInventario"
+        app:layout_constraintBottom_toBottomOf="@id/rvInventario"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnReintentarCarga"
+        style="@style/Widget.Dajho.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ui_space_md"
+        android:text="@string/ui_retry"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/tvEstadoVacio"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

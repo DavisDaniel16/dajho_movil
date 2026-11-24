@@ -1,0 +1,2 @@
+<resources><item name="etNotaFisica" type="id"/><item name="etBuyerIdentification" type="id"/>    <item name="etExpenseReference" type="id" />
+<item name="etVariantMinimum" type="id"/><item name="etVariantStockMinimum" type="id"/></resources>

@@ -27,8 +27,10 @@ class ProductQrFragment : Fragment() {
     private lateinit var placeholder: View
     private lateinit var reticle: View
     private lateinit var overlay: ProductQrOverlayView
+    private lateinit var productPanel: TextView
     private lateinit var camera: ProductQrCameraController
     private val stateMachine = QrProductStateMachine()
+    private var lookupJob: kotlinx.coroutines.Job? = null
     private var started = false
     private var permissionRequested = false
 
@@ -65,6 +67,7 @@ class ProductQrFragment : Fragment() {
         placeholder = root.findViewById(R.id.qrPreviewPlaceholder)
         reticle = root.findViewById(R.id.qrReticle)
         overlay = root.findViewById(R.id.productQrOverlay)
+        productPanel = root.findViewById(R.id.productQrPanel)
         permissionRequested = state?.getBoolean("camera_permission_requested") ?: false
         started = state?.getBoolean("camera_started") ?: false
 
@@ -147,6 +150,7 @@ class ProductQrFragment : Fragment() {
         if (detection == null) {
             if (frame == null) {
                 stateMachine.onTrackingLost()
+                productPanel.visibility = View.GONE
                 status.setText(R.string.spatial_qr_searching)
             }
             return
@@ -154,14 +158,75 @@ class ProductQrFragment : Fragment() {
         if (frame == null) return
 
         val current = stateMachine.state
-        if (current is QrProductState.LookingUpProduct &&
-            current.payload.sku == detection.rawValue
-        ) return
+        val currentSku = when (current) {
+            is QrProductState.LookingUpProduct -> current.payload.sku
+            is QrProductState.ProductVisible -> current.payload.sku
+            is QrProductState.UnknownProduct -> current.payload.sku
+            else -> null
+        }
+        if (currentSku == detection.rawValue) return
         val request = stateMachine.onDetection(detection.rawValue)
         if (request == null) {
             status.setText(R.string.spatial_qr_invalid)
         } else {
+            lookupJob?.cancel()
+            productPanel.visibility = View.GONE
             status.setText(R.string.spatial_qr_detected)
+            lookupJob = viewLifecycleOwner.lifecycleScope.launch {
+                resolveProduct(request)
+            }
+        }
+    }
+
+    private suspend fun resolveProduct(request: QrLookupRequest) {
+        try {
+            val negocio = BusinessSession.selectedId ?: BusinessSession.requireId(requireContext())
+            val result = CatalogRepository.findExact(negocio, request.payload.sku, requireContext())
+            if (result.variante == null) {
+                stateMachine.onProductNotFound(request.requestId)
+                if (stateMachine.state is QrProductState.UnknownProduct) {
+                    status.setText(R.string.spatial_qr_unknown)
+                    productPanel.text = getString(
+                        R.string.spatial_qr_data_unknown,
+                        request.payload.sku
+                    )
+                    productPanel.visibility = View.VISIBLE
+                }
+                return
+            }
+
+            stateMachine.onProductFound(
+                request.requestId,
+                result.source,
+                result.observedAtEpochMillis
+            )
+            if (stateMachine.state is QrProductState.ProductVisible) {
+                val product = result.variante.producto
+                val name = product?.nombre?.takeIf { it.isNotBlank() } ?: "Producto"
+                val brand = product?.marca?.takeIf { it.isNotBlank() }
+                val description = product?.descripcion?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.spatial_qr_description_missing)
+                val sourceText = if (result.source == ProductDataSource.NETWORK) {
+                    ""
+                } else {
+                    "\n${getString(R.string.spatial_qr_data_local)}"
+                }
+                productPanel.text = buildString {
+                    append(name)
+                    if (brand != null) append("\n").append(brand)
+                    append("\nSKU: ").append(request.payload.sku)
+                    append("\n").append(description)
+                    append("\nStock: ").append(result.variante.stock_actual ?: 0)
+                    append("\nPrecio: $").append(result.variante.precio_venta ?: 0.0)
+                    append(sourceText)
+                }
+                productPanel.visibility = View.VISIBLE
+                status.setText(R.string.spatial_qr_product_found)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            if (isAdded) status.setText(R.string.spatial_qr_camera_error)
         }
     }
 
@@ -171,6 +236,8 @@ class ProductQrFragment : Fragment() {
         placeholder.visibility = View.VISIBLE
         reticle.visibility = View.GONE
         overlay.reset()
+        lookupJob?.cancel()
+        productPanel.visibility = View.GONE
         start.isEnabled = true
         stateMachine.resumeSearching()
     }
@@ -192,6 +259,7 @@ class ProductQrFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        lookupJob?.cancel()
         if (::camera.isInitialized) camera.close()
         super.onDestroyView()
     }

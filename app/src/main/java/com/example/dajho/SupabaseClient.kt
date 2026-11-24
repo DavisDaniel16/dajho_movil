@@ -4,6 +4,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.gotrue.SettingsSessionManager
+import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.postgrest.Postgrest
 
 object SupabaseModule {
@@ -17,10 +18,11 @@ object SupabaseModule {
                 autoLoadFromStorage = true
                 autoSaveToStorage = true
                 alwaysAutoRefresh = true
-                scheme = "dajho"
-                host = "confirm"
+                scheme = AuthRedirect.scheme
+                host = AuthRedirect.host
             }
             install(Postgrest)
+            install(Storage)
         }
     }
 }

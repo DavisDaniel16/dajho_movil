@@ -1,0 +1,13 @@
+<resources>
+    <color name="home_catalog_tint">#493A19</color>
+    <color name="home_catalog_icon">#FDE68A</color>
+    <color name="home_clients_tint">#193753</color>
+    <color name="home_clients_icon">#B3D5FF</color>
+    <color name="home_providers_tint">#352C50</color>
+    <color name="home_providers_icon">#D8C5FF</color>
+    <color name="home_employees_tint">#173F34</color>
+    <color name="home_employees_icon">#99E1C4</color>
+    <color name="home_debts_tint">#493123</color>
+    <color name="home_debts_icon">#FFD0A8</color>
+    <color name="home_nav_indicator">#493A19</color>
+</resources>

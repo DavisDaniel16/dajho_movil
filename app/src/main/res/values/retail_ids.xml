@@ -1,0 +1,9 @@
+<resources>
+    <item name="retailDebtContent" type="id"/><item name="retailPayableSearch" type="id"/>
+    <item name="retailSupplierAmount" type="id"/><item name="retailSupplierReference" type="id"/>
+    <item name="retailProductDescription" type="id"/><item name="retailProductVisible" type="id"/>
+    <item name="retailSaleNote" type="id"/><item name="retailPhotoSummary" type="id"/>
+    <item name="retailPriceCost" type="id"/><item name="retailPricePercent" type="id"/>
+    <item name="retailTransferQuantity" type="id"/><item name="retailTransferReason" type="id"/>
+<item name="retailBranchButton" type="id"/>
+</resources>

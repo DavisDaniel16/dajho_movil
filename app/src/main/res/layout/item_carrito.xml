@@ -39,7 +39,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp"
+                    android:textSize="@dimen/ui_text_body"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tvVarianteInfo"
@@ -47,7 +47,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="@dimen/ui_text_secondary" />
             </LinearLayout>
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/ivEliminar"
@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="@dimen/ui_text_secondary" />
             <TextView
                 android:id="@+id/tvSubtotal"
                 android:layout_width="0dp"
@@ -76,7 +76,7 @@
                 android:layout_weight="1"
                 android:gravity="end"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold" />
         </LinearLayout>
         <LinearLayout
@@ -90,19 +90,20 @@
                 android:layout_weight="1"
                 android:text="@string/sale_quantity"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="@dimen/ui_text_secondary" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMenos"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Dajho.Button.Secondary"
                 android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="@string/sale_minus"
                 android:textColor="@color/sale_accent"
-                android:textSize="20sp"
+                android:textSize="@dimen/ui_text_section"
                 app:cornerRadius="8dp"
                 app:strokeColor="@color/sale_outline" />
             <TextView
@@ -111,20 +112,21 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMas"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Dajho.Button.Secondary"
                 android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="@string/sale_plus"
                 android:textColor="@color/sale_accent"
-                android:textSize="20sp"
+                android:textSize="@dimen/ui_text_section"
                 app:cornerRadius="8dp"
                 app:strokeColor="@color/sale_outline" />
         </LinearLayout>

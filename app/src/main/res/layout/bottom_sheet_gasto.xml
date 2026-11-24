@@ -18,19 +18,19 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:background="#CBD5E1" />
+            android:background="@color/sale_outline" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Registrar Gasto"
-            android:textColor="@android:color/black"
-            android:textSize="20sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_section"
             android:textStyle="bold" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilCategoria"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -40,14 +40,15 @@
                 android:id="@+id/etCategoria"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="text"
+                android:inputType="textCapWords"
+                android:maxLength="40"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilMonto"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -59,13 +60,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="numberDecimal"
+                android:maxLength="10"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilDescripcion"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -75,7 +77,8 @@
                 android:id="@+id/etDescripcion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="text"
+                android:inputType="textCapSentences"
+                android:maxLength="100"
                 android:maxLines="2" />
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -83,12 +86,13 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGuardarGasto"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_primary_action_height"
             android:layout_marginTop="24dp"
-            android:backgroundTint="#EF4444"
-            android:text="GUARDAR GASTO"
+            app:backgroundTint="@color/ui_danger_action"
+            android:text="@string/ui_save_expense"
             android:textColor="@android:color/white"
-            android:textSize="16sp"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
             app:cornerRadius="12dp" />
 

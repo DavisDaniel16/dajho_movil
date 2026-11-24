@@ -59,6 +59,7 @@ internal object SessionAccess {
             withContext(NonCancellable) {
                 SupabaseModule.client.auth.clearSession()
                 BusinessSession.clear()
+                RetailNotifications.clearVisible(context)
             }
         }
     }

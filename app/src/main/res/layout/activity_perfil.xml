@@ -13,11 +13,11 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/sky"
+        android:background="@color/ui_header_bg"
         app:title="Configuración"
-        app:titleTextColor="@color/white"
+        app:titleTextColor="@color/ui_header_text"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:navigationIconTint="@color/white"
+        app:navigationIconTint="@color/ui_header_text"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -42,7 +42,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="@android:color/white"
+                app:cardBackgroundColor="@color/card_bg"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="1dp"
                 app:strokeWidth="0dp">
@@ -68,7 +68,7 @@
                             android:padding="12dp"
                             android:src="@drawable/ic_user_avatar"
                             android:contentDescription="Avatar"
-                            app:tint="#1E293B" />
+                            app:tint="@color/text_primary" />
 
                     </com.google.android.material.card.MaterialCardView>
 
@@ -84,7 +84,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Nombre del Usuario"
-                            android:textColor="@android:color/black"
+                            android:textColor="@color/text_primary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
 
@@ -94,8 +94,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="correo@ejemplo.com"
-                            android:textColor="#64748B"
-                            android:textSize="13sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/ui_text_secondary" />
 
                     </LinearLayout>
 
@@ -110,7 +110,7 @@
                         android:padding="4dp"
                         android:src="@drawable/ic_edit"
                         android:contentDescription="Editar perfil"
-                        app:tint="#3B82F6" />
+                        app:tint="@color/sale_accent" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -120,7 +120,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="@android:color/white"
+                app:cardBackgroundColor="@color/card_bg"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="1dp"
                 app:strokeWidth="0dp">
@@ -143,8 +143,8 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvPlanActual"
                             android:text="Cargando plan…"
-                            android:textColor="@android:color/black"
-                            android:textSize="15sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/ui_text_body"
                             android:textStyle="bold" />
 
                         <TextView
@@ -152,18 +152,18 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Disfruta de todas las funciones básicas"
-                            android:textColor="#64748B"
-                            android:textSize="12sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/ui_text_secondary" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnComprarPlan"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
-                        android:backgroundTint="@color/sky"
+                        app:backgroundTint="@color/sale_action_background"
                         android:text="Mejorar"
                         android:textColor="@color/white"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/ui_text_secondary"
                         android:textStyle="bold"
                         app:cornerRadius="10dp" />
 
@@ -175,7 +175,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="@android:color/white"
+                app:cardBackgroundColor="@color/card_bg"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="1dp"
                 app:strokeWidth="0dp">
@@ -204,7 +204,7 @@
                             android:layout_height="24dp"
                             android:src="@drawable/ic_printer"
                             android:contentDescription="Impresora"
-                            app:tint="#1E293B" />
+                            app:tint="@color/text_primary" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -212,22 +212,22 @@
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
                             android:text="Impresora Bluetooth / Térmica"
-                            android:textColor="@android:color/black"
-                            android:textSize="15sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/ui_text_body" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="›"
-                            android:textColor="#94A3B8"
-                            android:textSize="20sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/ui_text_section" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="56dp"
-                        android:background="#F1F5F9" />
+                        android:background="@color/bg_app" />
 
                     <!-- 2. Términos y Condiciones -->
                     <LinearLayout
@@ -247,7 +247,7 @@
                             android:layout_height="24dp"
                             android:src="@drawable/ic_terms"
                             android:contentDescription="Términos"
-                            app:tint="#1E293B" />
+                            app:tint="@color/text_primary" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -255,22 +255,22 @@
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
                             android:text="Términos y Condiciones"
-                            android:textColor="@android:color/black"
-                            android:textSize="15sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/ui_text_body" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="›"
-                            android:textColor="#94A3B8"
-                            android:textSize="20sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/ui_text_section" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="56dp"
-                        android:background="#F1F5F9" />
+                        android:background="@color/bg_app" />
 
                     <!-- 3. Política de Privacidad -->
                     <LinearLayout
@@ -290,7 +290,7 @@
                             android:layout_height="24dp"
                             android:src="@drawable/ic_privacy"
                             android:contentDescription="Privacidad"
-                            app:tint="#1E293B" />
+                            app:tint="@color/text_primary" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -298,22 +298,22 @@
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
                             android:text="Política de Privacidad"
-                            android:textColor="@android:color/black"
-                            android:textSize="15sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/ui_text_body" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="›"
-                            android:textColor="#94A3B8"
-                            android:textSize="20sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/ui_text_section" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginStart="56dp"
-                        android:background="#F1F5F9" />
+                        android:background="@color/bg_app" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -329,19 +329,19 @@
                             android:minHeight="48dp"
                             android:text="@string/lock_setting_title"
                             android:textColor="?android:attr/textColorPrimary"
-                            android:textSize="15sp" />
+                            android:textSize="@dimen/ui_text_body" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/lock_setting_description"
                             android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="13sp" />
+                            android:textSize="@dimen/ui_text_secondary" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/menuCambiarContrasena"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        style="@style/Widget.Dajho.Button.Text"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="48dp"
@@ -367,7 +367,7 @@
                             android:layout_height="24dp"
                             android:src="@drawable/ic_moon"
                             android:contentDescription="Modo Oscuro"
-                            app:tint="#1E293B" />
+                            app:tint="@color/text_primary" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -375,8 +375,8 @@
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
                             android:text="Modo Oscuro"
-                            android:textColor="@android:color/black"
-                            android:textSize="15sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/ui_text_body" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchModoOscuro"
@@ -390,14 +390,15 @@
             <!-- Botón Cerrar Sesión -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCerrarSesion"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Dajho.Button.Secondary"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="24dp"
-                android:text="CERRAR SESIÓN"
-                android:textColor="#EF4444"
-                android:textSize="15sp"
+                android:text="@string/ui_sign_out"
+                android:textColor="@color/feedback_error_fg"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
                 app:strokeColor="#EF4444" />

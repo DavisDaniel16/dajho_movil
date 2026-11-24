@@ -1,0 +1,22 @@
+<resources>
+    <string name="ui_retry">Reintentar</string>
+    <string name="ui_loading_content">Cargando datos</string>
+    <string name="ui_inventory_error">No se pudo cargar el inventario. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="ui_debts_error">No se pudieron cargar las deudas. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="ui_balance_unavailable">No hay datos de balance disponibles. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="ui_debts_empty">No hay cobros pendientes</string>
+    <string name="ui_balance_empty">Todavía no hay movimientos registrados.</string>
+    <string name="ui_save">Guardar</string>
+    <string name="ui_cancel">Cancelar</string>
+    <string name="ui_stock_low">Stock bajo: %1$d</string>
+    <string name="ui_stock_available">Stock: %1$d</string>
+    <string name="ui_manage_business">Abrir gestión del negocio</string>
+    <string name="ui_remove_variant">Eliminar variante</string>
+    <string name="ui_sign_out">Cerrar sesión</string>
+    <string name="ui_save_changes">Guardar cambios</string>
+    <string name="ui_register_payment">Registrar abono</string>
+    <string name="ui_charge">Cobrar</string>
+    <string name="ui_create_product">Crear producto</string>
+    <string name="ui_save_expense">Guardar gasto</string>
+    <string name="ui_add_employee">Agregar empleado</string>
+</resources>

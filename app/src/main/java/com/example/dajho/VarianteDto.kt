@@ -7,8 +7,12 @@ data class ProductoSimpleDto(
     val id: Long? = null,
     val nombre: String? = null,
     val marca: String? = null,
+    val descripcion: String? = null,
     val categoria_id: Long? = null,
-    val temporada_id: Long? = null
+    val temporada_id: Long? = null,
+    val visible_catalogo:Boolean=true,
+    val imagenes:List<String> = emptyList(),
+    val ficha_version:Int=0
 )
 
 @Serializable
@@ -24,5 +28,7 @@ data class VarianteDto(
     val stock_actual: Int? = null,
     val stock_minimo: Int? = null,
     val producto_id: Long? = null,
-    val producto: ProductoSimpleDto? = null
+    val producto: ProductoSimpleDto? = null,
+    val sucursal_id:Long?=null,
+    val stock_total:Int?=null
 )

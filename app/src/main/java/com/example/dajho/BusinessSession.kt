@@ -7,14 +7,28 @@ import io.github.jan.supabase.postgrest.from
 object BusinessSession {
     var selectedId: Long? = null
         private set
+    var activeSucursalId: Long? = null
+        private set
+    var activeSucursalNombre: String? = null
+        private set
     private var ownerId: String? = null
+    internal val localUserId: String? get() = ownerId
     private var cachedMemberships: List<NegocioUsuarioDto>? = null
 
     fun select(id: Long) {
+        if(selectedId!=id) {activeSucursalId=null;activeSucursalNombre=null}
         selectedId = id
     }
 
+    fun selectSucursal(id: Long?, nombre: String?) {
+        activeSucursalId = id
+        activeSucursalNombre = nombre
+    }
+
+    fun branchFor(business:Long):Long?=activeSucursalId.takeIf {selectedId==business}
+
     fun restore(userId: String, membership: NegocioUsuarioDto) {
+        if(ownerId!=userId || selectedId!=membership.negocio_id) {activeSucursalId=null;activeSucursalNombre=null}
         ownerId = userId
         cachedMemberships = listOf(membership)
         selectedId = membership.negocio_id
@@ -22,6 +36,7 @@ object BusinessSession {
 
     fun clear() {
         selectedId = null
+        activeSucursalId=null;activeSucursalNombre=null
         ownerId = null
         cachedMemberships = null
     }
@@ -84,6 +99,7 @@ object BusinessSession {
     suspend fun current(context: Context? = null, forceRefresh: Boolean = false): NegocioUsuarioDto? {
         val rows = memberships(context, forceRefresh)
         val membership = rows.firstOrNull { it.negocio_id == selectedId } ?: rows.firstOrNull()
+        if(selectedId!=membership?.negocio_id) {activeSucursalId=null;activeSucursalNombre=null}
         selectedId = membership?.negocio_id
         return membership
     }

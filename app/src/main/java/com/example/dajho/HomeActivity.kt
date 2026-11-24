@@ -6,13 +6,15 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.util.Log
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.forEach
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -28,7 +30,10 @@ import kotlinx.serialization.json.Json
 data class NegocioUsuarioDto(
     val negocio_id: Long? = null,
     val rol: String? = null,
-    val usuario_id: String? = null
+    val usuario_id: String? = null,
+    val sucursal_id: Long? = null,
+    val sucursal_nombre: String? = null,
+    val tope_descuento_usd: Double? = null
 )
 
 @Serializable
@@ -134,6 +139,17 @@ class HomeActivity : ProtectedActivity() {
         tvBusinessName = findViewById(R.id.tvBusinessName)
         tvRole = findViewById(R.id.tvRole)
         bottomNav = findViewById(R.id.bottomNav)
+        bottomNav.itemActiveIndicatorColor = androidx.core.content.ContextCompat.getColorStateList(this, R.color.home_nav_indicator)
+        tvBusinessName.doAfterTextChanged { actualizarDescripcionNegocio() }
+        tvRole.doAfterTextChanged { actualizarDescripcionNegocio() }
+        actualizarDescripcionNegocio()
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentResumed(manager: FragmentManager, fragment: Fragment) {
+                    if (fragment.id == R.id.fragmentContainer) actualizarNavegacion(fragment)
+                }
+            }, false
+        )
 
         supportFragmentManager.setFragmentResultListener(
             GestionNegocioBottomSheet.RESULTADO_MODULO, this
@@ -144,10 +160,21 @@ class HomeActivity : ProtectedActivity() {
                         putExtra(EXTRA_ES_PROPIETARIO, esPropietario())
                     }
                     perfilLauncher.launch(intent)
-                } else if (moduleKey == "estanterias") {
-                    replaceFragment(ShelvesFragment())
                 } else if (moduleKey == "mapa_proveedores") {
                     replaceFragment(ProviderMapFragment())
+                } else if (moduleKey == "producto_qr") {
+                    replaceFragment(ProductQrFragment())
+                } else if (moduleKey == "reportes") {
+                    lifecycleScope.launch {
+                        val negocioId = BusinessSession.current()?.negocio_id ?: 0L
+                        val negocioNombre = tvBusinessName.text.toString().replace(" ▾", "").trim()
+                        replaceFragment(ReportesFragment(negocioId, negocioNombre))
+                    }
+                } else if (moduleKey == "sucursales") {
+                    lifecycleScope.launch {
+                        val negocioId = BusinessSession.current()?.negocio_id ?: 0L
+                        SucursalesBottomSheet(negocioId, esPropietario()).show(supportFragmentManager, "SucursalesBottomSheet")
+                    }
                 } else {
                     replaceFragment(ManagementFragment.newInstance(moduleKey))
                 }
@@ -156,16 +183,26 @@ class HomeActivity : ProtectedActivity() {
 
         // Cargar datos del negocio en la cabecera compartida
         savedInstanceState?.getLong("negocio_seleccionado")?.takeIf { it > 0 }?.let(BusinessSession::select)
-        bottomNav.isEnabled = false
-        checkAuthAndLoadData()
-        tvBusinessName.setOnClickListener { seleccionarNegocio() }
+        findViewById<android.view.View>(R.id.businessSelector).setOnClickListener { seleccionarNegocio() }
         findViewById<android.view.View>(R.id.ivUser).setOnClickListener { abrirModulos() }
 
-        // Cargar HomeFragment por defecto al iniciar
+        // Cargar HomeFragment de inmediato al iniciar si el contenedor está vacío
+        if (savedInstanceState == null && supportFragmentManager.findFragmentById(R.id.fragmentContainer) == null) {
+            replaceFragment(HomeFragment())
+        }
 
+        checkAuthAndLoadData()
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                SyncManager.changes.collect { revision ->
+                    if (revision > 0 && !supportFragmentManager.isStateSaved) {
+                        supportFragmentManager.setFragmentResult(RESULTADO_CONEXION, Bundle.EMPTY)
+                    }
+                }
+            }
+        }
 
         bottomNav.setOnItemSelectedListener { item ->
-            if (!contextoListo) return@setOnItemSelectedListener false
             when (item.itemId) {
                 R.id.nav_inicio -> {
                     replaceFragment(HomeFragment())
@@ -180,7 +217,7 @@ class HomeActivity : ProtectedActivity() {
                     true
                 }
                 R.id.nav_deudas -> {
-                    replaceFragment(DeudasFragment())
+                    replaceFragment(DeudasOverviewFragment())
                     true
                 }
                 R.id.nav_inventario -> {
@@ -202,6 +239,7 @@ class HomeActivity : ProtectedActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    override fun onNewIntent(intent:Intent) {super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("abrir_avisos",false)) checkAuthAndLoadData()}
     private fun checkAuthAndLoadData() {
         lifecycleScope.launch {
             try {
@@ -231,6 +269,11 @@ class HomeActivity : ProtectedActivity() {
                     }
                 }
 
+                val noticeBusiness=intent.getLongExtra("notice_business",0)
+                if(intent.getBooleanExtra("abrir_avisos",false) && noticeBusiness>0) {
+                    if(BusinessSession.memberships(applicationContext).any {it.negocio_id==noticeBusiness}) BusinessSession.select(noticeBusiness)
+                    intent.removeExtra("notice_business")
+                }
                 val membership = BusinessSession.current(applicationContext)
                 if (membership != null) {
                     actualizarRol(membership.rol)
@@ -252,6 +295,7 @@ class HomeActivity : ProtectedActivity() {
                 }
 
                 contextoListo = true
+                if(membership!=null && intent.getBooleanExtra("abrir_avisos",false) && !supportFragmentManager.isStateSaved) {intent.removeExtra("abrir_avisos");replaceFragment(RetailNotificationsFragment())}
                 bottomNav.isEnabled = true
                 if (!supportFragmentManager.isStateSaved && supportFragmentManager.findFragmentById(R.id.fragmentContainer) == null) {
                     replaceFragment(HomeFragment())
@@ -296,14 +340,36 @@ class HomeActivity : ProtectedActivity() {
 
     private fun abrirModulos() {
         if (!contextoListo || isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return
-        GestionNegocioBottomSheet(esPropietario())
-            .show(supportFragmentManager, "GestionNegocioBottomSheet")
+        replaceFragment(GestionNegocioFragment())
     }
 
     fun replaceFragment(fragment: Fragment) {
         if (isFinishing || isDestroyed) return
+        actualizarNavegacion(fragment)
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .commitAllowingStateLoss()
+    }
+
+    private fun actualizarDescripcionNegocio() {
+        findViewById<android.view.View>(R.id.businessSelector).contentDescription = getString(
+            R.string.home_select_business_description,
+            tvBusinessName.text.toString().removeSuffix(" ▾"),
+            tvRole.text.toString()
+        )
+    }
+
+    private fun actualizarNavegacion(fragment: Fragment) {
+        val selected = when (fragment) {
+            is HomeFragment -> R.id.nav_inicio
+            is BalanceFragment -> R.id.nav_balance
+            is VentaFragment -> R.id.nav_venta
+            is DeudasOverviewFragment -> R.id.nav_deudas
+            is InventarioFragment -> R.id.nav_inventario
+            else -> 0
+        }
+        bottomNav.menu.forEach { item ->
+            item.isChecked = item.itemId == selected
+        }
     }
 }

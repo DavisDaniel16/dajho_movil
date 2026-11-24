@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="@android:color/white"
+    app:cardBackgroundColor="@color/card_bg"
     app:cardCornerRadius="12dp"
     app:cardElevation="1dp">
 
@@ -19,10 +19,10 @@
         <ImageView
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:contentDescription="Avatar del empleado"
+            android:importantForAccessibility="no"
             android:padding="8dp"
             android:src="@drawable/ic_user_avatar"
-            app:tint="#1E293B" />
+            app:tint="@color/text_primary" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -35,8 +35,8 @@
                 android:id="@+id/tvNombreEmpleado"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold" />
 
             <TextView
@@ -44,26 +44,34 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="#64748B"
-                android:textSize="13sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/ui_text_secondary" />
+
+            <TextView
+                android:id="@+id/tvSucursalEmpleado"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/sale_accent"
+                android:textSize="@dimen/ui_text_secondary" />
 
             <TextView
                 android:id="@+id/tvEstadoEmpleado"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textSize="12sp"
+                android:textSize="@dimen/ui_text_secondary"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/ivEditarEmpleado"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="@dimen/ui_touch_target"
+            android:layout_height="@dimen/ui_touch_target"
             android:contentDescription="Editar empleado"
             android:padding="9dp"
             android:src="@drawable/ic_settings"
-            app:tint="#64748B" />
+            app:tint="@color/text_secondary" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

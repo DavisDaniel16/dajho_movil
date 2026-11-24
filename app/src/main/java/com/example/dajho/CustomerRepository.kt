@@ -40,6 +40,7 @@ object CustomerRepository {
 
     suspend fun debts(business: Long, context: Context? = null): List<DeudaDto> {
         val db = context?.let { DajhoDatabase.getInstance(it) }
+        if (db != null && db.hasLocalPending(business)) return db.getDeudas(business)
 
         if (context != null && context.hasInternetConnection()) {
             try {

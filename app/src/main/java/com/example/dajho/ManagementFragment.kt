@@ -21,6 +21,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
+import java.util.Locale
 
 /** Business management screens share navigation and forms, while server RPCs enforce each operation. */
 class ManagementFragment : Fragment() {
@@ -35,11 +36,29 @@ class ManagementFragment : Fragment() {
     private var offset = 0
     private var loading = false
     private var rows = mutableListOf<JsonObject>()
+    private var directoryQuery=""
+    override fun onCreate(state:Bundle?) {super.onCreate(state);directoryQuery=state?.getString("directory_query").orEmpty()}
+    override fun onSaveInstanceState(out:Bundle) {super.onSaveInstanceState(out);out.putString("directory_query",directoryQuery)}
+    private suspend fun directoryRows():JsonArray {
+        val db=DajhoDatabase.getInstance(requireContext())
+        if(requireContext().hasInternetConnection()) {
+            try {
+                val all=mutableListOf<JsonElement>()
+                do {
+                    val page=SupabaseModule.client.postgrest.rpc("listar_gestion",buildJsonObject {put("p_negocio",business);put("p_modulo",module);put("p_offset",all.size)}).decodeAs<JsonArray>()
+                    all.addAll(page)
+                } while(page.size==200)
+                return JsonArray(all).also {db.saveGestionItems(business,module,it.toString())}
+            } catch(e:Exception) {if(e is kotlinx.coroutines.CancellationException) throw e;if(db.getGestionItems(business,module)==null) throw e}
+        }
+        return db.getGestionItems(business,module)?.let {ScreenArgs.json.parseToJsonElement(it).jsonArray} ?: JsonArray(emptyList())
+    }
     private val titles = mapOf(
         "cliente" to "Clientes", "proveedor" to "Proveedores", "categoria" to "Categorías",
         "temporada" to "Temporadas", "compra" to "Compras", "caja" to "Caja", "ventas" to "Historial de ventas",
         "movimiento_inventario" to "Movimientos de inventario", "planes" to "Planes y pagos",
-        "acceso_soporte" to "Acceso de soporte", "catalogo" to "Catálogo"
+        "acceso_soporte" to "Acceso de soporte", "catalogo" to "Catálogo",
+        "reportes" to "Reportes y Rentabilidad", "sucursales" to "Sucursales del negocio"
     )
 
     private val moduleIcons = mapOf(
@@ -48,12 +67,14 @@ class ManagementFragment : Fragment() {
         "proveedor" to Pair(R.drawable.ic_providers, "#E0E7FF"),
         "categoria" to Pair(R.drawable.ic_catalog, "#F3E8FF"),
         "temporada" to Pair(R.drawable.ic_inventory, "#FCE7F3"),
-        "compra" to Pair(R.drawable.ic_cart, "#FFEDD5"),
+        "compra" to Pair(R.drawable.ic_cart, "#D1FAE5"),
         "ventas" to Pair(R.drawable.ic_sale, "#DCFCE7"),
         "movimiento_inventario" to Pair(R.drawable.ic_inventory, "#E0E7FF"),
-        "planes" to Pair(R.drawable.ic_shopping_bag, "#E0F2FE"),
-        "acceso_soporte" to Pair(R.drawable.ic_privacy, "#E0F2FE"),
-        "catalogo" to Pair(R.drawable.ic_catalog, "#F3E8FF")
+        "planes" to Pair(R.drawable.ic_shopping_bag, "#FEF3C7"),
+        "acceso_soporte" to Pair(R.drawable.ic_privacy, "#FEF3C7"),
+        "catalogo" to Pair(R.drawable.ic_catalog, "#FEF3C7"),
+        "reportes" to Pair(R.drawable.ic_catalog, "#FEF3C7"),
+        "sucursales" to Pair(R.drawable.ic_home, "#E0E7FF")
     )
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
@@ -63,7 +84,7 @@ class ManagementFragment : Fragment() {
         }
         return ScrollView(requireContext()).apply {
             isFillViewport = true
-            setBackgroundColor(Color.parseColor("#F8F9FA"))
+            setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.bg_app))
             addView(content)
         }
     }
@@ -81,10 +102,33 @@ class ManagementFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 business = BusinessSession.requireId()
+                if(module in setOf("cotizaciones","pedidos")) {
+                    (activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create(if(module=="cotizaciones") "cotizacion" else "pedido"));return@launch
+                }
+                if(module=="movimiento_inventario") {(activity as? HomeActivity)?.replaceFragment(StockMovementsFragment());return@launch}
+                if(module=="avisos") {(activity as? HomeActivity)?.replaceFragment(RetailNotificationsFragment());return@launch}
+                if(module=="traslados") {(activity as? HomeActivity)?.replaceFragment(StockTransfersFragment());return@launch}
+                if(module=="cuentas_pagar") {(activity as? HomeActivity)?.replaceFragment(DeudasOverviewFragment().apply {arguments=Bundle().apply {putBoolean("payables",true)}});return@launch}
+                if(module=="inventario_avanzado") {(activity as? HomeActivity)?.replaceFragment(InventoryOperationsFragment());return@launch}
+                if (module == "sincronizacion") {
+                    (activity as? HomeActivity)?.replaceFragment(SyncConflictsFragment())
+                    return@launch
+                }
+                if (module == "reportes") {
+                    val businessName = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
+                    (activity as? HomeActivity)?.replaceFragment(ReportesFragment(business, businessName))
+                    return@launch
+                }
+                if (module == "sucursales") {
+                    SucursalesBottomSheet(business, owner()).show(childFragmentManager, "SucursalesBottomSheet")
+                    return@launch
+                }
                 if (module == "catalogo") {
-                    val variants = CatalogRepository.load(business, context = requireContext())
+                    val variants = CatalogRepository.load(business, context = requireContext()).filter {it.producto?.visible_catalogo!=false}
                     content.removeAllViews()
                     renderHeaderCard("Catálogo Virtual", "Muestra tus productos y comparte con tus clientes") {
+                        addHeaderButton("Ver pedidos", R.drawable.ic_cart) {(activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create("pedido"))}
+                        addHeaderButton("Crear cotización", R.drawable.ic_catalog) {(activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create("cotizacion"))}
                         addHeaderButton("Exportar catálogo (.xlsx)", R.drawable.ic_catalog, isPrimary = true) {
                             val businessName = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
                             val excelFile = ExcelReportExporter.generateCatalogReportXlsx(requireContext(), businessName, variants)
@@ -93,6 +137,14 @@ class ManagementFragment : Fragment() {
                         addHeaderButton("Imprimir catálogo", R.drawable.ic_printer) {
                             val lines = variants.map { "${it.producto?.nombre} · ${it.talla.orEmpty()} ${it.color.orEmpty()} · $${it.precio_venta}" }
                             ReceiptPrinter.print(requireActivity(), "Catálogo", lines.joinToString("\n"))
+                        }
+                        addHeaderButton("Compartir WhatsApp", R.drawable.ic_catalog) {
+                            val businessName = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
+                            val itemsStr = variants.joinToString("\n") { v ->
+                                "• ${v.producto?.nombre ?: "Producto"} ${listOfNotNull(v.talla, v.color).filter { it.isNotBlank() }.joinToString(" / ")} - $${v.precio_venta}"
+                            }
+                            val msg = "*Catálogo de $businessName*\n\n$itemsStr\n\n¡Contáctanos para realizar tu pedido!"
+                            WhatsappHelper.send(requireContext(), null, msg)
                         }
                     }
                     if (variants.isEmpty()) {
@@ -104,7 +156,8 @@ class ManagementFragment : Fragment() {
                 }
 
                 if (!more) { offset = 0; rows.clear() }
-                val value = rpc("listar_gestion", buildJsonObject { put("p_modulo", module); put("p_offset", offset) }).decodeAs<JsonElement>()
+                val directory=module in setOf("cliente","proveedor")
+                val value = if(directory) directoryRows() else rpc("listar_gestion", buildJsonObject { put("p_modulo", module); put("p_offset", offset) }).decodeAs<JsonElement>()
                 content.removeAllViews()
 
                 if (module == "planes") { renderPlan(value.jsonObject); return@launch }
@@ -114,6 +167,9 @@ class ManagementFragment : Fragment() {
 
                 val moduleTitle = titles[module] ?: module
                 renderHeaderCard(moduleTitle, "Gestión y administración del módulo") {
+                    if(module in setOf("cliente","proveedor")) addHeaderButton("Buscar: ${directoryQuery.ifBlank {"todos"}}",R.drawable.ic_search) {
+                        showForm("Buscar en ${titles[module]?.lowercase()}",listOf(FormField("Nombre, teléfono o identificación",directoryQuery))) {values ->directoryQuery=values[0];load()}
+                    }
                     addHeaderButton("Inicio", R.drawable.ic_home) {
                         (activity as? HomeActivity)?.replaceFragment(HomeFragment())
                     }
@@ -136,16 +192,17 @@ class ManagementFragment : Fragment() {
                     }
                 }
 
-                if (rows.isEmpty()) {
-                    renderEmptyState("No hay registros", "Los datos de $moduleTitle aparecerán aquí al ser registrados.")
+                val visibleRows=rows.filter {row ->directoryQuery.isBlank() || module !in setOf("cliente","proveedor") || listOf("nombre","telefono","cedula","identificacion").any {row.str(it).contains(directoryQuery,true)}}
+                if (visibleRows.isEmpty()) {
+                    renderEmptyState("No hay coincidencias", "Agrega registros o cambia tu búsqueda.")
                 } else {
-                    rows.forEach { row -> renderRow(row) }
+                    visibleRows.forEach {row ->renderRow(row)}
                 }
 
-                if (page.size == 200) {
+                if (!directory && page.size == 200) {
                     content.addView(MaterialButton(requireContext()).apply {
                         text = "CARGAR MÁS REGISTROS"
-                        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
                         setOnClickListener { load(true) }
                     })
                 }
@@ -154,14 +211,18 @@ class ManagementFragment : Fragment() {
                 content.removeAllViews()
                 val moduleTitle = titles[module] ?: module
                 renderHeaderCard(moduleTitle, "Gestión y administración del módulo") {
+                    if(module in setOf("cliente","proveedor")) addHeaderButton("Buscar: ${directoryQuery.ifBlank {"todos"}}",R.drawable.ic_search) {
+                        showForm("Buscar en ${titles[module]?.lowercase()}",listOf(FormField("Nombre, teléfono o identificación",directoryQuery))) {values ->directoryQuery=values[0];load()}
+                    }
                     addHeaderButton("Inicio", R.drawable.ic_home) {
                         (activity as? HomeActivity)?.replaceFragment(HomeFragment())
                     }
                 }
-                if (rows.isEmpty()) {
-                    renderEmptyState("No hay registros", "Los datos de $moduleTitle aparecerán aquí al ser registrados.")
+                val visibleRows=rows.filter {row ->directoryQuery.isBlank() || module !in setOf("cliente","proveedor") || listOf("nombre","telefono","cedula","identificacion").any {row.str(it).contains(directoryQuery,true)}}
+                if (visibleRows.isEmpty()) {
+                    renderEmptyState("No hay coincidencias", "Agrega registros o cambia tu búsqueda.")
                 } else {
-                    rows.forEach { row -> renderRow(row) }
+                    visibleRows.forEach {row ->renderRow(row)}
                 }
             } finally { loading = false }
         }
@@ -204,26 +265,15 @@ class ManagementFragment : Fragment() {
                 )
             }
         } else {
-            if (requireContext().hasInternetConnection()) {
-                try {
-                    return SupabaseModule.client.postgrest.rpc(name, params)
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    SyncManager.enqueueAndTrySync(requireContext(), business, name, params)
-                    return io.github.jan.supabase.postgrest.result.PostgrestResult(
-                        data = "{\"success\":true}",
-                        headers = io.ktor.http.Headers.Empty,
-                        postgrest = SupabaseModule.client.postgrest
-                    )
-                }
-            } else {
-                SyncManager.enqueueAndTrySync(requireContext(), business, name, params)
-                return io.github.jan.supabase.postgrest.result.PostgrestResult(
-                    data = "{\"success\":true}",
-                    headers = io.ktor.http.Headers.Empty,
-                    postgrest = SupabaseModule.client.postgrest
-                )
+            if(name in setOf("guardar_catalogo","anular_venta")) {
+                val request=java.util.UUID.randomUUID().toString()
+                val payload=buildJsonObject {put("p_negocio",business);put("p_solicitud",request);put("p_operacion",name);put("p_datos",data)}
+                SyncManager.enqueueAndTrySync(requireContext(),business,"gestion_idempotente",payload,request)
+                AppFeedback.makeText(requireContext(),"Cambio guardado en el dispositivo. Revisa su estado en Sincronización.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
+                return io.github.jan.supabase.postgrest.result.PostgrestResult(data="{\"pendiente\":true}",headers=io.ktor.http.Headers.Empty,postgrest=SupabaseModule.client.postgrest)
             }
+            require(requireContext().hasInternetConnection()) {"Conéctate para confirmar esta operación"}
+            return SupabaseModule.client.postgrest.rpc(name,params)
         }
     }
 
@@ -233,9 +283,9 @@ class ManagementFragment : Fragment() {
         val card = MaterialCardView(requireContext()).apply {
             radius = 16.dp.toFloat()
             cardElevation = 2.dp.toFloat()
-            setCardBackgroundColor(Color.WHITE)
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_bg))
             strokeWidth = 1.dp
-            strokeColor = Color.parseColor("#E2E8F0")
+            strokeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -252,17 +302,17 @@ class ManagementFragment : Fragment() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val iconData = moduleIcons[module] ?: Pair(R.drawable.ic_settings, "#E0F2FE")
+        val iconData = moduleIcons[module] ?: Pair(R.drawable.ic_settings, "#F5F7FA")
         val iconContainer = MaterialCardView(requireContext()).apply {
             radius = 22.dp.toFloat()
             cardElevation = 0f
-            setCardBackgroundColor(Color.parseColor(iconData.second))
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_product_bg))
             strokeWidth = 0
             layoutParams = LinearLayout.LayoutParams(44.dp, 44.dp)
             addView(ImageView(requireContext()).apply {
                 setImageResource(iconData.first)
                 setPadding(10.dp, 10.dp, 10.dp, 10.dp)
-                setColorFilter(Color.parseColor("#1E293B"))
+                setColorFilter(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
             })
         }
 
@@ -275,12 +325,12 @@ class ManagementFragment : Fragment() {
                 text = title
                 textSize = 18f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#1E293B"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
             })
             addView(TextView(requireContext()).apply {
                 text = subtitle
-                textSize = 12f
-                setTextColor(Color.parseColor("#64748B"))
+                textSize = 14f
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
             })
         }
 
@@ -317,8 +367,8 @@ class ManagementFragment : Fragment() {
             val btn = if (isPrimary) {
                 MaterialButton(requireContext()).apply {
                     text = textLabel
-                    textSize = 12f
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
+                    textSize = 14f
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
                     setTextColor(Color.WHITE)
                     cornerRadius = 10.dp
                     iconRes?.let { setIconResource(it); iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE) }
@@ -326,11 +376,11 @@ class ManagementFragment : Fragment() {
             } else {
                 MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     text = textLabel
-                    textSize = 12f
-                    setTextColor(Color.parseColor("#1E293B"))
-                    strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#CBD5E1"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+                    strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
                     cornerRadius = 10.dp
-                    iconRes?.let { setIconResource(it); iconTint = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B")) }
+                    iconRes?.let { setIconResource(it); iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary)) }
                 }
             }
             btn.layoutParams = LinearLayout.LayoutParams(
@@ -346,9 +396,9 @@ class ManagementFragment : Fragment() {
         val card = MaterialCardView(requireContext()).apply {
             radius = 16.dp.toFloat()
             cardElevation = 0f
-            setCardBackgroundColor(Color.WHITE)
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_bg))
             strokeWidth = 1.dp
-            strokeColor = Color.parseColor("#E2E8F0")
+            strokeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -365,7 +415,7 @@ class ManagementFragment : Fragment() {
 
             addView(ImageView(requireContext()).apply {
                 setImageResource(R.drawable.ic_search)
-                setColorFilter(Color.parseColor("#94A3B8"))
+                setColorFilter(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 layoutParams = LinearLayout.LayoutParams(48.dp, 48.dp).apply { bottomMargin = 12.dp }
             })
 
@@ -373,14 +423,14 @@ class ManagementFragment : Fragment() {
                 text = title
                 textSize = 16f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#1E293B"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                 gravity = Gravity.CENTER
             })
 
             addView(TextView(requireContext()).apply {
                 text = subtitle
-                textSize = 13f
-                setTextColor(Color.parseColor("#64748B"))
+                textSize = 14f
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -393,15 +443,15 @@ class ManagementFragment : Fragment() {
         content.addView(card)
     }
 
-    private fun createBadge(textVal: String, bgHex: String, textHex: String): TextView {
+    private fun createBadge(textVal: String, @androidx.annotation.ColorRes backgroundColor: Int, @androidx.annotation.ColorRes foreground: Int): TextView {
         return TextView(requireContext()).apply {
             text = textVal.uppercase()
-            textSize = 10f
+            textSize = 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor(textHex))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), foreground))
             setPadding(8.dp, 3.dp, 8.dp, 3.dp)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.parseColor(bgHex))
+                setColor(androidx.core.content.ContextCompat.getColor(requireContext(), backgroundColor))
                 cornerRadius = 6.dp.toFloat()
             }
         }
@@ -411,9 +461,9 @@ class ManagementFragment : Fragment() {
         val card = MaterialCardView(requireContext()).apply {
             radius = 12.dp.toFloat()
             cardElevation = 1.dp.toFloat()
-            setCardBackgroundColor(Color.WHITE)
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_bg))
             strokeWidth = 1.dp
-            strokeColor = Color.parseColor("#E2E8F0")
+            strokeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -442,7 +492,7 @@ class ManagementFragment : Fragment() {
                     text = row.str("nombre").ifEmpty { "Sin nombre" }
                     textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
                 topRow.addView(titleTv)
@@ -454,11 +504,30 @@ class ManagementFragment : Fragment() {
 
                 layout.addView(topRow)
 
-                if (contactInfo.isNotEmpty()) {
+                if (module == "cliente") {
+                    val tel = row.str("telefono").takeIf { it.isNotBlank() }
+                    val ced = listOf(row.str("cedula"), row.str("identificacion")).firstOrNull { it.isNotBlank() }
+
+                    val labels = mutableListOf<String>()
+                    if (tel != null) labels.add("Teléfono: $tel")
+                    if (ced != null) labels.add("Cédula/RUC: $ced")
+
+                    if (labels.isNotEmpty()) {
+                        layout.addView(TextView(requireContext()).apply {
+                            text = labels.joinToString("  ·  ")
+                            textSize = 14f
+                            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { topMargin = 2.dp }
+                        })
+                    }
+                } else if (contactInfo.isNotEmpty()) {
                     layout.addView(TextView(requireContext()).apply {
-                        text = "ID / Teléfono: $contactInfo"
-                        textSize = 13f
-                        setTextColor(Color.parseColor("#64748B"))
+                        text = "Contacto: $contactInfo"
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -469,8 +538,8 @@ class ManagementFragment : Fragment() {
                 if (dates.isNotEmpty()) {
                     layout.addView(TextView(requireContext()).apply {
                         text = "Vigencia: $dates"
-                        textSize = 12f
-                        setTextColor(Color.parseColor("#94A3B8"))
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -478,15 +547,62 @@ class ManagementFragment : Fragment() {
                     })
                 }
 
-                if (module == "cliente" || owner()) {
+                if (module == "cliente") {
+                    val cId = row.str("id").toLongOrNull() ?: 0L
+                    val cNombre = row.str("nombre").ifEmpty { "Cliente" }
+
+                    card.setOnClickListener {
+                        HistorialComprasClienteBottomSheet(business, cId, cNombre).show(childFragmentManager, "HistorialComprasClienteBottomSheet")
+                    }
+
+                    val btnRow = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = 8.dp }
+                    }
+
                     val btnEdit = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                         text = "Editar"
-                        textSize = 11f
-                        setTextColor(Color.parseColor("#1E293B"))
-                        strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#CBD5E1"))
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+                        strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
                         cornerRadius = 8.dp
                         setIconResource(R.drawable.ic_edit)
-                        iconTint = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
+                        iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+                        setOnClickListener { catalogForm(row) }
+                    }
+
+                    val btnHistorial = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                        text = "Ver Historial"
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_accent))
+                        strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
+                        cornerRadius = 8.dp
+                        setIconResource(R.drawable.ic_cart)
+                        iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_accent))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { marginStart = 8.dp }
+                        setOnClickListener {
+                            HistorialComprasClienteBottomSheet(business, cId, cNombre).show(childFragmentManager, "HistorialComprasClienteBottomSheet")
+                        }
+                    }
+
+                    btnRow.addView(btnEdit)
+                    btnRow.addView(btnHistorial)
+                    layout.addView(btnRow)
+                } else if (owner()) {
+                    val btnEdit = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                        text = "Editar"
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+                        strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
+                        cornerRadius = 8.dp
+                        setIconResource(R.drawable.ic_edit)
+                        iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -513,14 +629,14 @@ class ManagementFragment : Fragment() {
                     text = "Caja #${row.str("id")}"
                     textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
 
                 val badge = if (isOpen) {
-                    createBadge("Abierta", "#DCFCE7", "#15803D")
+                    createBadge("Abierta", R.color.feedback_success_bg, R.color.feedback_success_fg)
                 } else {
-                    createBadge("Cerrada", "#F1F5F9", "#475569")
+                    createBadge("Cerrada", R.color.bg_app, R.color.text_secondary)
                 }
 
                 topRow.addView(titleTv)
@@ -529,8 +645,8 @@ class ManagementFragment : Fragment() {
 
                 layout.addView(TextView(requireContext()).apply {
                     text = "Apertura: ${row.str("apertura")}"
-                    textSize = 12f
-                    setTextColor(Color.parseColor("#64748B"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -540,8 +656,8 @@ class ManagementFragment : Fragment() {
                 val details = cashRegisterSummary(row)
                 layout.addView(TextView(requireContext()).apply {
                     text = details
-                    textSize = 13f
-                    setTextColor(Color.parseColor("#334155"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -552,9 +668,9 @@ class ManagementFragment : Fragment() {
                 if (dif.isNotEmpty() && dif != "0" && dif != "0.00") {
                     layout.addView(TextView(requireContext()).apply {
                         text = "Diferencia: $$dif"
-                        textSize = 12f
+                        textSize = 14f
                         setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(Color.parseColor("#EF4444"))
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_error_fg))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -567,36 +683,62 @@ class ManagementFragment : Fragment() {
 
             "compra" -> {
                 val (card, layout) = createCardContainer()
+                val compraId = row.str("id").toLongOrNull() ?: 0L
+                val totalVal = row.str("total").toDoubleOrNull() ?: 0.0
+                val fechaStr = row.str("fecha")
+                val provId = row.str("proveedor_id").ifEmpty { row.str("proveedor") }
+                val itemsJson = row["detalles"]?.toString() ?: row["items"]?.toString() ?: "[]"
+
+                val provNombre = if (provId.isNotBlank()) "Proveedor #$provId" else "Proveedor no especificado"
+
                 val topRow = LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
 
                 topRow.addView(TextView(requireContext()).apply {
-                    text = "Compra #${row.str("id")}"
+                    text = "Compra #$compraId"
                     textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
 
                 topRow.addView(TextView(requireContext()).apply {
-                    text = "$${row.str("total")}"
+                    text = "$${String.format(Locale.US, "%.2f", totalVal)}"
                     textSize = 16f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                 })
 
                 layout.addView(topRow)
+
+                if (provId.isNotBlank()) {
+                    layout.addView(TextView(requireContext()).apply {
+                        text = "Proveedor: $provNombre"
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = 4.dp }
+                    })
+                }
+
                 layout.addView(TextView(requireContext()).apply {
-                    text = "Fecha: ${row.str("fecha")}"
-                    textSize = 12f
-                    setTextColor(Color.parseColor("#64748B"))
+                    text = "Fecha: $fechaStr  ·  Toca para ver detalle"
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = 4.dp }
+                    ).apply { topMargin = 2.dp }
                 })
+
+                card.setOnClickListener {
+                    DetalleCompraBottomSheet(compraId, provNombre, fechaStr, totalVal, itemsJson)
+                        .show(childFragmentManager, "DetalleCompraBottomSheet")
+                }
 
                 content.addView(card)
             }
@@ -615,14 +757,14 @@ class ManagementFragment : Fragment() {
                     text = "Venta #${row.str("id")}"
                     textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
 
                 val badge = if (isCompletada) {
-                    createBadge("Completada", "#DCFCE7", "#15803D")
+                    createBadge("Completada", R.color.feedback_success_bg, R.color.feedback_success_fg)
                 } else {
-                    createBadge(estado.ifEmpty { "Anulada" }, "#FEE2E2", "#B91C1C")
+                    createBadge(estado.ifEmpty { "Anulada" }, R.color.feedback_error_bg, R.color.feedback_error_fg)
                 }
                 topRow.addView(badge)
                 layout.addView(topRow)
@@ -637,9 +779,9 @@ class ManagementFragment : Fragment() {
                 }
 
                 bottomRow.addView(TextView(requireContext()).apply {
-                    text = row.str("registrada")
-                    textSize = 12f
-                    setTextColor(Color.parseColor("#64748B"))
+                    text = "Fecha de venta: ${row.str("fecha_dispositivo").take(10).ifBlank {row.str("registrada").take(10)}}"
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
 
@@ -647,20 +789,22 @@ class ManagementFragment : Fragment() {
                     text = "$${row.str("total")}"
                     textSize = 16f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(if (isCompletada) Color.parseColor("#10B981") else Color.parseColor("#94A3B8"))
+                    setTextColor(if (isCompletada) androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg) else androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 })
 
                 layout.addView(bottomRow)
 
+                row.str("nota_interna").takeIf {it.isNotBlank()}?.let {layout.addView(retailText("Nota interna: $it",14f))}
+                row.str("sucursal_id").takeIf {it.isNotBlank()}?.let {layout.addView(retailText("Sucursal #$it",14f))}
                 if (owner() && isCompletada) {
                     val btnAnular = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                         text = "Anular Venta"
-                        textSize = 11f
-                        setTextColor(Color.parseColor("#EF4444"))
-                        strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#FCA5A5"))
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_error_fg))
+                        strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
                         cornerRadius = 8.dp
                         setIconResource(R.drawable.ic_trash)
-                        iconTint = android.content.res.ColorStateList.valueOf(Color.parseColor("#EF4444"))
+                        iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_error_fg))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -691,20 +835,20 @@ class ManagementFragment : Fragment() {
                     text = "Tipo: $tipo"
                     textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
 
-                val badge = createBadge("Variante #${row.str("variante_id")}", "#DBEAFE", "#1D4ED8")
+                val badge = createBadge("Variante #${row.str("variante_id")}", R.color.feedback_info_bg, R.color.feedback_info_fg)
                 topRow.addView(badge)
                 layout.addView(topRow)
 
                 val changeText = "Stock: ${row.str("stock_anterior")} → ${row.str("stock_nuevo")}"
                 layout.addView(TextView(requireContext()).apply {
                     text = changeText
-                    textSize = 13f
+                    textSize = 14f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#2563EB"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_accent))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -715,8 +859,8 @@ class ManagementFragment : Fragment() {
                 if (motive.isNotEmpty()) {
                     layout.addView(TextView(requireContext()).apply {
                         text = "Motivo: $motive"
-                        textSize = 12f
-                        setTextColor(Color.parseColor("#64748B"))
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -726,8 +870,8 @@ class ManagementFragment : Fragment() {
 
                 layout.addView(TextView(requireContext()).apply {
                     text = row.str("fecha")
-                    textSize = 11f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -752,14 +896,14 @@ class ManagementFragment : Fragment() {
                     text = "Solicitud #${row.str("id")}"
                     textSize = 15f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
 
                 val badge = when (estado) {
-                    "autorizado" -> createBadge(estado, "#DBEAFE", "#1D4ED8")
-                    "solicitado" -> createBadge(estado, "#E0F2FE", "#00236F")
-                    else -> createBadge(estado, "#F1F5F9", "#475569")
+                    "autorizado" -> createBadge(estado, R.color.feedback_info_bg, R.color.feedback_info_fg)
+                    "solicitado" -> createBadge(estado, R.color.sale_product_bg, R.color.sale_accent)
+                    else -> createBadge(estado, R.color.bg_app, R.color.text_secondary)
                 }
                 topRow.addView(badge)
                 layout.addView(topRow)
@@ -768,8 +912,8 @@ class ManagementFragment : Fragment() {
                 if (motivo.isNotEmpty()) {
                     layout.addView(TextView(requireContext()).apply {
                         text = "Motivo: $motivo"
-                        textSize = 13f
-                        setTextColor(Color.parseColor("#334155"))
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -779,8 +923,8 @@ class ManagementFragment : Fragment() {
 
                 layout.addView(TextView(requireContext()).apply {
                     text = "Vigente hasta: ${row.str("fin")}"
-                    textSize = 12f
-                    setTextColor(Color.parseColor("#64748B"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -790,8 +934,8 @@ class ManagementFragment : Fragment() {
                 if (owner() && row["autorizado_propietario_id"] == JsonNull && estado in listOf("solicitado", "autorizado")) {
                     val btnAutorizar = MaterialButton(requireContext()).apply {
                         text = "Autorizar solicitud #${row.str("id")}"
-                        textSize = 11f
-                        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
+                        textSize = 14f
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
                         setTextColor(Color.WHITE)
                         cornerRadius = 8.dp
                         layoutParams = LinearLayout.LayoutParams(
@@ -828,7 +972,7 @@ class ManagementFragment : Fragment() {
             text = variant.producto?.nombre ?: "Producto"
             textSize = 15f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor("#1E293B"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
 
@@ -836,10 +980,13 @@ class ManagementFragment : Fragment() {
             text = "$${variant.precio_venta}"
             textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor("#10B981"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
         })
 
         layout.addView(topRow)
+        variant.producto?.imagenes?.firstOrNull()?.let {path ->layout.addView(ImageView(requireContext()).apply {scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription="Foto de ${variant.producto?.nombre}";layoutParams=LinearLayout.LayoutParams(-1,180.dp);ProductImageLoader.load(this,business,path)})}
+        variant.producto?.descripcion?.takeIf {it.isNotBlank()}?.let {layout.addView(retailText(it,14f))}
+        layout.setOnClickListener {ProductContentSheet.create(business,variant,!owner()).show(childFragmentManager,"catalog_product")}
 
         val attrText = listOfNotNull(variant.talla, variant.color).filter { it.isNotBlank() }.joinToString(" · ")
         val skuText = if (!variant.sku.isNullOrBlank()) "SKU: ${variant.sku}" else ""
@@ -848,8 +995,8 @@ class ManagementFragment : Fragment() {
         if (subtitle.isNotEmpty()) {
             layout.addView(TextView(requireContext()).apply {
                 text = subtitle
-                textSize = 12f
-                setTextColor(Color.parseColor("#64748B"))
+                textSize = 14f
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -869,7 +1016,7 @@ class ManagementFragment : Fragment() {
         val currentPlanCard = MaterialCardView(requireContext()).apply {
             radius = 16.dp.toFloat()
             cardElevation = 2.dp.toFloat()
-            setCardBackgroundColor(Color.parseColor("#1E293B"))
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_header_bg))
             strokeWidth = 0
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -883,9 +1030,9 @@ class ManagementFragment : Fragment() {
 
             addView(TextView(requireContext()).apply {
                 text = "TU PLAN ACTUAL"
-                textSize = 11f
+                textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_header_muted))
             })
 
             val planName = (current?.str("nombre")).orEmpty().ifEmpty { "Sin suscripción" }
@@ -910,8 +1057,8 @@ class ManagementFragment : Fragment() {
             if (statusLine.isNotEmpty()) {
                 addView(TextView(requireContext()).apply {
                     text = statusLine
-                    textSize = 13f
-                    setTextColor(Color.parseColor("#E2E8F0"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_header_muted))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -927,7 +1074,7 @@ class ManagementFragment : Fragment() {
             text = "Planes de suscripción"
             textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor("#1E293B"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
             setPadding(0, 8.dp, 0, 8.dp)
         })
 
@@ -944,7 +1091,7 @@ class ManagementFragment : Fragment() {
                 text = p.str("nombre")
                 textSize = 16f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#1E293B"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
 
@@ -952,7 +1099,7 @@ class ManagementFragment : Fragment() {
                 text = "$${p.str("precio_mensual_con_iva")} / mes"
                 textSize = 15f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#2563EB"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_accent))
             })
 
             layout.addView(topRow)
@@ -963,8 +1110,8 @@ class ManagementFragment : Fragment() {
 
             layout.addView(TextView(requireContext()).apply {
                 text = "Usuarios: $users  ·  Productos: $products  ·  Clientes: $clients"
-                textSize = 12f
-                setTextColor(Color.parseColor("#64748B"))
+                textSize = 14f
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -981,7 +1128,7 @@ class ManagementFragment : Fragment() {
                 text = "Historial de pagos"
                 textSize = 16f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.parseColor("#1E293B"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                 setPadding(0, 16.dp, 0, 8.dp)
             })
 
@@ -998,15 +1145,15 @@ class ManagementFragment : Fragment() {
                     text = "Pago #${p.str("id")}"
                     textSize = 14f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.parseColor("#1E293B"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
 
                 val estado = p.str("estado")
                 val badge = if (estado == "completado" || estado == "aprobado") {
-                    createBadge(estado, "#DCFCE7", "#15803D")
+                    createBadge(estado, R.color.feedback_success_bg, R.color.feedback_success_fg)
                 } else {
-                    createBadge(estado, "#E0F2FE", "#00236F")
+                    createBadge(estado, R.color.sale_product_bg, R.color.sale_accent)
                 }
                 topRow.addView(badge)
                 layout.addView(topRow)
@@ -1014,8 +1161,8 @@ class ManagementFragment : Fragment() {
                 val methodRef = listOf(p.str("metodo"), p.str("referencia")).filter { it.isNotBlank() }.joinToString(" · Ref: ")
                 layout.addView(TextView(requireContext()).apply {
                     text = "$${p.str("total")}  ·  $methodRef"
-                    textSize = 13f
-                    setTextColor(Color.parseColor("#64748B"))
+                    textSize = 14f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1029,8 +1176,8 @@ class ManagementFragment : Fragment() {
         if (owner()) {
             val btnSubmit = MaterialButton(requireContext()).apply {
                 text = "ENVIAR COMPROBANTE DE PAGO PRO"
-                textSize = 13f
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
+                textSize = 14f
+                backgroundTintList = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
                 setTextColor(Color.WHITE)
                 cornerRadius = 12.dp
                 layoutParams = LinearLayout.LayoutParams(
@@ -1039,10 +1186,10 @@ class ManagementFragment : Fragment() {
                 ).apply { topMargin = 16.dp }
                 setOnClickListener {
                     MaterialAlertDialogBuilder(requireContext()).setTitle("Método de pago")
-                        .setItems(arrayOf("Transferencia", "QR")) { _, index ->
+                        .setItems(arrayOf("Transferencia / QR")) { _, _ ->
                             showForm("Referencia del pago realizado", listOf(FormField("Referencia")), { load() }) { values ->
                                 require(values[0].isNotBlank())
-                                rpc("solicitar_pago_pro", buildJsonObject { put("p_metodo", if (index == 0) "transferencia" else "qr"); put("p_referencia", values[0]) })
+                                rpc("solicitar_pago_pro", buildJsonObject { put("p_metodo", "transferencia"); put("p_referencia", values[0]) })
                             }
                         }.show()
                 }
@@ -1080,7 +1227,21 @@ class ManagementFragment : Fragment() {
             FormField(label, row.str(key))
         }
         showForm(formTitle, fields, { load() }) { values ->
-            require(values[0].isNotBlank()) { "Nombre requerido" }
+            val nombreVal = values[0].trim()
+            when (module) {
+                "cliente" -> require(InputSanitizer.isValidName(nombreVal, 40)) { "El nombre solo debe contener letras (máximo 40 caracteres)" }
+                "proveedor" -> require(InputSanitizer.isValidBusinessName(nombreVal, 60)) { "El nombre no es válido (máximo 60 caracteres)" }
+                else -> require(nombreVal.isNotBlank() && nombreVal.length <= 60) { "Nombre requerido (máximo 60 caracteres)" }
+            }
+            keys.forEachIndexed { i, key ->
+                val valTrim = values[i].trim()
+                if (key in listOf("cedula", "identificacion") && valTrim.isNotBlank()) {
+                    require(EcuadorIdentification.isValid(valTrim)) { "Cédula o RUC inválido" }
+                }
+                if (key == "telefono" && valTrim.isNotBlank()) {
+                    require(InputSanitizer.isValidPhone(valTrim)) { "El teléfono debe contener máximo 10 dígitos" }
+                }
+            }
             keys.forEachIndexed { i, key -> if (key in listOf("inicio", "fin") && values[i].isNotEmpty()) java.time.LocalDate.parse(values[i]) }
             rpc("guardar_catalogo", buildJsonObject {
                 put("p_modulo", module); put("p_id", row?.get("id") ?: JsonNull)
@@ -1092,10 +1253,13 @@ class ManagementFragment : Fragment() {
     private fun cashForm(close: Boolean) {
         showForm(if (close) "Cerrar caja" else "Abrir caja", listOf(FormField(if (close) "Efectivo contado" else "Efectivo inicial", numeric = true)), { load() }) {
             val amount = Money.amount(it[0]); require(amount.signum() >= 0) { "El monto no puede ser negativo" }
-            DajhoDatabase.getInstance(requireContext()).setCajaEstado(business, !close)
-            rpc(if (close) "cerrar_caja" else "abrir_caja", buildJsonObject {
+            require(requireContext().hasInternetConnection()) { "Confirma apertura o cierre con conexión; las ventas ya guardadas seguirán pendientes" }
+            require(!DajhoDatabase.getInstance(requireContext()).hasLocalPending(business)) { "Sincroniza o revisa las operaciones pendientes antes de cambiar la caja" }
+            val result = rpc(if (close) "cerrar_caja" else "abrir_caja", buildJsonObject {
                 put(if (close) "p_monto_declarado" else "p_monto_inicial", Money.json(amount))
             })
+            DajhoDatabase.getInstance(requireContext()).setCajaEstado(business, !close)
+            if (close) AppFeedback.makeText(requireContext(), "Caja cerrada. Diferencia: $${result.data}", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
         }
     }
 
@@ -1104,7 +1268,7 @@ class ManagementFragment : Fragment() {
             try {
                 val providers = rpc("listar_gestion", buildJsonObject { put("p_modulo", "proveedor") }).decodeAs<JsonArray>()
                 require(providers.isNotEmpty()) { "Registra primero un proveedor" }
-                val variants = CatalogRepository.load(business, context = requireContext())
+                val variants = CatalogRepository.load(business, context = requireContext()).filter {it.producto?.visible_catalogo!=false}
                 require(variants.isNotEmpty()) { "Registra primero un producto" }
                 MaterialAlertDialogBuilder(requireContext()).setTitle("Proveedor")
                     .setItems(providers.map { it.jsonObject.str("nombre") }.toTypedArray()) { _, provider ->

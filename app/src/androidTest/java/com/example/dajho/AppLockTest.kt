@@ -63,7 +63,7 @@ class AppLockTest {
             scenario.onActivity {
                 assertEquals(View.INVISIBLE, it.window.decorView.visibility)
                 assertEquals(1, it.unlockRequests)
-                assertTrue(it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+                assertFalse(it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
             }
             scenario.recreate()
             instrumentation.waitForIdleSync()

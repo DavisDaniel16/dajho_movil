@@ -13,15 +13,22 @@ data class PendingSyncItem(
     val tipo: String,
     val payloadJson: String,
     val requestId: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val ownerId: String? = null,
+    val status: String = "pendiente",
+    val lastError: String? = null,
+    val attempts: Int = 0,
+    val nextRetry: Long = 0
 )
 
-class DajhoDatabase private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+class DajhoDatabase private constructor(context: Context, name: String = DB_NAME) :
+    SQLiteOpenHelper(context.applicationContext, name, null, DB_VERSION) {
 
     companion object {
         private const val DB_NAME = "dajho_offline.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 3
+
+        internal fun forTesting(context: Context, name: String) = DajhoDatabase(context, name)
 
         @Volatile
         private var INSTANCE: DajhoDatabase? = null
@@ -143,23 +150,30 @@ class DajhoDatabase private constructor(context: Context) :
             )
             """.trimIndent()
         )
+
+        configureOperationalStorage(db)
+        configureRetailStorage(db)
+
+        // Indexes for performance
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_variantes_negocio ON variantes(negocio_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_gestion_negocio_modulo ON gestion(negocio_id, modulo)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_pending_sync_negocio ON pending_sync(negocio_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_clientes_negocio ON clientes(negocio_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_deudas_negocio ON deudas(negocio_id)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS variantes")
-        db.execSQL("DROP TABLE IF EXISTS clientes")
-        db.execSQL("DROP TABLE IF EXISTS deudas")
-        db.execSQL("DROP TABLE IF EXISTS gestion")
-        db.execSQL("DROP TABLE IF EXISTS resumen_dia")
-        db.execSQL("DROP TABLE IF EXISTS pending_sync")
-        db.execSQL("DROP TABLE IF EXISTS negocio_sesion")
-        db.execSQL("DROP TABLE IF EXISTS caja_estado")
-        onCreate(db)
+        if (oldVersion < 2) configureOperationalStorage(db)
+        if(oldVersion<3) configureRetailStorage(db)
     }
 
     // --- CATALOG / VARIANTES ---
 
     fun saveVariantes(negocioId: Long, variantes: List<VarianteDto>) {
+        val branch=variantes.firstOrNull()?.sucursal_id ?: BusinessSession.branchFor(negocioId)
+        val owner=BusinessSession.localUserId
+        if(branch!=null && owner!=null) {saveBranchVariants(owner,negocioId,branch,variantes);return}
+        if (hasLocalPending(negocioId)) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -187,17 +201,22 @@ class DajhoDatabase private constructor(context: Context) :
         }
     }
 
-    fun getVariantes(negocioId: Long, query: String = ""): List<VarianteDto> {
+    fun getVariantes(negocioId:Long,query:String=""):List<VarianteDto> {
+        val branch=BusinessSession.branchFor(negocioId);val owner=BusinessSession.localUserId
+        return if(branch!=null && owner!=null) branchVariants(owner,negocioId,branch,query) else getLegacyVariantes(negocioId,query)
+    }
+    internal fun getLegacyVariantes(negocioId: Long, query: String = ""): List<VarianteDto> {
         val db = readableDatabase
         val list = mutableListOf<VarianteDto>()
         val selection: String
         val selectionArgs: Array<String>
 
-        if (query.isBlank()) {
+        val cleanQuery = InputSanitizer.sanitizeSearchQuery(query)
+        if (cleanQuery.isBlank()) {
             selection = "negocio_id = ?"
             selectionArgs = arrayOf(negocioId.toString())
         } else {
-            val q = "%${query.lowercase()}%"
+            val q = "%${cleanQuery.lowercase()}%"
             selection = "negocio_id = ? AND (LOWER(nombre) LIKE ? OR LOWER(sku) LIKE ? OR LOWER(codigo_barras) LIKE ? OR LOWER(talla) LIKE ? OR LOWER(color) LIKE ?)"
             selectionArgs = arrayOf(negocioId.toString(), q, q, q, q, q)
         }
@@ -236,7 +255,8 @@ class DajhoDatabase private constructor(context: Context) :
             if (it.moveToFirst()) {
                 val jsonStr = it.getString(0) ?: return
                 val v = ScreenArgs.json.decodeFromString<VarianteDto>(jsonStr)
-                val nuevoStock = ((v.stock_actual ?: 0) - cantidadDescontada).coerceAtLeast(0)
+                require(cantidadDescontada >= 0 && cantidadDescontada <= (v.stock_actual ?: 0)) { "Stock insuficiente" }
+                val nuevoStock = (v.stock_actual ?: 0) - cantidadDescontada
                 val varianteActualizada = v.copy(stock_actual = nuevoStock)
 
                 val values = ContentValues().apply {
@@ -295,6 +315,7 @@ class DajhoDatabase private constructor(context: Context) :
     // --- DEUDAS ---
 
     fun saveDeudas(negocioId: Long, deudas: List<DeudaDto>) {
+        if (hasLocalPending(negocioId)) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -419,8 +440,8 @@ class DajhoDatabase private constructor(context: Context) :
                 return it.getInt(0) == 1
             }
         }
-        // Default to true if state hasn't been synced yet
-        return true
+        // Unknown state is not evidence of an open register.
+        return false
     }
 
     fun getGestionItems(negocioId: Long, modulo: String): String? {
@@ -493,42 +514,10 @@ class DajhoDatabase private constructor(context: Context) :
 
     // --- PENDING SYNC QUEUE ---
 
-    fun insertPendingSync(negocioId: Long, tipo: String, payloadJson: String, requestId: String): Long {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put("negocio_id", negocioId)
-            put("tipo", tipo)
-            put("payload_json", payloadJson)
-            put("request_id", requestId)
-            put("created_at", System.currentTimeMillis())
-        }
-        return db.insert("pending_sync", null, values)
-    }
+    fun insertPendingSync(negocioId: Long, tipo: String, payloadJson: String, requestId: String, ownerId: String? = BusinessSession.localUserId): Long =
+        insertOwnedPending(negocioId, tipo, payloadJson, requestId, ownerId)
 
-    fun getPendingSyncItems(): List<PendingSyncItem> {
-        val db = readableDatabase
-        val list = mutableListOf<PendingSyncItem>()
-        val cursor = db.query(
-            "pending_sync",
-            arrayOf("id", "negocio_id", "tipo", "payload_json", "request_id", "created_at"),
-            null, null, null, null, "id ASC"
-        )
-        cursor.use {
-            while (it.moveToNext()) {
-                list.add(
-                    PendingSyncItem(
-                        id = it.getLong(0),
-                        negocioId = it.getLong(1),
-                        tipo = it.getString(2),
-                        payloadJson = it.getString(3),
-                        requestId = it.getString(4),
-                        createdAt = it.getLong(5)
-                    )
-                )
-            }
-        }
-        return list
-    }
+    fun getPendingSyncItems(): List<PendingSyncItem> = readPending()
 
     fun deletePendingSync(id: Long) {
         val db = writableDatabase

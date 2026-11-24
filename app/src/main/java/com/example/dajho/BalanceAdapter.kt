@@ -29,15 +29,15 @@ class BalanceAdapter(
         val item = listaMovimientos[position]
 
         holder.tvConcepto.text = item.titulo
-        holder.tvFecha.text = item.fecha
+        holder.tvFecha.text = DajhoDateFormatter.format(item.fecha)+item.metodo?.let {" · $it"}.orEmpty()
 
         val montoFormateado = String.format(Locale.US, "%.2f", item.monto)
         if (item.tipo == "ingreso") {
             holder.tvMonto.text = "+$$montoFormateado"
-            holder.tvMonto.setTextColor(Color.parseColor("#10B981")) // Verde
+            holder.tvMonto.setTextColor(androidx.core.content.ContextCompat.getColor(holder.itemView.context, R.color.feedback_success_fg)) // Verde
         } else {
             holder.tvMonto.text = "-$$montoFormateado"
-            holder.tvMonto.setTextColor(Color.parseColor("#EF4444")) // Rojo
+            holder.tvMonto.setTextColor(androidx.core.content.ContextCompat.getColor(holder.itemView.context, R.color.feedback_error_fg)) // Rojo
         }
 
         holder.itemView.setOnClickListener(

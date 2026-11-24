@@ -20,9 +20,8 @@ object ReceiptFormatter {
         sb.appendLine(centerText("COMPROBANTE DE VENTA", 40))
         sb.appendLine(border)
         sb.appendLine(" Ticket: $ticketTitle")
-        if (!fecha.isNullOrBlank()) {
-            sb.appendLine(" Fecha:  $fecha")
-        }
+        val fechaFormateada = DajhoDateFormatter.format(fecha)
+        sb.appendLine(" Fecha:  $fechaFormateada")
         sb.appendLine(divider)
         sb.appendLine(" CANT   DESCRIPCIÓN              TOTAL")
         sb.appendLine(divider)

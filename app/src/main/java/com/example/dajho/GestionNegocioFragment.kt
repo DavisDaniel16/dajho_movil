@@ -1,0 +1,133 @@
+package com.example.dajho
+
+import android.content.Intent
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.launch
+
+class GestionNegocioFragment : Fragment() {
+
+    private lateinit var rvModulos: RecyclerView
+    private lateinit var etBuscar: EditText
+    private var adapter: ModuloGestionAdapter? = null
+    private var todosLosModulos: List<ModuloGestionItem> = emptyList()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        return inflater.inflate(R.layout.fragment_gestion_negocio, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        rvModulos = view.findViewById(R.id.rvModulosGestion)
+        etBuscar = view.findViewById(R.id.etBuscarModulo)
+
+        rvModulos.layoutManager = LinearLayoutManager(requireContext())
+
+        cargarModulos()
+
+        etBuscar.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filtrarModulos(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+    }
+
+    private fun cargarModulos() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val session = try { BusinessSession.current() } catch (_: Exception) { null }
+            val esPropietario = session?.rol == "propietario"
+
+            todosLosModulos = listOf(
+                ModuloGestionItem("avisos", "Avisos y actividad", "Vencimientos, stock bajo y actividad del equipo", R.drawable.ic_inventory, "#DBEAFE"),
+                ModuloGestionItem("traslados", "Traslados entre sucursales", "Mover tallas y colores con control de existencias", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("cuentas_pagar", "Cuentas por pagar", "Proveedores, vencimientos y abonos", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("sincronizacion", "Sincronización", "Revisar operaciones pendientes y resolver rechazos", R.drawable.ic_refresh, "#DBEAFE"),
+                ModuloGestionItem("cotizaciones", "Cotizaciones", "Preparar, compartir y convertir en venta", R.drawable.ic_catalog, "#DBEAFE"),
+                ModuloGestionItem("pedidos", "Pedidos", "Registrar pedidos y dar seguimiento al cobro", R.drawable.ic_cart, "#DCFCE7"),
+                ModuloGestionItem("inventario_avanzado", "Conteo e importación", "Ajustar existencias e importar productos con vista previa", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("caja", "Caja", "Apertura, cierre y control de efectivo", R.drawable.ic_balance, "#FEF3C7"),
+                ModuloGestionItem("producto_qr", "Consultar producto (QR)", "Escanea el código QR de un producto", R.drawable.ic_camera, "#DBEAFE"),
+                ModuloGestionItem("cliente", "Clientes", "Directorio, contacto y datos de clientes", R.drawable.ic_clients, "#DBEAFE"),
+                ModuloGestionItem("planes", "Planes y pagos", "Suscripción activa, límites y comprobantes", R.drawable.ic_shopping_bag, "#FEF3C7"),
+                ModuloGestionItem("proveedor", "Proveedores", "Gestión y contactos de proveedores", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("mapa_proveedores", "Mapa de proveedores", "Ubicaciones y rutas para tus compras", R.drawable.ic_providers, "#DBEAFE", soloPropietario = true),
+                ModuloGestionItem("compra", "Compras", "Registro e historial de compras de insumos", R.drawable.ic_cart, "#D1FAE5", soloPropietario = true),
+                ModuloGestionItem("reportes", "Reportes y rentabilidad", "Ventas, productos más vendidos y rentabilidad", R.drawable.ic_catalog, "#FEF3C7", soloPropietario = true),
+                ModuloGestionItem("sucursales", "Sucursales del negocio", "Administración de sucursales y puntos del negocio", R.drawable.ic_home, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("categoria", "Categorías", "Clasificación y catálogo de categorías", R.drawable.ic_catalog, "#F3E8FF", soloPropietario = true),
+                ModuloGestionItem("temporada", "Temporadas", "Organización de productos por temporada", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("ventas", "Historial de ventas", "Listado completo y anulación de ventas", R.drawable.ic_sale, "#DCFCE7", soloPropietario = true),
+                ModuloGestionItem("movimiento_inventario", "Movimientos de inventario", "Auditoría de entradas, salidas y stock", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("configuracion", "Configuración y perfil", "Ajustes de cuenta, perfil del negocio y preferencias", R.drawable.ic_settings, "#FEF3C7"),
+                ModuloGestionItem("acceso_soporte", "Acceso de soporte", "Autorización y permisos para soporte técnico", R.drawable.ic_privacy, "#FEF3C7", soloPropietario = true)
+            ).filter { !it.soloPropietario || esPropietario }
+
+            adapter = ModuloGestionAdapter(todosLosModulos) { item ->
+                abrirModulo(item.key)
+            }
+            rvModulos.adapter = adapter
+        }
+    }
+
+    private fun filtrarModulos(query: String) {
+        if (query.isBlank()) {
+            adapter?.updateList(todosLosModulos)
+            return
+        }
+        val q = query.trim().lowercase()
+        val filtrados = todosLosModulos.filter {
+            it.title.lowercase().contains(q) || it.description.lowercase().contains(q)
+        }
+        adapter?.updateList(filtrados)
+    }
+
+    private fun abrirModulo(moduleKey: String) {
+        val activity = activity as? HomeActivity ?: return
+
+        when (moduleKey) {
+            "configuracion" -> {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val session = try { BusinessSession.current() } catch (_: Exception) { null }
+                    val intent = Intent(requireContext(), PerfilActivity::class.java).apply {
+                        putExtra("es_propietario", session?.rol == "propietario")
+                    }
+                    startActivity(intent)
+                }
+            }
+            "mapa_proveedores" -> activity.replaceFragment(ProviderMapFragment())
+            "producto_qr" -> activity.replaceFragment(ProductQrFragment())
+            "reportes" -> {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val session = try { BusinessSession.current() } catch (_: Exception) { null }
+                    val negocioId = session?.negocio_id ?: 0L
+                    activity.replaceFragment(ReportesFragment(negocioId, "Tu negocio"))
+                }
+            }
+            "sucursales" -> {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val session = try { BusinessSession.current() } catch (_: Exception) { null }
+                    val negocioId = session?.negocio_id ?: 0L
+                    val esPropietario = session?.rol == "propietario"
+                    SucursalesBottomSheet(negocioId, esPropietario).show(parentFragmentManager, "SucursalesBottomSheet")
+                }
+            }
+            else -> activity.replaceFragment(ManagementFragment.newInstance(moduleKey))
+        }
+    }
+}

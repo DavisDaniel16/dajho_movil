@@ -50,13 +50,22 @@ class GestionNegocioBottomSheet() : BottomSheetDialogFragment() {
         val container = view.findViewById<LinearLayout>(R.id.layoutModulosContainer) ?: return
 
         val allModules = listOf(
-            ModuloGestionItem("caja", "Caja", "Apertura, cierre y control de efectivo", R.drawable.ic_balance, "#DCFCE7"),
-            ModuloGestionItem("estanterias", "Estanterías", "Ubica productos con marcadores de inventario", R.drawable.ic_inventory, "#DCFCE7"),
+            ModuloGestionItem("avisos", "Avisos y actividad", "Vencimientos, inventario y equipo", R.drawable.ic_inventory, "#DBEAFE"),
+            ModuloGestionItem("traslados", "Traslados entre sucursales", "Mover tallas y colores con control de existencias", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+            ModuloGestionItem("cuentas_pagar", "Cuentas por pagar", "Proveedores, vencimientos y abonos", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
+            ModuloGestionItem("sincronizacion", "Sincronización", "Consultar confirmaciones y resolver rechazos", R.drawable.ic_refresh, "#DBEAFE"),
+            ModuloGestionItem("cotizaciones", "Cotizaciones", "Preparar, compartir y convertir en venta", R.drawable.ic_catalog, "#DBEAFE"),
+                ModuloGestionItem("pedidos", "Pedidos", "Registrar pedidos y dar seguimiento al cobro", R.drawable.ic_cart, "#DCFCE7"),
+                ModuloGestionItem("inventario_avanzado", "Conteo e importación", "Ajustar existencias e importar productos con vista previa", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("caja", "Caja", "Apertura, cierre y control de efectivo", R.drawable.ic_balance, "#DCFCE7"),
+            ModuloGestionItem("producto_qr", "Consultar producto", "Escanea el QR de una variante del inventario", R.drawable.ic_camera, "#DBEAFE"),
             ModuloGestionItem("cliente", "Clientes", "Directorio, contacto y datos de clientes", R.drawable.ic_clients, "#DBEAFE"),
             ModuloGestionItem("planes", "Planes y pagos", "Suscripción activa, límites y comprobantes", R.drawable.ic_shopping_bag, "#E0F2FE"),
             ModuloGestionItem("proveedor", "Proveedores", "Gestión y contactos de proveedores", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
             ModuloGestionItem("mapa_proveedores", "Mapa de proveedores", "Ubicaciones y rutas para tus compras", R.drawable.ic_providers, "#DBEAFE", soloPropietario = true),
             ModuloGestionItem("compra", "Compras", "Registro e historial de compras de insumos", R.drawable.ic_cart, "#FFEDD5", soloPropietario = true),
+            ModuloGestionItem("reportes", "Reportes y rentabilidad", "Ventas, productos más vendidos y rentabilidad", R.drawable.ic_catalog, "#FEF08A", soloPropietario = true),
+            ModuloGestionItem("sucursales", "Sucursales del negocio", "Administración de sucursales y puntos del negocio", R.drawable.ic_home, "#E0E7FF", soloPropietario = true),
             ModuloGestionItem("categoria", "Categorías", "Clasificación y catálogo de categorías", R.drawable.ic_catalog, "#F3E8FF", soloPropietario = true),
             ModuloGestionItem("temporada", "Temporadas", "Organización de productos por temporada", R.drawable.ic_inventory, "#FCE7F3", soloPropietario = true),
             ModuloGestionItem("ventas", "Historial de ventas", "Listado completo y anulación de ventas", R.drawable.ic_sale, "#DCFCE7", soloPropietario = true),
@@ -80,7 +89,7 @@ class GestionNegocioBottomSheet() : BottomSheetDialogFragment() {
             tvDesc.text = item.description
             ivIcon.setImageResource(item.iconRes)
             try {
-                iconContainer.setCardBackgroundColor(Color.parseColor(item.bgColorHex))
+                iconContainer.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_product_bg))
             } catch (_: Exception) {}
 
             card.setOnClickListener {

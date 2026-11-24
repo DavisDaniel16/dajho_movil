@@ -1,6 +1,5 @@
 ﻿package com.example.dajho
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +14,7 @@ class InventarioAdapter(
 
 
     class InventarioViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val thumbnail:android.widget.ImageView=view.findViewById(R.id.retailProductThumb)
         val tvProductoNombre: TextView = view.findViewById(R.id.tvProductoNombre)
         val tvPrecio: TextView = view.findViewById(R.id.tvPrecio)
         val tvVarianteInfo: TextView = view.findViewById(R.id.tvVarianteInfo)
@@ -30,6 +30,9 @@ class InventarioAdapter(
 
     override fun onBindViewHolder(holder: InventarioViewHolder, position: Int) {
         val item = listaVariantes[position]
+        val photo=item.producto?.imagenes?.firstOrNull();holder.thumbnail.visibility=if(photo==null) View.GONE else View.VISIBLE
+        holder.thumbnail.tag=null;holder.thumbnail.setImageDrawable(null)
+        if(photo!=null) BusinessSession.selectedId?.let {ProductImageLoader.load(holder.thumbnail,it,photo)}
 
         val nombreProd = item.producto?.nombre ?: "Producto"
         val talla = item.talla ?: ""
@@ -54,19 +57,21 @@ class InventarioAdapter(
         holder.tvVarianteInfo.text =
             "Talla: ${item.talla?.takeIf { it.isNotBlank() } ?: "Sin talla"} | " +
                 "Color: ${item.color?.takeIf { it.isNotBlank() } ?: "Sin color"}"
-        val skuText = "SKU: ${item.sku ?: "Sin SKU"}"
-        val barcodeText = if (!item.codigo_barras.isNullOrBlank()) "  Â·  CB: ${item.codigo_barras}" else ""
-        holder.tvSku.text = "$skuText$barcodeText"
+        holder.tvSku.text = "SKU: ${item.sku ?: "Sin SKU"}"
 
         val stock = item.stock_actual ?: 0
-        val stockMinimo = item.stock_minimo ?: 5
-        holder.tvStock.text = "Stock: $stock"
+        val stockMinimo = item.stock_minimo ?: 0
+        val stockStatus = RetailStockStatusRules.classify(stock, stockMinimo)
 
-        // Alerta de stock bajo (rojo si es menor o igual al stock mÃ­nimo configurado)
-        if (stock <= stockMinimo) {
-            holder.tvStock.setTextColor(Color.parseColor("#EF4444")) // Rojo
+        if (stockStatus == RetailStockStatus.OUT) {
+            holder.tvStock.text = "Sin stock (0)"
+            holder.tvStock.setTextColor(androidx.core.content.ContextCompat.getColor(holder.itemView.context, R.color.feedback_error_fg))
+        } else if (stockStatus == RetailStockStatus.LOW) {
+            holder.tvStock.text = "Stock bajo ($stock)"
+            holder.tvStock.setTextColor(androidx.core.content.ContextCompat.getColor(holder.itemView.context, R.color.feedback_error_fg))
         } else {
-            holder.tvStock.setTextColor(Color.parseColor("#10B981")) // Verde
+            holder.tvStock.text = "Stock: $stock"
+            holder.tvStock.setTextColor(androidx.core.content.ContextCompat.getColor(holder.itemView.context, R.color.feedback_success_fg))
         }
 
         holder.itemView.setOnClickListener {

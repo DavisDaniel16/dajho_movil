@@ -1,5 +1,8 @@
 package com.example.dajho
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 
@@ -63,11 +66,49 @@ class DeudasDetalleBottomSheet() : BottomSheetDialogFragment() {
         val totalSaldo = listaDeudas.sumOf { it.saldo ?: it.monto_original ?: 0.0 }
         tvTotalDeuda.text = "$${String.format(Locale.US, "%.2f", totalSaldo)}"
 
+        val btnVerHistorialCompras = view.findViewById<MaterialButton>(R.id.btnVerHistorialCompras)
+        btnVerHistorialCompras?.setOnClickListener {
+            val businessId = BusinessSession.selectedId ?: 0L
+            val cId = listaDeudas.firstOrNull()?.cliente_id ?: 0L
+            HistorialComprasClienteBottomSheet(businessId, cId, clienteNombre).show(childFragmentManager, "HistorialComprasClienteBottomSheet")
+        }
+
+        // Botón Recordatorio por WhatsApp
+        val container = rvDeudasDetalle.parent as? android.widget.LinearLayout
+        if (container != null && totalSaldo > 0) {
+            val btnWhatsapp = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "Recordatorio por WhatsApp"
+                setIconResource(R.drawable.ic_catalog)
+                textSize = 14f
+                cornerRadius = (12 * resources.displayMetrics.density).toInt()
+                strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.sale_outline))
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+                iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (8 * resources.displayMetrics.density).toInt() }
+                setOnClickListener {
+                    val negocioNombre = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
+                    val phone = listaDeudas.firstOrNull()?.cliente?.telefono
+                    val cantDeudas = listaDeudas.count { (it.estado ?: "").lowercase(Locale.ROOT) != "pagado" }
+                    val msg = "Hola $clienteNombre, te saludamos de $negocioNombre. Te compartimos el resumen de tu cuenta: tienes un saldo pendiente de $${String.format(Locale.US, "%.2f", totalSaldo)} por $cantDeudas deuda(s) registrada(s). ¡Agradecemos tu preferencia!"
+                    WhatsappHelper.send(requireContext(), phone, msg)
+                }
+            }
+            container.addView(btnWhatsapp, container.indexOfChild(btnVerHistorialCompras))
+        }
+
+        container?.addView(MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text="Historial de abonos"
+            setOnClickListener {showPaymentHistory()}
+        })
+        btnRegistrarAbono.isEnabled=totalSaldo>0
         btnRegistrarAbono.setOnClickListener {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Método de pago")
                 .setItems(arrayOf("Efectivo", "Transferencia", "QR")) { _, method ->
-                    val metodoStr = listOf("efectivo", "transferencia", "qr")[method]
+                    val metodoStr = listOf("efectivo","transferencia","qr")[method]
                     val fields = mutableListOf(FormField("Monto del abono ($)", String.format(Locale.US, "%.2f", totalSaldo), numeric = true))
                     if (method != 0) fields.add(FormField("Referencia de pago"))
 
@@ -97,11 +138,38 @@ class DeudasDetalleBottomSheet() : BottomSheetDialogFragment() {
                             put("p_referencia", ref.takeIf { it.isNotBlank() })
                         }
 
+                        val db=DajhoDatabase.getInstance(requireContext())
+                        if(metodoStr=="efectivo" && requireContext().hasInternetConnection() && !db.hasLocalPending(negocioId)) CashRegisterRepository.refresh(requireContext(),negocioId)
                         // Local update & offline queueing
-                        DajhoDatabase.getInstance(requireContext()).abonarDeudaClienteLocally(negocioId, clientId, amount.toDouble())
-                        SyncManager.enqueueAndTrySync(requireContext(), negocioId, "abonar_cliente", params, requestId)
+                        DajhoDatabase.getInstance(requireContext()).saveCustomerPaymentLocal(negocioId, SyncManager.ownerFor(negocioId), params, requestId)
+                        SyncManager.notifyChanged()
+                        SyncManager.triggerSync(requireContext())
                     }
                 }.show()
+        }
+    }
+
+    private fun showPaymentHistory() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val business=BusinessSession.requireId(requireContext())
+                val client=requireNotNull(listaDeudas.firstOrNull()?.cliente_id)
+                val db=DajhoDatabase.getInstance(requireContext());val cacheKey="abonos_cliente_$client"
+                val cached=db.getGestionItems(business,cacheKey)
+                val rows=if(requireContext().hasInternetConnection()) {
+                    val value=SupabaseModule.client.postgrest.rpc("historial_abonos_cliente",buildJsonObject {put("p_negocio",business);put("p_cliente",client)}).decodeAs<JsonArray>()
+                    db.saveGestionItems(business,cacheKey,value.toString());value
+                } else cached?.let {ScreenArgs.json.parseToJsonElement(it).jsonArray} ?: error("Conéctate para cargar el historial por primera vez")
+                val message=if(rows.isEmpty()) "No hay abonos confirmados." else rows.joinToString("\n\n") {element ->
+                    val row=element.jsonObject
+                    "${DajhoDateFormatter.format(row.str("fecha"))} · ${row.str("metodo")}\n$${row.str("monto")} · ${row.str("referencia").ifBlank {"Sin referencia"}}"
+                }
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Abonos de $clienteNombre")
+                    .setMessage(message+"\n\nLos abonos pendientes aparecen en Sincronización.").setPositiveButton("Cerrar",null).show()
+            } catch(e:Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                AppFeedback.makeText(requireContext(),e.userMessage("cargar los abonos"),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()
+            }
         }
     }
 

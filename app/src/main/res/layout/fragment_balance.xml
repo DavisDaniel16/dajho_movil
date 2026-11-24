@@ -14,7 +14,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
-        app:cardBackgroundColor="@android:color/white"
+        app:cardBackgroundColor="@color/card_bg"
         app:cardCornerRadius="20dp"
         app:cardElevation="4dp"
         app:strokeWidth="0dp"
@@ -32,17 +32,17 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Balance Neto"
-                android:textColor="#64748B"
-                android:textSize="14sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/ui_text_secondary" />
 
             <TextView
                 android:id="@+id/tvBalanceNeto"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="$0.00"
-                android:textColor="@android:color/black"
-                android:textSize="28sp"
+                android:text="—"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/ui_text_amount"
                 android:textStyle="bold" />
 
             <TextView
@@ -50,16 +50,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Los totales no incluyen operaciones pendientes de sincronizaci?n."
-                android:textColor="#64748B"
-                android:textSize="12sp"
+                android:text="Los totales no incluyen operaciones pendientes de sincronización."
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/ui_text_secondary"
                 android:visibility="gone" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginVertical="16dp"
-                android:background="#E2E8F0" />
+                android:background="@color/sale_outline" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -77,16 +77,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Total Ingresos"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/ui_text_secondary" />
 
                     <TextView
                         android:id="@+id/tvTotalIngresos"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="$0.00"
-                        android:textColor="#10B981"
-                        android:textSize="16sp"
+                        android:text="—"
+                        android:textColor="@color/feedback_success_fg"
+                        android:textSize="@dimen/ui_text_body"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -100,16 +100,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Total Egresos"
-                        android:textColor="#64748B"
-                        android:textSize="12sp" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/ui_text_secondary" />
 
                     <TextView
                         android:id="@+id/tvTotalEgresos"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="$0.00"
-                        android:textColor="#EF4444"
-                        android:textSize="16sp"
+                        android:text="—"
+                        android:textColor="@color/feedback_error_fg"
+                        android:textSize="@dimen/ui_text_body"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -126,8 +126,8 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="8dp"
         android:text="Movimientos Recientes"
-        android:textColor="@android:color/black"
-        android:textSize="16sp"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/ui_text_body"
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cardSummary" />
@@ -139,8 +139,8 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="4dp"
         android:text="Historial general de todos los días"
-        android:textColor="#64748B"
-        android:textSize="12sp"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/ui_text_secondary"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvMovimientosTitle" />
 
@@ -177,9 +177,35 @@
         android:layout_margin="24dp"
         android:contentDescription="Registrar gasto"
         android:src="@drawable/ic_minus"
-        app:backgroundTint="#EF4444"
+        app:backgroundTint="@color/ui_danger_action"
         app:tint="@android:color/white"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <TextView
+        android:id="@+id/tvEstadoBalance"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/ui_section_spacing"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/ui_text_body"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="@id/rvMovimientos"
+        app:layout_constraintBottom_toBottomOf="@id/rvMovimientos"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnReintentarCarga"
+        style="@style/Widget.Dajho.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ui_space_md"
+        android:text="@string/ui_retry"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/tvEstadoBalance"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

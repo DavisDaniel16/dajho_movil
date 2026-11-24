@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#F8F9FA"
+    app:cardBackgroundColor="@color/bg_app"
     app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
-    app:strokeColor="#E2E8F0"
+    app:strokeColor="@color/sale_outline"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -20,19 +20,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Variante #1"
-            android:textColor="#1E293B"
-            android:textSize="14sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_secondary"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
             android:id="@+id/ivEliminarVariante"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="@dimen/ui_touch_target"
+            android:layout_height="@dimen/ui_touch_target"
+            android:padding="12dp"
             android:src="@drawable/ic_trash"
-            android:contentDescription="Eliminar variante"
-            app:tint="#EF4444"
+            android:contentDescription="@string/ui_remove_variant"
+            app:tint="@color/feedback_error_fg"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -48,7 +49,7 @@
             app:layout_constraintTop_toBottomOf="@id/tvVarianteTitulo">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -59,13 +60,14 @@
                     android:id="@+id/etTalla"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="textCapCharacters"
+                    android:maxLength="20"
                     android:maxLines="1" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -76,15 +78,16 @@
                     android:id="@+id/etColor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="textCapWords"
+                    android:maxLength="20"
                     android:maxLines="1" />
 
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <!-- SKU y Código de Barras -->
+        <!-- SKU -->
         <LinearLayout
-            android:id="@+id/layoutSkuCodigoBarras"
+            android:id="@+id/layoutSku"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -95,13 +98,11 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilSku"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
+                style="@style/Widget.Dajho.Input"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="4dp"
-                android:hint="Código / SKU (Opcional)"
-                app:helperText="Dejar en blanco o tocar ↻ para auto-generar"
+                android:hint="SKU obligatorio"
+                app:helperText="Escribe el SKU o completa nombre, talla y color"
                 app:endIconMode="custom"
                 app:endIconDrawable="@drawable/ic_refresh"
                 app:endIconContentDescription="Generar SKU automático">
@@ -110,25 +111,8 @@
                     android:id="@+id/etSku"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:maxLines="1" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilCodigoBarras"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="4dp"
-                android:hint="Código de Barras">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etCodigoBarras"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="textCapCharacters"
+                    android:maxLength="40"
                     android:maxLines="1" />
 
             </com.google.android.material.textfield.TextInputLayout>
@@ -143,10 +127,10 @@
             android:orientation="horizontal"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/layoutSkuCodigoBarras">
+            app:layout_constraintTop_toBottomOf="@id/layoutSku">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -164,7 +148,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -183,7 +167,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -214,7 +198,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilStock"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -232,7 +216,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilStockMinimo"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Dajho.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

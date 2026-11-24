@@ -21,6 +21,7 @@ class DajhoApplication : Application() {
         }
         CoroutineScope(Dispatchers.IO).launch {
             DajhoDatabase.getInstance(applicationContext)
+            RetailBackground.install(applicationContext)
             SyncManager.triggerSync(applicationContext)
         }
 

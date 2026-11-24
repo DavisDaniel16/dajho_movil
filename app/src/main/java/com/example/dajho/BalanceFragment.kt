@@ -12,7 +12,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.postgrest
@@ -61,13 +60,69 @@ class BalanceFragment : Fragment() {
     private lateinit var balanceAdapter: BalanceAdapter
     private var userNegocioId: Long? = null
     private var balanceJob: Job? = null
+    private var allMovements=emptyList<MovimientoDto>()
+    private var fromDate: String?=null
+    private var toDate: String?=null
+    private var method: String?=null
+    private var kind: String?=null
+    private var person: String?=null
+    private var supplier: Long?=null
+    private var customer: Long?=null
+    private lateinit var filterButton: com.google.android.material.button.MaterialButton
+
+    override fun onCreate(state:Bundle?) {
+        super.onCreate(state)
+        fromDate=state?.getString("from");toDate=state?.getString("to");method=state?.getString("method");kind=state?.getString("kind");person=state?.getString("person")
+        supplier=state?.getLong("supplier")?.takeIf {it!=0L}
+        customer=state?.getLong("customer")?.takeIf {it!=0L}
+    }
+    override fun onSaveInstanceState(out:Bundle) {
+        super.onSaveInstanceState(out)
+        out.putLong("supplier",supplier ?: 0);out.putString("from",fromDate);out.putString("to",toDate);out.putString("method",method);out.putString("kind",kind);out.putString("person",person);out.putLong("customer",customer ?: 0L)
+    }
+    private fun filterMenu() {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Filtrar balance")
+            .setItems(arrayOf("Período","Método de pago","Ingresos o gastos","Usuario","Cliente","Proveedor","Quitar filtros")) {_,i ->
+                when(i) {
+                    0 -> RetailPeriodSheet.create(fromDate,toDate).show(childFragmentManager,"balance_period")
+                    1 -> com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Método")
+                        .setItems(arrayOf("Todos","Efectivo","Transferencia","QR")) {_,j -> method=listOf(null,"efectivo","transferencia","qr")[j];applyFilters()}.show()
+                    2 -> com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Movimiento")
+                        .setItems(arrayOf("Todos","Ingresos","Gastos")) {_,j ->kind=listOf(null,"ingreso","egreso")[j];applyFilters()}.show()
+                    3 -> {
+                        val values=allMovements.mapNotNull {it.usuario_id}.distinct()
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Usuario")
+                            .setItems((listOf("Todos")+values.map {if(it==BusinessSession.localUserId) "Mi usuario" else it.take(8)}).toTypedArray()) {_,j ->person=values.getOrNull(j-1);applyFilters()}.show()
+                    }
+                    4 -> viewLifecycleOwner.lifecycleScope.launch {
+                        val clients=CustomerRepository.clients(userNegocioId ?: return@launch,requireContext())
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Cliente")
+                            .setItems((listOf("Todos")+clients.map {it.nombre ?: "Cliente"}).toTypedArray()) {_,j ->customer=clients.getOrNull(j-1)?.id;applyFilters()}.show()
+                    }
+                    5 -> viewLifecycleOwner.lifecycleScope.launch {try {
+                        val suppliers=SupplierRepository.load(requireContext(),userNegocioId ?: return@launch,SyncManager.ownerFor(userNegocioId!!))
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Proveedor").setItems((listOf("Todos")+suppliers.map {it.nombre}).toTypedArray()) {_,index ->supplier=suppliers.getOrNull(index-1)?.id;applyFilters()}.show()
+                    } catch(e:Exception) {if(e is kotlinx.coroutines.CancellationException) throw e;AppFeedback.makeText(requireContext(),e.userMessage(),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()}}
+                    else -> {supplier=null;fromDate=null;toDate=null;method=null;kind=null;person=null;customer=null;applyFilters()}
+                }
+            }.show()
+    }
+    private fun applyFilters() {
+        val rows=OperationalFilters.balance(allMovements,fromDate,toDate,method,kind,person,customer,supplier)
+        filterButton.text=listOfNotNull(fromDate?.let {"Desde $it"},toDate?.let {"Hasta $it"},method,kind,person?.let {"Usuario"},customer?.let {"Cliente"},supplier?.let {"Proveedor"}).joinToString(" · ").ifBlank {"Filtrar balance · Todos los movimientos"}
+        renderBalance(BalanceNegocioDto(rows.filter {it.tipo=="ingreso"}.sumOf {it.monto},rows.filter {it.tipo=="egreso"}.sumOf {it.monto},rows))
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        return inflater.inflate(R.layout.fragment_balance, container, false)
+        val root=android.widget.LinearLayout(requireContext()).apply {orientation=android.widget.LinearLayout.VERTICAL}
+        filterButton=com.google.android.material.button.MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {text="Filtrar balance";setOnClickListener {filterMenu()}}
+        root.addView(filterButton)
+        root.addView(inflater.inflate(R.layout.fragment_balance,root,false),android.widget.LinearLayout.LayoutParams(-1,0,1f))
+        return root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -93,12 +148,14 @@ class BalanceFragment : Fragment() {
             actualizarAccionesAdministrativas()
         }
 
+        childFragmentManager.setFragmentResultListener("retail_balance_period",viewLifecycleOwner) {_,data ->fromDate=data.getString("from");toDate=data.getString("to");applyFilters()}
         balanceAdapter = BalanceAdapter { movimiento ->
             DetalleVentaBottomSheet(movimiento.titulo, movimiento.detallesVenta)
                 .show(childFragmentManager, "DetalleVentaBottomSheet")
         }
         rvMovimientos.layoutManager = LinearLayoutManager(requireContext())
         rvMovimientos.adapter = balanceAdapter
+        view.findViewById<View>(R.id.btnReintentarCarga).setOnClickListener { cargarDatosBalance() }
 
         // Escuchar cuando se guarde un nuevo gasto para recargar
         childFragmentManager.setFragmentResultListener("request_balance_actualizado", viewLifecycleOwner) { _, _ ->
@@ -124,10 +181,31 @@ class BalanceFragment : Fragment() {
     private suspend fun getNegocioId(): Long? = BusinessSession.current()?.negocio_id
 
     private fun mostrarBalance(balance: BalanceNegocioDto, negocioId: Long) {
+        allMovements=balance.movimientos
+        applyFilters()
+        view?.findViewById<View>(R.id.tvResumenPendientes)?.visibility=if(DajhoDatabase.getInstance(requireContext()).hasLocalPending(negocioId)) View.VISIBLE else View.GONE
+    }
+    private fun renderBalance(balance:BalanceNegocioDto) {
         balanceAdapter.updateList(balance.movimientos)
+        view?.findViewById<TextView>(R.id.tvEstadoBalance)?.apply {
+            setText(R.string.ui_balance_empty)
+            visibility = if (balance.movimientos.isEmpty()) View.VISIBLE else View.GONE
+        }
         tvTotalIngresos.text = "$${String.format(Locale.US, "%.2f", balance.ingresos)}"
         tvTotalEgresos.text = "$${String.format(Locale.US, "%.2f", balance.egresos)}"
         tvBalanceNeto.text = "$${String.format(Locale.US, "%.2f", balance.ingresos - balance.egresos)}"
+    }
+
+    private fun mostrarBalanceNoDisponible() {
+        if (balanceAdapter.itemCount == 0) {
+            view?.findViewById<TextView>(R.id.tvEstadoBalance)?.apply {
+                setText(R.string.ui_balance_unavailable)
+                visibility = View.VISIBLE
+            }
+            view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.VISIBLE
+        } else {
+            AppFeedback.makeText(context, R.string.ui_balance_unavailable, AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+        }
     }
 
     private fun cargarDatosBalance() {
@@ -138,10 +216,12 @@ class BalanceFragment : Fragment() {
                 userNegocioId = negocioId
                 val db = DajhoDatabase.getInstance(requireContext())
                 progressBar.visibility = View.VISIBLE
+                view?.findViewById<View>(R.id.tvEstadoBalance)?.visibility = View.GONE
+                view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.GONE
 
                 if (requireContext().hasInternetConnection()) {
                     try {
-                        val balance = SupabaseModule.client.postgrest.rpc("balance_negocio", buildJsonObject {
+                        val balance = SupabaseModule.client.postgrest.rpc("balance_comercio", buildJsonObject {
                             put("p_negocio", negocioId)
                         }).decodeAs<BalanceNegocioDto>()
                         db.saveGestionItems(negocioId, "balance", ScreenArgs.json.encodeToString(balance))
@@ -158,11 +238,12 @@ class BalanceFragment : Fragment() {
                     val balance = ScreenArgs.json.decodeFromString<BalanceNegocioDto>(cachedStr)
                     mostrarBalance(balance, negocioId)
                 } else {
-                    AppFeedback.makeText(requireContext(), "Sin datos de balance guardados localmente", AppFeedback.LENGTH_SHORT, AppFeedback.Kind.INFO).show()
+                    mostrarBalanceNoDisponible()
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.e("BalanceFragment", "Error al cargar balance: " + e.userMessage())
+                mostrarBalanceNoDisponible()
             } finally {
                 progressBar.visibility = View.GONE
             }

@@ -1,0 +1,37 @@
+<resources>
+    <string name="home_summary_title">Resumen del día</string>
+    <string name="home_sales">Ventas</string>
+    <string name="home_money_amount">$%1$s</string>
+    <string name="home_balance">Balance</string>
+    <string name="home_expenses">Gastos</string>
+    <string name="home_open_balance">Ver balance</string>
+    <string name="home_manage_title">Gestiona tu negocio</string>
+    <string name="home_manage_subtitle">Tus herramientas, en un solo lugar</string>
+    <string name="home_catalog">Catálogo de productos</string>
+    <string name="home_catalog_subtitle">Consulta y comparte tus productos</string>
+    <string name="home_clients">Clientes</string>
+    <string name="home_clients_subtitle">Contactos e historial</string>
+    <string name="home_providers">Proveedores</string>
+    <string name="home_providers_subtitle">Compras y contactos</string>
+    <string name="home_employees">Empleados</string>
+    <string name="home_employees_subtitle">Gestiona tu equipo</string>
+    <string name="home_debts">Deudas</string>
+    <string name="home_debts_subtitle">Consulta cobros pendientes</string>
+    <string name="home_select_business">Cambiar negocio</string>
+    <string name="home_select_business_description">Cambiar negocio. %1$s. %2$s</string>
+    <string name="home_business_placeholder">Mi negocio</string>
+    <string name="home_today_date">Hoy · %1$s</string>
+    <string name="home_selected_date">%1$s</string>
+    <string name="home_consult_date">Consultar el %1$s</string>
+    <string name="home_no_change">Sin variación</string>
+    <string name="home_no_previous_base">Sin base anterior</string>
+    <string name="home_increase">↑ %1$s%%</string>
+    <string name="home_decrease">↓ %1$s%%</string>
+    <string name="home_comparison_description">%1$s respecto al día anterior</string>
+    <string name="home_comparison_label">vs. día anterior</string>
+    <string name="home_catalog_description">Abrir catálogo. Consulta y comparte tus productos</string>
+    <string name="home_clients_description">Abrir clientes. Contactos e historial</string>
+    <string name="home_providers_description">Abrir proveedores. Compras y contactos</string>
+    <string name="home_employees_description">Abrir empleados. Gestiona tu equipo</string>
+    <string name="home_debts_description">Abrir deudas. Consulta cobros pendientes</string>
+</resources>

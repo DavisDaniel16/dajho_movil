@@ -83,9 +83,11 @@ class ClientesBottomSheet() : BottomSheetDialogFragment() {
     }
 
     private fun aplicarFiltro(query: String) {
+        val cleanQuery = InputSanitizer.sanitizeSearchQuery(query)
         val visibles = todosLosClientes.filter {
-            it.nombre.orEmpty().contains(query, ignoreCase = true) ||
-                it.telefono.orEmpty().contains(query, ignoreCase = true)
+            it.nombre.orEmpty().contains(cleanQuery, ignoreCase = true) ||
+                it.telefono.orEmpty().contains(cleanQuery, ignoreCase = true) ||
+                it.cedula.orEmpty().contains(cleanQuery, ignoreCase = true)
         }
         clienteAdapter.updateList(visibles)
         view?.findViewById<android.widget.TextView>(R.id.tvEstadoVacio)?.apply {

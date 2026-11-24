@@ -46,15 +46,10 @@ class LoginActivity : AppCompatActivity() {
         tvRegister = findViewById(R.id.tvRegister)
 
         findViewById<TextView>(R.id.tvForgotPassword).setOnClickListener {
-            val email = etEmail.text.toString().trim()
-            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                etEmail.error = "Ingresa tu correo para recuperar la contraseña"
-            } else lifecycleScope.launch {
-                try {
-                    SupabaseModule.client.auth.resetPasswordForEmail(email, "dajho://confirm")
-                    AppFeedback.makeText(this@LoginActivity, "Si el correo está registrado recibirás un enlace de recuperación", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
-                } catch (e: Exception) { AppFeedback.makeText(this@LoginActivity, e.userMessage("solicitar el enlace de acceso"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show() }
+            val intent = Intent(this, ForgotPasswordActivity::class.java).apply {
+                putExtra("email", etEmail.text.toString().trim())
             }
+            startActivity(intent)
         }
         handleAuthLink(intent)
         if (intent.data == null) lifecycleScope.launch {
@@ -65,7 +60,7 @@ class LoginActivity : AppCompatActivity() {
 
         // Manejar Deep Link de confirmación de correo electrónico
         intent.data?.let { uri ->
-            if (uri.scheme == "dajho" && uri.host == "confirm") {
+            if (AuthRedirect.isTrusted(uri)) {
                 val tokenHash = uri.getQueryParameter("token_hash")
 
                 if (tokenHash != null) {
@@ -179,28 +174,19 @@ class LoginActivity : AppCompatActivity() {
 
     private fun handleAuthLink(link: Intent) {
         val uri = link.data ?: return
-        if (uri.scheme != "dajho" || uri.host != "confirm") return
+        if (!AuthRedirect.isTrusted(uri)) return
+        val type = uri.getQueryParameter("type")
+        val isRecovery = (uri.fragment?.contains("type=recovery") == true) || (type == "recovery")
+        if (isRecovery) {
+            val resetIntent = Intent(this, ResetPasswordActivity::class.java).apply {
+                data = uri
+            }
+            startActivity(resetIntent)
+            return
+        }
         SupabaseModule.client.handleDeeplinks(link) {
             runOnUiThread {
-                if (uri.fragment?.contains("type=recovery") == true) {
-                    val input = TextInputEditText(this).apply { hint = "Nueva contraseña (mínimo 8 caracteres)"; inputType = 129 }
-                    val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle("Restablecer contraseña").setView(input).setNegativeButton("Cancelar", null).setPositiveButton("Guardar", null).create()
-                    dialog.setOnShowListener {
-                        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                            val password = input.text.toString()
-                            if (password.length < 8) input.error = "Usa al menos 8 caracteres"
-                            else lifecycleScope.launch {
-                                try {
-                                    SupabaseModule.client.auth.updateUser { this.password = password }
-                                    dialog.dismiss()
-                                    AppFeedback.makeText(this@LoginActivity, "Contraseña actualizada", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
-                                } catch (e: Exception) { input.error = e.userMessage("restablecer la contraseña") }
-                            }
-                        }
-                    }
-                    dialog.show()
-                } else AppFeedback.makeText(this, "Correo confirmado. Inicia sesión para continuar.", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
+                AppFeedback.makeText(this, "Correo confirmado. Inicia sesión para continuar.", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
             }
         }
     }

@@ -1,5 +1,7 @@
 # Seguimiento del cierre de brechas DAJHO
 
+> Mejora visual: [implementación y verificación](mejoras_ui.md). Código y comprobaciones locales completados; revisión en dispositivo pendiente. Este seguimiento no cambia los estados del plan QR ni de las brechas funcionales.
+
 > Trabajo actual: [consulta aumentada de productos por QR](ra_productos_qr.md), tareas QR-01 a QR-10. Las 40 tareas originales permanecen pendientes.
 
 
@@ -41,6 +43,8 @@ Criterios:
 Verificación: Prueba de cámara en teléfono: QR impreso, permiso denegado, volver de segundo plano y orientación. Acceso experimental hasta superar QR-03.
 Resultado/evidencia: pendiente. Hash del commit: pendiente.
 
+Avance QR-02/QR-03: cámara, lectura y overlay implementados en código; falta validación física obligatoria con un teléfono y QR impreso.
+
 ### QR-03. Demostrar seguimiento visual del QR antes de ampliar
 
 - [ ] Implementado, verificado y registrado en Git.
@@ -71,6 +75,8 @@ Criterios:
 Verificación: Pruebas SQL de lectura/escritura, roles, negocio ajeno, valores vacíos y compatibilidad de payload antiguo. Probar primero en entorno aislado; no desplegar ni borrar datos como parte de este plan.
 Resultado/evidencia: pendiente. Hash del commit: pendiente.
 
+Bloqueo QR-04: la consulta de esquema Supabase de solo lectura fue rechazada por permisos; no se creó migración sin verificar tabla, RPC y políticas desplegadas.
+
 ### QR-05. Capturar y conservar descripciones desde Android
 
 - [ ] Implementado, verificado y registrado en Git.
@@ -85,6 +91,8 @@ Criterios:
 
 Verificación: Crear, editar, recrear formulario y consultar offline; probar datos antiguos sin descripción. Si requiere más de cinco archivos, dividir captura y persistencia en dos commits verificables.
 Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+Avance QR-05: `ProductoSimpleDto` ya acepta `descripcion` opcional y la consulta móvil muestra un texto explícito cuando no está disponible. Falta capturarla y persistirla en los formularios hasta completar QR-04.
 
 ### QR-06. Generar la etiqueta QR de una variante
 
@@ -101,6 +109,8 @@ Criterios:
 Verificación: Decodificar el QR generado y escanear la impresión real. Probar SKU largo dentro del límite admitido y escala de impresión. Grillas adhesivas y Code 128 permanecen en el plan general.
 Resultado/evidencia: pendiente. Hash del commit: pendiente.
 
+Avance QR-06: se añadió generación local de QR desde el SKU exacto de la variante y previsualización desde Inventario. La imagen no se duplica en Supabase: `variante.sku` es el payload canónico almacenado por la base de datos. Falta validar impresión/decodificación física.
+
 ### QR-07. Resolver el producto exacto y el origen de los datos
 
 - [ ] Implementado, verificado y registrado en Git.
@@ -115,6 +125,8 @@ Criterios:
 
 Verificación: SKUs con prefijo común, otro negocio con mismo SKU, respuesta remota tardía, cambio de cuenta, caída de red, sin caché y precio actualizado. No consultar servidor en cada frame.
 Resultado/evidencia: pendiente. Hash del commit: pendiente.
+
+Avance QR-07/QR-08: el flujo QR ya consulta el SKU exacto dentro del negocio activo, descarta coincidencias parciales, informa red/caché y muestra un panel DAJHO compacto sobre la cámara. Falta validar caché real, estados de cuenta y pruebas visuales en dispositivo.
 
 ### QR-08. Construir los paneles aumentados con el diseño DAJHO
 

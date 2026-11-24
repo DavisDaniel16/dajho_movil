@@ -8,19 +8,34 @@
         <include layout="@layout/include_spatial_header" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:paddingVertical="12dp" android:text="@string/spatial_local_map" android:textSize="12sp" android:textColor="@color/text_secondary" />
+
+        <!-- Card: Selección y Ubicación de Proveedor -->
         <com.google.android.material.card.MaterialCardView style="@style/Widget.Dajho.Spatial.Card"
             android:layout_width="match_parent" android:layout_height="wrap_content">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnMapProvider"
-                    style="@style/Widget.Dajho.Spatial.SecondaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/spatial_choose_provider" android:enabled="false" app:icon="@drawable/ic_providers" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMapProvider"
+                        style="@style/Widget.Dajho.Spatial.SecondaryButton" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_weight="1"
+                        android:text="@string/spatial_choose_provider" android:enabled="false" app:icon="@drawable/ic_providers" />
+
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnCreateProvider"
+                        style="@style/Widget.Dajho.Spatial.SecondaryButton" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                        android:text="@string/spatial_new_provider_button" android:enabled="false" app:icon="@drawable/ic_plus" />
+                </LinearLayout>
+
                 <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Dajho.Spatial.Input"
                     android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                    android:hint="@string/spatial_address" app:startIconDrawable="@drawable/ic_map_pin" app:startIconTint="@color/text_secondary">
+                    android:hint="@string/spatial_address_optional" app:startIconDrawable="@drawable/ic_map_pin" app:startIconTint="@color/text_secondary">
                     <com.google.android.material.textfield.TextInputEditText android:id="@+id/etMapAddress"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:hint="@string/spatial_address_optional"
                         android:inputType="textPostalAddress" android:maxLines="3" android:textColor="@color/text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:gravity="center_vertical" android:layout_marginTop="12dp">
                     <ProgressBar android:id="@+id/mapLoading" android:layout_width="24dp" android:layout_height="24dp"
@@ -29,14 +44,125 @@
                         android:text="@string/spatial_loading_providers" android:textSize="13sp" android:textColor="@color/text_secondary"
                         android:accessibilityLiveRegion="polite" />
                 </LinearLayout>
+
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnMapSave"
                     style="@style/Widget.Dajho.Spatial.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="12dp" android:text="@string/spatial_save_point" android:enabled="false" app:icon="@drawable/ic_check" />
+
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnMapRoute"
                     style="@style/Widget.Dajho.Spatial.SecondaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/spatial_route" android:enabled="false" app:icon="@drawable/ic_map_pin" />
+                    android:text="@string/spatial_route_google_maps" android:enabled="false" app:icon="@drawable/ic_map_pin" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- Card: Filtros Desplegables (Escondidos hasta buscar) -->
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Dajho.Spatial.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="16dp">
+
+                <!-- Header Desplegable para Mostrar/Ocultar Filtros -->
+                <LinearLayout android:id="@+id/btnToggleFilterPanel"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical"
+                    android:clickable="true" android:focusable="true" android:paddingVertical="4dp">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:contentDescription="@string/spatial_map_filter_title"
+                        android:src="@drawable/ic_search" app:tint="@color/sale_accent" />
+                    <TextView android:id="@+id/tvToggleFilterTitle"
+                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginStart="8dp" android:text="@string/spatial_map_filter_toggle_show"
+                        android:textSize="14sp" android:textStyle="bold" android:textColor="@color/sale_accent" />
+                    <ImageView android:id="@+id/ivToggleFilterIcon"
+                        android:layout_width="20dp" android:layout_height="20dp"
+                        android:contentDescription="@string/spatial_map_filter_toggle_show"
+                        android:src="@drawable/ic_plus" app:tint="@color/sale_accent" />
+                </LinearLayout>
+
+                <!-- Panel de Filtros Desplegable (Hidden by default) -->
+                <LinearLayout android:id="@+id/llFilterContent"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_marginTop="12dp"
+                    android:visibility="gone">
+
+                    <!-- Selección de Tipo de Búsqueda -->
+                    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Dajho.Spatial.Input"
+                        android:id="@+id/tilMapFilterMode"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:hint="@string/spatial_map_filter_type_hint"
+                        app:startIconDrawable="@drawable/ic_search" app:startIconTint="@color/text_secondary">
+                        <AutoCompleteTextView android:id="@+id/actvMapFilterMode"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:hint="@string/spatial_map_filter_type_hint"
+                            android:inputType="none" android:textColor="@color/text_primary" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Sección A: Por Persona directamente -->
+                    <LinearLayout android:id="@+id/llPersonSearchContainer"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:visibility="gone">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Dajho.Spatial.Input"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp" android:hint="@string/spatial_map_filter_person_hint"
+                            app:endIconMode="clear_text"
+                            app:startIconDrawable="@drawable/ic_user" app:startIconTint="@color/text_secondary">
+                            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etFilterPerson"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:hint="@string/spatial_map_filter_person_hint"
+                                android:inputType="text" android:maxLines="1" android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <!-- Sección B: Por Filtro (Lugar, País, Ciudad, Radio KM) -->
+                    <LinearLayout android:id="@+id/llLocationFilterContainer"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:visibility="gone">
+
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Dajho.Spatial.Input"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp" android:hint="@string/spatial_map_filter_country_city_hint"
+                            app:endIconMode="clear_text"
+                            app:startIconDrawable="@drawable/ic_map_pin" app:startIconTint="@color/text_secondary">
+                            <AutoCompleteTextView android:id="@+id/actvFilterLocationText"
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:hint="@string/spatial_map_filter_country_city_hint"
+                                android:inputType="text" android:maxLines="1" android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:orientation="horizontal" android:layout_marginTop="8dp" android:gravity="center_vertical">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Dajho.Spatial.Input"
+                                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                                android:hint="@string/spatial_map_filter_radius_hint"
+                                app:startIconDrawable="@drawable/ic_map_pin" app:startIconTint="@color/text_secondary">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/etFilterRadiusKm"
+                                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                                    android:hint="@string/spatial_map_filter_radius_hint"
+                                    android:inputType="numberDecimal" android:text="@string/spatial_default_radius_km" android:textColor="@color/text_primary" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp" android:text="@string/spatial_km_radius_suffix"
+                                android:textSize="13sp" android:textColor="@color/text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Botón Deseleccionar todo / Limpiar filtros -->
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnClearFilter"
+                        style="@style/Widget.Dajho.Spatial.TextButton" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:text="@string/spatial_map_filter_clear_all" app:icon="@drawable/ic_trash" />
+
+                </LinearLayout>
+
+                <TextView android:id="@+id/tvFilterSummary"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/spatial_map_filter_summary_default"
+                    android:textSize="12sp" android:textColor="@color/text_secondary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Contenedor del Mapa -->
         <com.google.android.material.card.MaterialCardView style="@style/Widget.Dajho.Spatial.Card"
             android:layout_width="match_parent" android:layout_height="320dp" android:layout_marginTop="16dp" android:clipToOutline="true">
             <FrameLayout android:id="@+id/mapContainer" android:layout_width="match_parent" android:layout_height="match_parent"

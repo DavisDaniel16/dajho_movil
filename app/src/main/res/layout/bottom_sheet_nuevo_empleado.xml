@@ -17,19 +17,19 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:background="#CBD5E1" />
+            android:background="@color/sale_outline" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Agregar Empleado"
-            android:textColor="@android:color/black"
-            android:textSize="20sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_section"
             android:textStyle="bold" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilNombreEmpleado"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -39,13 +39,14 @@
                 android:id="@+id/etNombreEmpleado"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPersonName"
+                android:inputType="textPersonName|textCapWords"
+                android:maxLength="40"
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilCorreoEmpleado"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -56,12 +57,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress"
+                android:maxLength="100"
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilPasswordEmpleado"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -76,8 +78,25 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilSucursalEmpleado"
+            style="@style/Widget.Dajho.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="@string/spatial_employee_branch_hint">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvSucursalEmpleado"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/spatial_employee_branch_hint"
+                android:inputType="none"
+                android:textColor="@color/text_primary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilTopeDescuento"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -96,12 +115,13 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGuardarEmpleado"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_primary_action_height"
             android:layout_marginTop="24dp"
-            android:backgroundTint="#1E293B"
-            android:text="AGREGAR EMPLEADO"
+            app:backgroundTint="@color/sale_action_background"
+            android:text="@string/ui_add_employee"
             android:textColor="@android:color/white"
-            android:textSize="16sp"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
             app:cornerRadius="12dp" />
     </LinearLayout>

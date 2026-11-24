@@ -7,10 +7,10 @@
     android:layout_marginBottom="8dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@android:color/white"
+    app:cardBackgroundColor="@color/card_bg"
     app:cardCornerRadius="12dp"
     app:cardElevation="1dp"
-    app:strokeColor="#E2E8F0"
+    app:strokeColor="@color/sale_outline"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -37,7 +37,7 @@
                 android:padding="8dp"
                 android:src="@drawable/ic_balance"
                 android:contentDescription="Módulo"
-                app:tint="#1E293B" />
+                app:tint="@color/text_primary" />
 
         </com.google.android.material.card.MaterialCardView>
 
@@ -53,8 +53,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Nombre del módulo"
-                android:textColor="#1E293B"
-                android:textSize="15sp"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold" />
 
             <TextView
@@ -63,8 +63,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Descripción del módulo"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/ui_text_secondary" />
 
         </LinearLayout>
 
@@ -72,7 +72,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="›"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary"
             android:textSize="22sp" />
 
     </LinearLayout>

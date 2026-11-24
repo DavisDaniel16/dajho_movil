@@ -38,7 +38,7 @@ abstract class ProtectedActivity : AppCompatActivity() {
         override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
             (f as? DialogFragment)?.dialog?.window?.let { dialogWindow ->
                 installInputGate(dialogWindow)
-                dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 dialogWindow.decorView.visibility = if (contentAuthorized) View.VISIBLE else View.INVISIBLE
             }
         }
@@ -46,7 +46,7 @@ abstract class ProtectedActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         window.decorView.visibility = View.INVISIBLE
         supportFragmentManager.registerFragmentLifecycleCallbacks(dialogs, true)
         lifecycleScope.launch {

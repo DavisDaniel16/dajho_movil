@@ -40,7 +40,7 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
         val lista = view.findViewById<LinearLayout>(R.id.layoutDetallesVenta)
 
         val negocioNombre = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
-        val comprobanteTexto = ReceiptFormatter.formatTextReceipt(negocioNombre, tituloVenta, detalles = detalles)
+        val comprobanteTexto = ThermalReceiptFormatter.formatTextReceipt(businessName = negocioNombre, ticketTitle = tituloVenta, detalles = detalles, paperWidthChars = 32)
 
         // Botones de Acción
         val layoutBotones = LinearLayout(requireContext()).apply {
@@ -52,10 +52,10 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
         }
 
         val btnImprimir = MaterialButton(requireContext()).apply {
-            text = "Imprimir"
+            text = "Imprimir Térmica"
             setIconResource(R.drawable.ic_printer)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 8 }
-            setOnClickListener { ReceiptPrinter.print(requireActivity(), tituloVenta, comprobanteTexto) }
+            setOnClickListener { ReceiptPrinter.print(requireActivity(), tituloVenta, comprobanteTexto, isThermal58mm = true) }
         }
 
         val btnCompartir = MaterialButton(requireContext()).apply {
@@ -108,9 +108,9 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
             val itemCard = MaterialCardView(requireContext()).apply {
                 radius = 16f
                 strokeWidth = 1
-                strokeColor = android.graphics.Color.parseColor("#E2E8F0")
+                strokeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
                 cardElevation = 0f
-                setCardBackgroundColor(android.graphics.Color.parseColor("#F8F9FA"))
+                setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.bg_app))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -127,7 +127,7 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
                             text = "${cantidad}x  $nombre"
                             textSize = 15f
                             setTypeface(null, android.graphics.Typeface.BOLD)
-                            setTextColor(android.graphics.Color.parseColor("#1E293B"))
+                            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
                             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                         }
 
@@ -135,7 +135,7 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
                             text = "$${String.format(Locale.US, "%.2f", subtotal)}"
                             textSize = 15f
                             setTypeface(null, android.graphics.Typeface.BOLD)
-                            setTextColor(android.graphics.Color.parseColor("#10B981"))
+                            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
                         }
 
                         addView(tvProd)
@@ -146,8 +146,8 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
                     if (specs.isNotEmpty()) {
                         val tvSpecs = TextView(requireContext()).apply {
                             text = specs
-                            textSize = 12f
-                            setTextColor(android.graphics.Color.parseColor("#64748B"))
+                            textSize = 14f
+                            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                             setPadding(0, 4, 0, 0)
                         }
                         addView(tvSpecs)
@@ -155,8 +155,8 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
 
                     val tvUnitPrice = TextView(requireContext()).apply {
                         text = "Precio unitario: $${String.format(Locale.US, "%.2f", precio)}"
-                        textSize = 12f
-                        setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+                        textSize = 14f
+                        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
                         setPadding(0, 2, 0, 0)
                     }
                     addView(tvUnitPrice)
@@ -171,7 +171,7 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
         // Card Total
         val totalCard = MaterialCardView(requireContext()).apply {
             radius = 16f
-            setCardBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_header_bg))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -193,7 +193,7 @@ class DetalleVentaBottomSheet() : BottomSheetDialogFragment() {
                     text = "$${String.format(Locale.US, "%.2f", totalCalculado)}"
                     textSize = 18f
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(android.graphics.Color.parseColor("#34D399"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_header_positive))
                 }
 
                 addView(tvTotalLabel)

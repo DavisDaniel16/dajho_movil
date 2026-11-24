@@ -36,7 +36,7 @@ open class VentaFragment : Fragment() {
     private var catalogError: String? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        inflater.inflate(R.layout.fragment_venta, container, false)
+        retailBranchRoot(inflater.inflate(R.layout.fragment_venta, container, false))
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -47,7 +47,7 @@ open class VentaFragment : Fragment() {
             listaCarrito.addAll(ScreenArgs.json.decodeFromString<List<ItemCarritoDto>>(it))
         }
         viendoCarrito = savedInstanceState?.getBoolean("viendo_carrito") ?: viendoCarrito
-        productoAdapter = ProductoAdapter { agregarAlCarrito(it) }
+        productoAdapter = ProductoAdapter(onDetails={variant ->BusinessSession.selectedId?.let {ProductContentSheet.create(it,variant,true).show(childFragmentManager,"sale_product")}}) { agregarAlCarrito(it) }
         carritoAdapter = CarritoAdapter(
             onCantidadChanged = { item, quantity ->
                 if (quantity > item.cantidad && quantity > (item.variante.stock_actual ?: 0)) {
@@ -102,6 +102,7 @@ open class VentaFragment : Fragment() {
         }
         actualizarCarrito()
         cargarProductos()
+        bindRetailBranch(view,{listaCarrito.isNotEmpty()}) {listaCarrito.clear();actualizarCarrito();cargarProductos()}
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

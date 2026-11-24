@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="@android:color/white"
+    app:cardBackgroundColor="@color/card_bg"
     app:cardCornerRadius="10dp"
     app:cardElevation="1dp"
     app:strokeWidth="0dp">
@@ -27,8 +27,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Compra del 31 oct 2025"
-                android:textColor="@android:color/black"
-                android:textSize="14sp"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/ui_text_secondary"
                 android:textStyle="bold" />
 
             <TextView
@@ -37,8 +37,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Estado: Pendiente"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/ui_text_secondary" />
         </LinearLayout>
 
         <TextView
@@ -46,8 +46,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="$0.00"
-            android:textColor="#EF4444"
-            android:textSize="16sp"
+            android:textColor="@color/feedback_error_fg"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold" />
 
     </LinearLayout>

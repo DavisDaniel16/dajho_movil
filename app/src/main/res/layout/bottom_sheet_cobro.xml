@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_bottom_sheet"
+    android:background="@drawable/bg_pilot_sheet"
+    android:theme="@style/ThemeOverlay.Dajho.Pilot"
     android:padding="20dp">
 
     <LinearLayout
@@ -18,13 +19,13 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:background="#CBD5E1" />
+            android:background="@color/sale_outline" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Resumen de Cobro"
-            android:textColor="@android:color/black"
+            android:text="@string/pilot_checkout_title"
+            android:textColor="@color/text_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -33,15 +34,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:orientation="vertical">
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Subtotal:"
-                android:textColor="#64748B"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
             <TextView
@@ -49,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="$0.00"
-                android:textColor="#1E293B"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -76,15 +75,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:orientation="vertical">
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Total a Pagar:"
-                android:textColor="@android:color/black"
+                android:text="@string/pilot_total_due"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -93,7 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="$0.00"
-                android:textColor="#10B981"
+                android:textColor="@color/feedback_success_fg"
                 android:textSize="22sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -102,69 +99,58 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginVertical="16dp"
-            android:background="#E2E8F0" />
+            android:background="@color/sale_outline" />
 
         <!-- Método de Pago -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Método de pago"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
+        <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEfectivo"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:layout_marginBottom="4dp"
                     android:text="Efectivo"
-                    android:textColor="#1E293B"
-                    app:cornerRadius="12dp" />
+                    android:textColor="@color/text_primary"
+                    app:cornerRadius="@dimen/ui_control_radius" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTransferencia"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:text="Transferencia"
-                    android:textColor="#64748B"
-                    app:cornerRadius="12dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnQR"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:text="QR"
-                    android:textColor="#64748B"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:layout_marginBottom="4dp"
+                    android:text="@string/payment_transfer_qr"
+                    android:textColor="@color/text_secondary"
                     app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFiado"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
                     android:text="Fiado"
-                    android:textColor="#64748B"
+                    android:textColor="@color/text_secondary"
                     app:cornerRadius="12dp" />
 
             </LinearLayout>
-        </HorizontalScrollView>
 
         <!-- Campos Dinámicos: EFECTIVO -->
         <LinearLayout
@@ -187,6 +173,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
+                    android:maxLength="10"
                     android:maxLines="1" />
 
             </com.google.android.material.textfield.TextInputLayout>
@@ -197,7 +184,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="Cambio: $0.00"
-                android:textColor="#10B981"
+                android:textColor="@color/feedback_success_fg"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -223,7 +210,8 @@
                     android:id="@+id/etReferencia"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="textCapCharacters"
+                    android:maxLength="40"
                     android:maxLines="1" />
 
             </com.google.android.material.textfield.TextInputLayout>
@@ -242,23 +230,24 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cliente (Obligatorio para Fiado):"
-                android:textColor="#64748B"
-                android:textSize="13sp" />
+                android:text="@string/pilot_credit_customer"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSeleccionarCliente"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:layout_marginTop="6dp"
                 android:text="Seleccionar cliente"
-                android:textColor="#1E293B"
+                android:textColor="@color/text_primary"
                 app:icon="@drawable/ic_user"
                 app:iconGravity="textStart"
-                app:iconTint="#1E293B"
+                app:iconTint="@color/text_primary"
                 app:cornerRadius="12dp"
-                app:strokeColor="#CBD5E1" />
+                app:strokeColor="@color/sale_outline" />
 
         </LinearLayout>
 
@@ -266,11 +255,13 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConfirmarVenta"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:layout_marginTop="20dp"
-            android:backgroundTint="#1E293B"
-            android:text="CONFIRMAR VENTA"
-            android:textColor="@android:color/white"
+            app:backgroundTint="@color/sale_action_background"
+            android:textAllCaps="false"
+            android:text="@string/pilot_confirm_sale"
+            android:textColor="@color/sale_action_foreground"
             android:textSize="16sp"
             android:textStyle="bold"
             app:cornerRadius="12dp" />

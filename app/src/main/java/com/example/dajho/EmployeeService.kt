@@ -10,7 +10,7 @@ import kotlinx.serialization.json.*
 
 object EmployeeService {
     private val http = HttpClient(Android)
-    suspend fun create(payload: JsonObject) {
+    suspend fun create(payload: JsonObject):String {
         val token = SupabaseModule.client.auth.currentSessionOrNull()?.accessToken ?: error("Sesión requerida")
         val response = http.post("${BuildConfig.SUPABASE_URL}/functions/v1/crear-empleado") {
             header(HttpHeaders.Authorization, "Bearer $token")
@@ -18,9 +18,11 @@ object EmployeeService {
             contentType(ContentType.Application.Json)
             setBody(payload.toString())
         }
+        val body=response.bodyAsText()
         if (!response.status.isSuccess()) {
-            val message = runCatching { Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
+            val message = runCatching { Json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
             error(message ?: "No se pudo completar el alta. Reintenta la misma solicitud.")
         }
+        return Json.parseToJsonElement(body).jsonObject["usuario_id"]?.jsonPrimitive?.content ?: error("El servidor no confirmó el empleado. Reintenta la misma solicitud.")
     }
 }

@@ -53,6 +53,7 @@ class EditarPerfilBottomSheet() : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         etNombreUsuario = view.findViewById(R.id.etNombreUsuario)
+        etNombreUsuario.filters = arrayOf(InputSanitizer.LettersOnlyInputFilter(40))
         etNombreNegocio = view.findViewById(R.id.etNombreNegocio)
         btnGuardarCambios = view.findViewById(R.id.btnGuardarCambios)
 
@@ -68,6 +69,16 @@ class EditarPerfilBottomSheet() : BottomSheetDialogFragment() {
     private fun guardarCambios() {
         val nuevoNombreUsuario = etNombreUsuario.text.toString().trim()
         val nuevoNombreNegocio = etNombreNegocio.text.toString().trim()
+
+        if (!InputSanitizer.isValidName(nuevoNombreUsuario, 40)) {
+            AppFeedback.makeText(requireContext(), "El nombre solo debe contener letras (máximo 40 caracteres)", AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+            return
+        }
+
+        if (nuevoNombreNegocio.isNotBlank() && !InputSanitizer.isValidBusinessName(nuevoNombreNegocio, 60)) {
+            AppFeedback.makeText(requireContext(), "El nombre de negocio no es válido (máximo 60 caracteres)", AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+            return
+        }
 
         val currentUser = SupabaseModule.client.auth.currentUserOrNull()
         if (currentUser == null) return

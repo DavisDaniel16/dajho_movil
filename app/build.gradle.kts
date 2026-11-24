@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.io.FileInputStream
+import java.net.URI
 
 plugins {
     alias(libs.plugins.android.application)
@@ -14,9 +15,14 @@ val localProperties = Properties().apply {
 }
 val supabaseUrl = localProperties.getProperty("SUPABASE_URL") ?: ""
 val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY") ?: ""
+val authRedirectUrl = localProperties.getProperty("AUTH_REDIRECT_URL") ?: ""
+val authRedirectUri = runCatching { URI(authRedirectUrl) }.getOrNull()
 
 check(supabaseUrl.startsWith("https://")) { "Configura SUPABASE_URL en local.properties" }
 check(supabaseAnonKey.isNotBlank()) { "Configura SUPABASE_ANON_KEY en local.properties" }
+check(authRedirectUri != null && !authRedirectUri.scheme.isNullOrBlank() && !authRedirectUri.host.isNullOrBlank()) {
+    "Configura AUTH_REDIRECT_URL en local.properties (ejemplo: dajho://auth/callback)"
+}
 
 android {
     namespace = "com.example.dajho"
@@ -27,6 +33,10 @@ android {
 
     defaultConfig {
         applicationId = "com.example.dajho"
+        // Instrumentation can exercise writes in a separate app sandbox, never the user's database.
+        if (providers.gradleProperty("dajhoIsolatedTests").orNull == "true") {
+            applicationId = "com.example.dajho.validation"
+        }
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -38,6 +48,10 @@ android {
         buildConfigField("String", "PRIVACY_URL", "\"${localProperties.getProperty("PRIVACY_URL", "")}\"")
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "AUTH_REDIRECT_URL", "\"$authRedirectUrl\"")
+        manifestPlaceholders["authRedirectScheme"] = authRedirectUri!!.scheme
+        manifestPlaceholders["authRedirectHost"] = authRedirectUri.host
+        manifestPlaceholders["authRedirectPath"] = authRedirectUri.path ?: ""
     }
 
     buildFeatures {
@@ -56,6 +70,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
         // AndroidX b/501504696: cyclic UI callbacks make this detector expand recursively.
         // There are no LiveData.observe, OnBackPressedDispatcher.addCallback or addMenuProvider calls.
@@ -82,6 +97,7 @@ dependencies {
 
     // Serialization
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.zxing.core)
 
     // Corrutinas
     implementation(libs.kotlinx.coroutines.android)
@@ -92,8 +108,11 @@ dependencies {
     implementation(libs.supabase.storage)
     implementation(libs.ktor.client.android)
 
+    implementation("androidx.work:work-runtime:2.12.0")
+
     // Tests
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation(libs.ktor.client.mock)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -1,16 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme for Dark Mode. -->
-    <style name="Base.Theme.DAJHO" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#38BDF8</item>
-        <item name="colorOnPrimary">#0F172A</item>
-        <item name="colorSurface">#1E293B</item>
-        <item name="colorOnSurface">#F8FAFC</item>
-        <item name="android:colorBackground">#0F172A</item>
-        <item name="android:windowBackground">#0F172A</item>
-        <!-- Material navigation components require color resource references here. -->
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:textColorSecondary">@color/text_secondary</item>
-    </style>
+    <style name="Base.Theme.DAJHO" parent="Theme.Dajho.Foundation" />
 
     <style name="Theme.DAJHO" parent="Base.Theme.DAJHO" />
 </resources>

@@ -32,7 +32,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="¡Hola de nuevo!"
-            android:textSize="28sp"
+            android:textSize="@dimen/ui_text_amount"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
             android:layout_marginTop="16dp"
@@ -42,7 +42,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEmail"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
@@ -62,7 +62,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilPassword"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -88,10 +88,10 @@
             android:layout_marginTop="32dp"
             android:text="Iniciar sesión"
             android:textAllCaps="false"
-            android:textSize="16sp"
+            android:textSize="@dimen/ui_text_body"
             android:textColor="@color/white"
-            android:backgroundTint="@color/sky"
-            app:cornerRadius="12dp"
+            app:backgroundTint="@color/sale_action_background"
+            app:cornerRadius="@dimen/ui_control_radius"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tilPassword" />
@@ -101,8 +101,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="¿No tienes cuenta? Regístrate"
-            android:textColor="#3B82F6"
-            android:textSize="14sp"
+            android:textColor="@color/sale_accent"
+            android:textSize="@dimen/ui_text_secondary"
             android:layout_marginTop="32dp"
             android:clickable="true"
             android:focusable="true"
@@ -116,7 +116,7 @@
             android:layout_height="48dp"
             android:gravity="center"
             android:text="¿Olvidaste tu contraseña?"
-            android:textColor="#3B82F6"
+            android:textColor="@color/sale_accent"
             app:layout_constraintTop_toBottomOf="@id/tvRegister"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

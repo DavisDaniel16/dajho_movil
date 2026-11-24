@@ -67,7 +67,7 @@ class ChangePasswordDialogTest {
             scenario.onActivity {
                 ChangePasswordDialog().showNow(it.supportFragmentManager, ChangePasswordDialog.TAG)
                 val alert = dialog(it)
-                assertTrue(alert.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+                assertFalse(alert.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
                 for (id in listOf(R.id.passwordCurrent, R.id.passwordNew, R.id.passwordConfirm)) {
                     val input = alert.findViewById<TextInputEditText>(id)!!
                     assertFalse(input.isSaveEnabled)

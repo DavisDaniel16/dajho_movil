@@ -1,0 +1,10 @@
+<resources>
+    <color name="ui_control_outline">#E4EBF3</color>
+    <color name="ui_header_bg">#FECB18</color>
+    <color name="ui_header_text">#1A2732</color>
+    <color name="ui_header_muted">#454D54</color>
+    <color name="ui_header_positive">#15803D</color>
+    <color name="ui_danger_action">#881337</color>
+    <color name="ui_success_action">#159D80</color>
+    <color name="ui_pending_action">#D97706</color>
+</resources>

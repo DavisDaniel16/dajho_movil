@@ -38,6 +38,26 @@ class ChangePasswordDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val root = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_change_password, null)
         form = root
+
+        val etNew = root.findViewById<TextInputEditText>(R.id.passwordNew)
+        val pb = root.findViewById<android.widget.ProgressBar>(R.id.pbPasswordStrength)
+        val tvLabel = root.findViewById<TextView>(R.id.tvPasswordStrengthLabel)
+        val tvHint = root.findViewById<TextView>(R.id.tvPasswordStrengthHint)
+
+        etNew?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                PasswordStrengthHelper.updateIndicator(
+                    requireContext(),
+                    s?.toString().orEmpty(),
+                    pb,
+                    tvLabel,
+                    tvHint
+                )
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.password_change_title)
             .setView(root)
@@ -48,7 +68,7 @@ class ChangePasswordDialog : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         (dialog as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val root = form ?: return@setOnClickListener

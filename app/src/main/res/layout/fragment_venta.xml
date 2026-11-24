@@ -20,11 +20,11 @@
             android:layout_weight="1"
             android:text="@string/sale_title"
             android:textColor="@color/text_primary"
-            android:textSize="24sp"
+            android:textSize="@dimen/ui_text_title"
             android:textStyle="bold" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnVaciarCarrito"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Widget.Dajho.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
@@ -44,7 +44,7 @@
         app:checkedButton="@id/btnProductos">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnProductos"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.Dajho.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -60,7 +60,7 @@
             app:backgroundTint="@color/sale_tab_background"
             app:strokeColor="@color/divider_color"
             android:textColor="@color/sale_tab_foreground"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.Dajho.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -71,7 +71,7 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilSearch"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Dajho.Input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
@@ -102,7 +102,7 @@
         android:paddingVertical="12dp"
         android:text="@string/sale_catalog_hint"
         android:textColor="@color/text_secondary"
-        android:textSize="13sp" />
+        android:textSize="@dimen/ui_text_secondary" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -146,7 +146,7 @@
                     android:layout_marginTop="16dp"
                     android:gravity="center"
                     android:textColor="@color/text_primary"
-                    android:textSize="20sp"
+                    android:textSize="@dimen/ui_text_section"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tvSaleEmptyBody"
@@ -155,10 +155,10 @@
                     android:layout_marginTop="8dp"
                     android:gravity="center"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/ui_text_secondary" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEmptyAction"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Dajho.Button.Secondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
@@ -191,13 +191,13 @@
                     android:layout_height="wrap_content"
                     android:text="@string/sale_total"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/ui_text_secondary" />
                 <TextView
                     android:id="@+id/tvSaleUnits"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/ui_text_secondary" />
             </LinearLayout>
             <TextView
                 android:id="@+id/tvTotal"
@@ -219,7 +219,7 @@
             android:textColor="@color/sale_action_foreground"
             android:text="@string/sale_charge"
             android:textAllCaps="false"
-            android:textSize="16sp"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
             app:cornerRadius="12dp" />
     </LinearLayout>

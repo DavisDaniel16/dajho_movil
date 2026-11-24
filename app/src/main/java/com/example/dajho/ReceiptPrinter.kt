@@ -13,7 +13,7 @@ import java.io.FileOutputStream
 
 /** Uses Android's print services, including installed thermal/Bluetooth printer services. */
 object ReceiptPrinter {
-    fun print(activity: Activity, title: String, contentText: String) {
+    fun print(activity: Activity, title: String, contentText: String, isThermal58mm: Boolean = false) {
         val manager = activity.getSystemService(Activity.PRINT_SERVICE) as PrintManager
         manager.print(title, object : PrintDocumentAdapter() {
             override fun onLayout(
@@ -46,20 +46,31 @@ object ReceiptPrinter {
                     val lines = contentText.split("\n")
                     val paint = Paint().apply {
                         typeface = Typeface.MONOSPACE
-                        textSize = 12f
+                        textSize = if (isThermal58mm) 9.5f else 12f
                         color = Color.BLACK
                         isAntiAlias = true
                     }
-                    val pages = lines.chunked(44)
+
+                    val pageWidth = if (isThermal58mm) 280 else 595
+                    val linesPerPage = if (isThermal58mm) 120 else 44
+                    val pages = lines.chunked(linesPerPage)
+
                     pages.forEachIndexed { index, pageLines ->
                         if (cancellation?.isCanceled == true) {
                             callback.onWriteCancelled()
                             return
                         }
-                        val page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, index + 1).create())
+                        val pageHeight = if (isThermal58mm) (pageLines.size * 15 + 40).coerceAtLeast(300) else 842
+                        val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
+                        val page = document.startPage(pageInfo)
                         val canvas: Canvas = page.canvas
+
+                        val startX = if (isThermal58mm) 16f else 36f
+                        val startY = if (isThermal58mm) 24f else 48f
+                        val lineHeight = if (isThermal58mm) 15f else 17f
+
                         pageLines.forEachIndexed { lineIdx, text ->
-                            canvas.drawText(text, 36f, 48f + lineIdx * 17f, paint)
+                            canvas.drawText(text, startX, startY + lineIdx * lineHeight, paint)
                         }
                         document.finishPage(page)
                     }
@@ -71,6 +82,6 @@ object ReceiptPrinter {
                     document.close()
                 }
             }
-        }, PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
+        }, PrintAttributes.Builder().build())
     }
 }

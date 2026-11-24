@@ -16,14 +16,14 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:background="#CBD5E1" />
+            android:background="@color/sale_outline" />
 
         <TextView
             android:id="@+id/tvTituloDetalleVenta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Detalle de venta"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold" />
 

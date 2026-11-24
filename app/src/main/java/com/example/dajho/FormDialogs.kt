@@ -43,7 +43,7 @@ fun Fragment.showForm(
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = 16.dp
         }
-        setBackgroundColor(Color.parseColor("#CBD5E1"))
+        setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
     }
     root.addView(handleBar)
 
@@ -52,7 +52,7 @@ fun Fragment.showForm(
         text = title
         textSize = 20f
         setTypeface(null, android.graphics.Typeface.BOLD)
-        setTextColor(Color.parseColor("#1E293B"))
+        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -65,10 +65,10 @@ fun Fragment.showForm(
     }
 
     val inputs = fields.map { field ->
-        val til = TextInputLayout(context, null, com.google.android.material.R.style.Widget_MaterialComponents_TextInputLayout_OutlinedBox).apply {
+        val til = TextInputLayout(context, null, com.google.android.material.R.attr.textInputStyle).apply {
             hint = field.label
             setBoxCornerRadii(12.dp.toFloat(), 12.dp.toFloat(), 12.dp.toFloat(), 12.dp.toFloat())
-            setBoxStrokeColorStateList(ColorStateList.valueOf(Color.parseColor("#1E293B")))
+            setBoxStrokeColorStateList(ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -77,14 +77,47 @@ fun Fragment.showForm(
 
         val et = TextInputEditText(til.context).apply {
             setText(field.value)
-            setTextColor(Color.parseColor("#1E293B"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
             textSize = 15f
             isSingleLine = true
-            if (field.numeric) {
-                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+
+            val labelLower = field.label.lowercase()
+            when {
+                field.numeric -> {
+                    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                }
+                labelLower.contains("teléfono") || labelLower.contains("telefono") || labelLower.contains("celular") -> {
+                    inputType = InputType.TYPE_CLASS_PHONE
+                    keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789")
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(10))
+                }
+                labelLower.contains("cedula") || labelLower.contains("cédula") || labelLower.contains("ruc") || labelLower.contains("identificación") || labelLower.contains("identificacion") -> {
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789")
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(13))
+                }
+                labelLower.contains("negocio") -> {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(60))
+                }
+                labelLower.contains("nombre") -> {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                    filters = arrayOf(InputSanitizer.LettersOnlyInputFilter(40))
+                }
+                else -> {
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(100))
+                }
             }
         }
 
+        if(field.label.contains("AAAA-MM-DD",true)) {
+            et.isFocusable=false;et.isClickable=true;et.contentDescription=field.label+". Elegir fecha"
+            et.setOnClickListener {
+                val current=runCatching {java.time.LocalDate.parse(et.text.toString())}.getOrDefault(RetailDates.today())
+                android.app.DatePickerDialog(context,{_,year,month,day ->et.setText(java.time.LocalDate.of(year,month+1,day).toString())},current.year,current.monthValue-1,current.dayOfMonth).show()
+            }
+            til.endIconMode=TextInputLayout.END_ICON_CLEAR_TEXT
+        }
         til.addView(et)
         formContent.addView(til)
         et
@@ -98,34 +131,36 @@ fun Fragment.showForm(
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
     }
-    root.addView(scrollView)
+    root.addView(scrollView,LinearLayout.LayoutParams(-1,0,1f))
 
     // Botón Guardar
     val btnSave = MaterialButton(context).apply {
-        text = "GUARDAR"
+        text = getString(R.string.ui_save)
+        minimumHeight = 56.dp
         textSize = 15f
         setTypeface(null, android.graphics.Typeface.BOLD)
-        backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
+        backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
         setTextColor(Color.WHITE)
         cornerRadius = 12.dp
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            52.dp
+            LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = 16.dp }
     }
     root.addView(btnSave)
 
     // Botón Cancelar
     val btnCancel = MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-        text = "CANCELAR"
+        text = getString(R.string.ui_cancel)
+        minimumHeight = 48.dp
         textSize = 14f
         setTypeface(null, android.graphics.Typeface.BOLD)
-        setTextColor(Color.parseColor("#64748B"))
-        strokeColor = ColorStateList.valueOf(Color.parseColor("#CBD5E1"))
+        setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
+        strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
         cornerRadius = 12.dp
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            48.dp
+            LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = 8.dp }
         setOnClickListener { dialog.dismiss() }
     }
@@ -154,11 +189,14 @@ fun Fragment.showForm(
             com.google.android.material.R.id.design_bottom_sheet
         )
         bottomSheet?.let { sheet ->
+            sheet.layoutParams=sheet.layoutParams.apply {height=(resources.displayMetrics.heightPixels-64.dp).coerceAtLeast(240.dp)}
             sheet.setBackgroundResource(android.R.color.transparent)
             val behavior = BottomSheetBehavior.from(sheet)
             behavior.state = BottomSheetBehavior.STATE_EXPANDED
             behavior.skipCollapsed = true
         }
     }
+    dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    viewLifecycleOwner.lifecycle.addObserver(object:androidx.lifecycle.DefaultLifecycleObserver {override fun onDestroy(owner:androidx.lifecycle.LifecycleOwner) {dialog.dismiss()}})
     dialog.show()
 }

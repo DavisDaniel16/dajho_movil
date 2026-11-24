@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
-import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.CancellationException
@@ -43,7 +42,7 @@ class InventarioFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        return inflater.inflate(R.layout.fragment_inventario, container, false)
+        return retailBranchRoot(inflater.inflate(R.layout.fragment_inventario, container, false))
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -82,14 +81,18 @@ class InventarioFragment : Fragment() {
             if ((activity as? HomeActivity)?.esPropietario() == true) {
                 EditarProductoBottomSheet(variante)
                     .show(childFragmentManager, "EditarProductoBottomSheet")
-            }
+            } else {BusinessSession.selectedId?.let {ProductContentSheet.create(it,variante,true).show(childFragmentManager,"product_view")}}
         }
 
         rvInventario.layoutManager = LinearLayoutManager(requireContext())
         rvInventario.adapter = inventarioAdapter
+        view.findViewById<View>(R.id.btnReintentarCarga).setOnClickListener {
+            cargarInventario(forceRefresh = true)
+        }
 
         parentFragmentManager.setFragmentResultListener(HomeActivity.RESULTADO_CONEXION, viewLifecycleOwner) { _, _ -> cargarInventario() }
         cargarInventario()
+        bindRetailBranch(view) {todosLosProductos=emptyList();cargarInventario(true)}
 
         // Filtrado en tiempo real
         etSearch.doAfterTextChanged {
@@ -106,6 +109,9 @@ class InventarioFragment : Fragment() {
     private fun cargarInventario(forceRefresh: Boolean = false) {
         cargaInventarioJob?.cancel()
         cargaInventarioJob = viewLifecycleOwner.lifecycleScope.launch {
+            view?.findViewById<View>(R.id.progressCargaLista)?.visibility = View.VISIBLE
+            view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.GONE
+            view?.findViewById<View>(R.id.tvEstadoVacio)?.visibility = View.GONE
             try {
                 val negocioId = userNegocioId ?: getNegocioId()
                 if (negocioId == null) {
@@ -125,6 +131,17 @@ class InventarioFragment : Fragment() {
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 Log.e("InventarioFragment", "Error al cargar inventario" + ": " + e.userMessage())
+                if (todosLosProductos.isEmpty()) {
+                    view?.findViewById<android.widget.TextView>(R.id.tvEstadoVacio)?.apply {
+                        setText(R.string.ui_inventory_error)
+                        visibility = View.VISIBLE
+                    }
+                    view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.VISIBLE
+                } else {
+                    AppFeedback.makeText(context, R.string.ui_inventory_error, AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+                }
+            } finally {
+                view?.findViewById<View>(R.id.progressCargaLista)?.visibility = View.GONE
             }
         }
     }

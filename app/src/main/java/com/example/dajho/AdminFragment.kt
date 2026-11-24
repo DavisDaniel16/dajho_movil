@@ -155,43 +155,43 @@ class AdminFragment : Fragment() {
 
     private fun updateMfaBanner(active: Boolean) {
         if (active) {
-            cardMfaBanner.setCardBackgroundColor(Color.parseColor("#F0FDF4"))
-            cardMfaBanner.strokeColor = Color.parseColor("#BBF7D0")
+            cardMfaBanner.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_bg))
+            cardMfaBanner.strokeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
 
             chipMfaStatus.text = "Verificado"
             chipMfaStatus.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
-            chipMfaStatus.setTextColor(Color.parseColor("#15803D"))
+            chipMfaStatus.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
 
             tvMfaBannerTitle.text = "Seguridad 2FA Activa"
-            tvMfaBannerTitle.setTextColor(Color.parseColor("#166534"))
+            tvMfaBannerTitle.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
 
             tvMfaBannerSubtitle.text = "Tu sesión administrativa cuenta con verificación de segundo factor activa."
-            tvMfaBannerSubtitle.setTextColor(Color.parseColor("#166534"))
+            tvMfaBannerSubtitle.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
 
             btnVerificarMfa.text = "Verificar Código"
-            btnVerificarMfa.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#16A34A"))
+            btnVerificarMfa.backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_success_action))
             btnConfigurarMfa.text = "Reconfigurar TOTP"
-            btnConfigurarMfa.setTextColor(Color.parseColor("#166534"))
-            btnConfigurarMfa.strokeColor = ColorStateList.valueOf(Color.parseColor("#86EFAC"))
+            btnConfigurarMfa.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
+            btnConfigurarMfa.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
         } else {
-            cardMfaBanner.setCardBackgroundColor(Color.parseColor("#FFF7ED"))
-            cardMfaBanner.strokeColor = Color.parseColor("#FED7AA")
+            cardMfaBanner.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_pending_bg))
+            cardMfaBanner.strokeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
 
             chipMfaStatus.text = "Pendiente"
-            chipMfaStatus.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#FFEDD5"))
-            chipMfaStatus.setTextColor(Color.parseColor("#C2410C"))
+            chipMfaStatus.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
+            chipMfaStatus.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_pending_fg))
 
             tvMfaBannerTitle.text = "Seguridad 2FA Pendiente"
-            tvMfaBannerTitle.setTextColor(Color.parseColor("#9A3412"))
+            tvMfaBannerTitle.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_pending_fg))
 
             tvMfaBannerSubtitle.text = "Se requiere verificar tu autenticador TOTP para realizar operaciones avanzadas."
-            tvMfaBannerSubtitle.setTextColor(Color.parseColor("#C2410C"))
+            tvMfaBannerSubtitle.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_pending_fg))
 
             btnVerificarMfa.text = "Verificar Código"
-            btnVerificarMfa.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EA580C"))
+            btnVerificarMfa.backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ui_pending_action))
             btnConfigurarMfa.text = "Configurar 2FA"
-            btnConfigurarMfa.setTextColor(Color.parseColor("#9A3412"))
-            btnConfigurarMfa.strokeColor = ColorStateList.valueOf(Color.parseColor("#FDBA74"))
+            btnConfigurarMfa.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_pending_fg))
+            btnConfigurarMfa.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
         }
     }
 
@@ -280,19 +280,19 @@ class AdminFragment : Fragment() {
             if (estado == "activo") {
                 chipEstado.text = "Activo"
                 chipEstado.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
-                chipEstado.setTextColor(Color.parseColor("#15803D"))
+                chipEstado.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
 
                 btnEstado.text = "Suspender"
-                btnEstado.setTextColor(Color.parseColor("#DC2626"))
-                btnEstado.strokeColor = ColorStateList.valueOf(Color.parseColor("#FECACA"))
+                btnEstado.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_error_fg))
+                btnEstado.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
             } else {
                 chipEstado.text = "Suspendido"
                 chipEstado.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
-                chipEstado.setTextColor(Color.parseColor("#DC2626"))
+                chipEstado.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_error_fg))
 
                 btnEstado.text = "Activar"
-                btnEstado.setTextColor(Color.parseColor("#15803D"))
-                btnEstado.strokeColor = ColorStateList.valueOf(Color.parseColor("#BBF7D0"))
+                btnEstado.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
+                btnEstado.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
             }
 
             btnEstado.setOnClickListener {
@@ -403,14 +403,14 @@ class AdminFragment : Fragment() {
             if (esJerarquiaAutorizada) {
                 chipEstado.text = "Autorizada"
                 chipEstado.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
-                chipEstado.setTextColor(Color.parseColor("#15803D"))
+                chipEstado.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
 
                 btnAutorizar.isEnabled = false
                 btnAutorizar.text = "Ya Autorizada por Jerarquía"
             } else {
                 chipEstado.text = estado.replaceFirstChar { it.uppercase() }
                 chipEstado.chipBackgroundColor = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
-                chipEstado.setTextColor(Color.parseColor("#B45309"))
+                chipEstado.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_pending_fg))
 
                 btnAutorizar.isEnabled = true
                 btnAutorizar.text = "Autorizar Acceso por Jerarquía"
@@ -442,8 +442,8 @@ class AdminFragment : Fragment() {
         val card = MaterialCardView(requireContext()).apply {
             radius = (14 * resources.displayMetrics.density)
             strokeWidth = (1 * resources.displayMetrics.density).toInt()
-            setStrokeColor(ColorStateList.valueOf(Color.parseColor("#CBD5E1")))
-            setCardBackgroundColor(Color.WHITE)
+            setStrokeColor(ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)))
+            setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_bg))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -459,7 +459,7 @@ class AdminFragment : Fragment() {
             text = "Autenticación de Segundo Factor (MFA / TOTP)"
             textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor("#1E293B"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
         }
 
         val tvDesc = TextView(requireContext()).apply {
@@ -468,15 +468,15 @@ class AdminFragment : Fragment() {
             } else {
                 "El segundo factor de autenticación TOTP está PENDIENTE o inactivo.\n\nEs altamente recomendado enrolar una app como Google Authenticator o Authy para proteger la administración del sistema DAJHO."
             }
-            textSize = 13f
-            setTextColor(Color.parseColor("#64748B"))
+            textSize = 14f
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
             setPadding(0, 8.dp, 0, 16.dp)
         }
 
         val btnVerify = MaterialButton(requireContext()).apply {
             text = "Verificar Código de Autenticador"
-            textSize = 13f
-            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#00236F"))
+            textSize = 14f
+            backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
             setTextColor(Color.WHITE)
             cornerRadius = (10 * resources.displayMetrics.density).toInt()
             layoutParams = LinearLayout.LayoutParams(
@@ -488,9 +488,9 @@ class AdminFragment : Fragment() {
 
         val btnEnroll = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Configurar / Enrolar Nuevo Autenticador"
-            textSize = 13f
-            setTextColor(Color.parseColor("#00236F"))
-            strokeColor = ColorStateList.valueOf(Color.parseColor("#BFDBFE"))
+            textSize = 14f
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+            strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
             cornerRadius = (10 * resources.displayMetrics.density).toInt()
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,

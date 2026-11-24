@@ -18,26 +18,26 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:background="#CBD5E1" />
+            android:background="@color/sale_outline" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Seleccionar Cliente"
-            android:textColor="@android:color/black"
-            android:textSize="20sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_section"
             android:textStyle="bold" />
 
         <!-- Buscador de clientes -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilSearch"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:hint="Buscar cliente por nombre..."
             app:startIconDrawable="@drawable/ic_search"
-            app:startIconTint="#64748B">
+            app:startIconTint="@color/text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSearch"
@@ -55,8 +55,8 @@
             android:layout_marginTop="32dp"
             android:gravity="center"
             android:text="No hay clientes registrados"
-            android:textColor="#64748B"
-            android:textSize="16sp"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ui_text_body"
             android:visibility="gone" />
 
         <!-- Lista de clientes -->

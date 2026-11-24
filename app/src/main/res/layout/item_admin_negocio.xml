@@ -8,8 +8,8 @@
     app:cardCornerRadius="14dp"
     app:cardElevation="1dp"
     app:strokeWidth="1dp"
-    app:strokeColor="#E2E8F0"
-    app:cardBackgroundColor="@color/white">
+    app:strokeColor="@color/sale_outline"
+    app:cardBackgroundColor="@color/card_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -34,8 +34,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Nombre del Negocio"
-                    android:textColor="#1E293B"
-                    android:textSize="16sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/ui_text_body"
                     android:textStyle="bold" />
 
                 <TextView
@@ -44,8 +44,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="ID: #123"
-                    android:textColor="#64748B"
-                    android:textSize="12sp" />
+                    android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/ui_text_secondary" />
             </LinearLayout>
 
             <com.google.android.material.chip.Chip
@@ -53,7 +53,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Activo"
-                android:textColor="#15803D"
+                android:textColor="@color/feedback_success_fg"
                 app:chipBackgroundColor="#DCFCE7"
                 app:chipMinHeight="28dp"
                 style="@style/Widget.MaterialComponents.Chip.Action" />
@@ -64,7 +64,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginVertical="12dp"
-            android:background="#F1F5F9" />
+            android:background="@color/bg_app" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -73,29 +73,31 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAdminCambiarEstado"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Dajho.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
                 android:text="Suspender"
-                android:textSize="12sp"
+                android:textSize="@dimen/ui_text_secondary"
                 app:cornerRadius="10dp"
-                android:textColor="#DC2626"
+                android:textColor="@color/feedback_error_fg"
                 app:strokeColor="#FECACA" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAdminSolicitarSoporte"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Dajho.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
                 android:text="Solicitar Soporte"
-                android:textSize="12sp"
+                android:textSize="@dimen/ui_text_secondary"
                 app:cornerRadius="10dp"
                 android:textColor="@color/sky"
-                app:strokeColor="#BFDBFE" />
+                app:strokeColor="@color/sale_outline" />
 
         </LinearLayout>
 

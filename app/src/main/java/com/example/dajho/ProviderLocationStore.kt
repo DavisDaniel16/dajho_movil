@@ -16,7 +16,7 @@ class ProviderLocationStore(context: Context, business: Long) {
         (raw as? String)?.let { runCatching { ScreenArgs.json.decodeFromString<ProviderLocation>(it) }.getOrNull() }
     }
     fun save(location: ProviderLocation) {
-        require(location.providerId > 0 && location.address.isNotBlank()) { "Selecciona proveedor y dirección" }
+        require(location.providerId > 0) { "Selecciona un proveedor válido" }
         check(prefs.edit().putString(location.providerId.toString(), ScreenArgs.json.encodeToString(location)).commit()) {
             "No se pudo guardar la ubicación"
         }

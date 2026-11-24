@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.2"
 kotlin = "2.0.21"
 coreKtx = "1.19.1"
 junit = "4.13.2"
@@ -17,6 +17,7 @@ coroutines = "1.8.1"
 supabase = "2.6.0"
 ktor = "2.3.12"
 serialization = "1.8.0"
+zxing = "3.5.3"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -35,6 +36,7 @@ mlkit-barcode = { group = "com.google.mlkit", name = "barcode-scanning", version
 
 # Serialization
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 # Nuevas librerías
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }

@@ -18,14 +18,14 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:background="#CBD5E1" />
+            android:background="@color/sale_outline" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Nuevo Producto"
-            android:textColor="@android:color/black"
-            android:textSize="20sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_section"
             android:textStyle="bold" />
 
         <!-- Sección 1: Información del Producto -->
@@ -34,13 +34,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Datos Generales"
-            android:textColor="#64748B"
-            android:textSize="13sp"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ui_text_secondary"
             android:textStyle="bold" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilNombreProducto"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -50,14 +50,15 @@
                 android:id="@+id/etNombreProducto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPersonName"
+                android:inputType="textCapWords"
+                android:maxLength="60"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilMarcaProducto"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.Dajho.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -67,7 +68,8 @@
                 android:id="@+id/etMarcaProducto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="text"
+                android:inputType="textCapWords"
+                android:maxLength="40"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -128,18 +130,28 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Variantes / Presentaciones"
-                android:textColor="#64748B"
-                android:textSize="13sp"
+                android:text="Variantes (Talla y Color)"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/ui_text_secondary"
                 android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAgregarVariante"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:id="@+id/btnMatrizTallas"
+                style="@style/Widget.Dajho.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="+ Agregar Variante"
-                android:textColor="#3B82F6" />
+                android:minHeight="@dimen/ui_touch_target"
+                android:text="⚡ Generar Matriz"
+                android:textColor="@color/sale_accent" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAgregarVariante"
+                style="@style/Widget.Dajho.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/ui_touch_target"
+                android:text="+ Individual"
+                android:textColor="@color/text_secondary" />
 
         </LinearLayout>
 
@@ -155,14 +167,15 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCrearProducto"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_primary_action_height"
             android:layout_marginTop="24dp"
-            android:backgroundTint="#1E293B"
-            android:text="CREAR PRODUCTO"
-            android:textColor="@android:color/white"
-            android:textSize="16sp"
+            app:backgroundTint="@color/sale_action_background"
+            android:text="@string/ui_create_product"
+            android:textColor="@color/sale_action_foreground"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
-            app:cornerRadius="12dp" />
+            app:cornerRadius="@dimen/ui_control_radius" />
 
     </LinearLayout>
 

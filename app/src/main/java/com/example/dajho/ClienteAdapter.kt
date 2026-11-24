@@ -14,6 +14,7 @@ class ClienteAdapter(
     class ClienteViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvNombre: TextView = view.findViewById(R.id.tvNombre)
         val tvTelefono: TextView = view.findViewById(R.id.tvTelefono)
+        val tvCedula: TextView = view.findViewById(R.id.tvCedula)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ClienteViewHolder {
@@ -26,7 +27,17 @@ class ClienteAdapter(
         val cliente = listaClientes[position]
 
         holder.tvNombre.text = cliente.nombre ?: "Sin nombre"
-        holder.tvTelefono.text = "Teléfono: ${cliente.telefono ?: "Sin teléfono"}"
+
+        val tel = cliente.telefono?.takeIf { it.isNotBlank() }
+        holder.tvTelefono.text = if (tel != null) "Teléfono: $tel" else "Sin teléfono"
+
+        val ced = cliente.cedula?.takeIf { it.isNotBlank() }
+        if (ced != null) {
+            holder.tvCedula.visibility = View.VISIBLE
+            holder.tvCedula.text = "Cédula / RUC: $ced"
+        } else {
+            holder.tvCedula.visibility = View.GONE
+        }
 
         holder.itemView.setOnClickListener {
             onItemClick(cliente)

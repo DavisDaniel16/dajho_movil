@@ -16,7 +16,7 @@
         android:layout_margin="16dp"
         android:text="Deudas Pendientes"
         android:textColor="@color/text_primary"
-        android:textSize="20sp"
+        android:textSize="@dimen/ui_text_section"
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -36,16 +36,40 @@
 
     <TextView
         android:id="@+id/tvEstadoVacio"
+        android:accessibilityLiveRegion="polite"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
         android:gravity="center"
         android:text="No hay cobros pendientes"
-        android:textColor="#64748B"
-        android:textSize="16sp"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/ui_text_body"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="@id/rvDeudas"
         app:layout_constraintBottom_toBottomOf="@id/rvDeudas"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <ProgressBar
+        android:id="@+id/progressCargaLista"
+        android:layout_width="@dimen/ui_touch_target"
+        android:layout_height="@dimen/ui_touch_target"
+        android:contentDescription="@string/ui_loading_content"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="@id/rvDeudas"
+        app:layout_constraintBottom_toBottomOf="@id/rvDeudas"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnReintentarCarga"
+        style="@style/Widget.Dajho.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/ui_space_md"
+        android:text="@string/ui_retry"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/tvEstadoVacio"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 

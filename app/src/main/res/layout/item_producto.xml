@@ -14,6 +14,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:padding="12dp">
+        <ImageView android:id="@+id/retailProductThumb" android:layout_width="48dp" android:layout_height="64dp" android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="Foto del producto" />
         <TextView
             android:id="@+id/tvProductInitial"
             android:layout_width="48dp"
@@ -35,7 +36,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/tvVarianteInfo"
@@ -43,14 +44,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="@dimen/ui_text_secondary" />
             <TextView
                 android:id="@+id/tvSku"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="@dimen/ui_text_secondary" />
             <TextView
                 android:id="@+id/tvPrecio"
                 android:layout_width="match_parent"
@@ -65,21 +66,22 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="@dimen/ui_text_secondary" />
             <TextView
                 android:id="@+id/tvInCart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/sale_accent"
-                android:textSize="12sp"
+                android:textSize="@dimen/ui_text_secondary"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAgregar"
             android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"

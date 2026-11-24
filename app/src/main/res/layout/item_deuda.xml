@@ -4,10 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="1dp"
-    app:strokeWidth="0dp">
+
+    style="@style/Widget.Dajho.Card">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -18,7 +16,7 @@
             android:id="@+id/cvUserAvatar"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            app:cardBackgroundColor="#FEE2E2"
+            app:cardBackgroundColor="@color/feedback_error_bg"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp"
@@ -31,7 +29,7 @@
                 android:padding="8dp"
                 android:src="@drawable/ic_user_avatar"
                 android:contentDescription="Perfil cliente"
-                app:tint="#EF4444" />
+                app:tint="@color/feedback_error_fg" />
 
         </com.google.android.material.card.MaterialCardView>
 
@@ -41,11 +39,11 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:text="Nombre del Cliente"
-            android:textColor="@android:color/black"
-            android:textSize="15sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/cvUserAvatar"
-            app:layout_constraintEnd_toStartOf="@id/tvSaldo"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
@@ -54,33 +52,36 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="Teléfono: 0991234567"
-            android:textColor="#64748B"
-            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ui_text_secondary"
             app:layout_constraintStart_toStartOf="@id/tvClienteNombre"
-            app:layout_constraintEnd_toStartOf="@id/tvSaldo"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tvClienteNombre" />
 
         <TextView
             android:id="@+id/tvFecha"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Fecha: 31 oct 2025"
-            android:textColor="#94A3B8"
-            android:textSize="11sp"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ui_text_secondary"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/tvClienteNombre"
             app:layout_constraintTop_toBottomOf="@id/tvClienteTelefono" />
 
         <TextView
             android:id="@+id/tvSaldo"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="$0.00"
-            android:textColor="#EF4444"
-            android:textSize="20sp"
+            android:textColor="@color/feedback_error_fg"
+            android:textSize="@dimen/ui_text_section"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            android:layout_marginTop="8dp"
+            app:layout_constraintStart_toStartOf="@id/tvClienteNombre"
+            app:layout_constraintTop_toBottomOf="@id/tvFecha"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

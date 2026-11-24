@@ -35,17 +35,19 @@ class DeudaDetalleAdapter(
                 "$nombreProducto (x$cant)"
             }
         } else {
-            "Compra de productos"
+            "Venta registrada"
         }
 
         val fechaRaw = item.venta?.fecha_dispositivo
         val fechaStr = if (!fechaRaw.isNullOrEmpty()) fechaRaw.take(10) else ""
 
         holder.tvFechaCompra.text = if (fechaStr.isNotEmpty()) "$resumenProductos • $fechaStr" else resumenProductos
-        holder.tvEstado.text = "Estado: ${item.estado?.replaceFirstChar { it.uppercase() } ?: "Pendiente"}"
+        val due=item.fecha_vencimiento
+        val overdue=due!=null && due<java.time.LocalDate.now().toString() && (item.saldo ?: 0.0)>0
+        holder.tvEstado.text = "${if(overdue) "Vencida" else item.estado?.replaceFirstChar {it.uppercase()} ?: "Pendiente"} · ${due?.let {"Vence: $it"} ?: "Sin vencimiento"}\nOriginal: $${String.format(Locale.US,"%.2f",item.monto_original ?: 0.0)}"
 
         val saldo = item.saldo ?: item.monto_original ?: 0.0
-        holder.tvMonto.text = "$${String.format(Locale.US, "%.2f", saldo)}"
+        holder.tvMonto.text = "Saldo: $${String.format(Locale.US, "%.2f", saldo)}"
     }
 
     override fun getItemCount(): Int = listaDeudas.size

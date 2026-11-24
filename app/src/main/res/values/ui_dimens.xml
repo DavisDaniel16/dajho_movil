@@ -1,0 +1,17 @@
+<resources>
+    <dimen name="ui_space_xs">4dp</dimen>
+    <dimen name="ui_space_sm">8dp</dimen>
+    <dimen name="ui_space_md">12dp</dimen>
+    <dimen name="ui_screen_padding">16dp</dimen>
+    <dimen name="ui_section_spacing">24dp</dimen>
+    <dimen name="ui_space_xl">32dp</dimen>
+    <dimen name="ui_touch_target">48dp</dimen>
+    <dimen name="ui_primary_action_height">56dp</dimen>
+    <dimen name="ui_control_radius">16dp</dimen>
+    <dimen name="ui_card_radius">20dp</dimen>
+    <dimen name="ui_text_body">16sp</dimen>
+    <dimen name="ui_text_secondary">14sp</dimen>
+    <dimen name="ui_text_section">20sp</dimen>
+    <dimen name="ui_text_title">24sp</dimen>
+    <dimen name="ui_text_amount">28sp</dimen>
+</resources>

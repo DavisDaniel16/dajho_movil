@@ -13,7 +13,7 @@
         android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/sky"
+        android:background="@color/ui_header_bg"
         android:padding="16dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -25,7 +25,7 @@
             android:layout_height="28dp"
             android:src="@android:drawable/ic_menu_revert"
             android:contentDescription="Atrás"
-            app:tint="@color/white"
+            app:tint="@color/ui_header_text"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
@@ -36,7 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:text="Nueva venta"
-            android:textColor="@color/white"
+            android:textColor="@color/ui_header_text"
             android:textSize="18sp"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/ivBack"
@@ -59,13 +59,13 @@
     <!-- Buscador de productos -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilSearch"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Dajho.Input"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:hint="Buscar producto por nombre o código..."
         app:startIconDrawable="@android:drawable/ic_menu_search"
-        app:startIconTint="#64748B"
+        app:startIconTint="@color/text_secondary"
         app:layout_constraintTop_toBottomOf="@id/topBar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -97,7 +97,7 @@
         android:id="@+id/bottomCheckoutBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="@android:color/white"
+        app:cardBackgroundColor="@color/card_bg"
         app:cardElevation="8dp"
         app:strokeWidth="0dp"
         app:cardCornerRadius="0dp"
@@ -122,15 +122,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Total:"
-                    android:textColor="#64748B"
-                    android:textSize="13sp" />
+                    android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/ui_text_secondary" />
 
                 <TextView
                     android:id="@+id/tvTotal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="$0.00"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -138,11 +138,12 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCobrar"
                 android:layout_width="wrap_content"
-                android:layout_height="50dp"
-                android:backgroundTint="#1E293B"
-                android:text="COBRAR"
+                android:layout_height="wrap_content"
+            android:minHeight="@dimen/ui_touch_target"
+                app:backgroundTint="@color/sale_action_background"
+                android:text="@string/ui_charge"
                 android:textColor="@android:color/white"
-                android:textSize="15sp"
+                android:textSize="@dimen/ui_text_body"
                 android:textStyle="bold"
                 android:paddingHorizontal="24dp"
                 app:cornerRadius="12dp" />

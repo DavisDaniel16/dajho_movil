@@ -25,3 +25,11 @@ supabase-mcp.json
 supabase/
 tools/
 
+# Respaldos privados de bases de datos
+/backup*.sql
+/backups/
+/database_backups/
+/private_backups/
+*.dump
+*.backup
+

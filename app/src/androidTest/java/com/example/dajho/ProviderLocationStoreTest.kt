@@ -13,12 +13,18 @@ class ProviderLocationStoreTest {
         val a = ProviderLocationStore(context, 9000000001L)
         val b = ProviderLocationStore(context, 9000000002L)
         val pin = ProviderLocation(987654L, "Guaranda", GeoPoint(-1.59, -79.0))
+        val pinNoAddress = ProviderLocation(987655L, "", GeoPoint(-1.59, -79.0))
         try {
             a.save(pin)
+            a.save(pinNoAddress)
             assertEquals(pin, ProviderLocationStore(context, 9000000001L).all().single { it.providerId == pin.providerId })
+            assertEquals(pinNoAddress, ProviderLocationStore(context, 9000000001L).all().single { it.providerId == pinNoAddress.providerId })
             assertFalse(b.all().any { it.providerId == pin.providerId })
-            assertTrue(runCatching { a.save(pin.copy(address = "")) }.isFailure)
-            assertEquals(pin, a.all().single { it.providerId == pin.providerId })
-        } finally { a.remove(pin.providerId); b.remove(pin.providerId) }
+        } finally {
+            a.remove(pin.providerId)
+            a.remove(pinNoAddress.providerId)
+            b.remove(pin.providerId)
+            b.remove(pinNoAddress.providerId)
+        }
     }
 }

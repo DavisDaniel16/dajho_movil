@@ -2,27 +2,44 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="sky">#00236F</color>
-    <color name="sky_light">#E0F2FE</color>
-    <color name="sky_dark">#00236F</color>
 
-    <!-- Theme-adaptive colors -->
-    <color name="bg_app">#F8F9FA</color>
+    <!-- Official Treinta web palette -->
+    <color name="treinta_blue">#0050BD</color>
+    <color name="treinta_yellow">#FECB18</color>
+    <color name="treinta_yellow_soft">#FFF6D6</color>
+    <color name="treinta_ink">#454D54</color>
+    <color name="treinta_navy">#1A2732</color>
+    <color name="treinta_bg">#F5F7FA</color>
+    <color name="treinta_line">#E4EBF3</color>
+    <color name="treinta_muted">#67737E</color>
+    <color name="treinta_green">#159D80</color>
+
+    <!-- Treinta Brand Sun Yellow Accent -->
+    <color name="sky">#FECB18</color>
+    <color name="sky_light">#FFF6D6</color>
+    <color name="sky_dark">#D7A800</color>
+
+    <!-- Theme-adaptive colors (Exact Treinta Visual System) -->
+    <color name="bg_app">#F5F7FA</color>
     <color name="card_bg">#FFFFFF</color>
-    <color name="text_primary">#1E293B</color>
-    <color name="text_secondary">#64748B</color>
-    <color name="divider_color">#F1F5F9</color>
+    <color name="text_primary">#454D54</color>
+    <color name="text_secondary">#67737E</color>
+    <color name="divider_color">#E4EBF3</color>
     <color name="bottom_nav_bg">#FFFFFF</color>
+
+    <!-- Status & Badges -->
     <color name="feedback_success_bg">#DCFCE7</color>
-    <color name="feedback_success_fg">#166534</color>
+    <color name="feedback_success_fg">#15803D</color>
     <color name="feedback_error_bg">#FEE2E2</color>
-    <color name="feedback_error_fg">#991B1B</color>
+    <color name="feedback_error_fg">#DC2626</color>
     <color name="feedback_info_bg">#DBEAFE</color>
-    <color name="feedback_info_fg">#1E40AF</color>
+    <color name="feedback_info_fg">#1D4ED8</color>
     <color name="feedback_pending_bg">#FEF3C7</color>
-    <color name="feedback_pending_fg">#92400E</color>
-    <color name="sale_accent">#00236F</color>
-    <color name="sale_action">#00236F</color>
-    <color name="sale_product_bg">#E0F2FE</color>
-    <color name="sale_outline">#CBD5E1</color>
+    <color name="feedback_pending_fg">#B45309</color>
+
+    <!-- Actions & Highlights -->
+    <color name="sale_accent">#1A2732</color>
+    <color name="sale_action">#1A2732</color>
+    <color name="sale_product_bg">#F5F7FA</color>
+    <color name="sale_outline">#E4EBF3</color>
 </resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="pilot_register_sale">Registrar venta</string>
+    <string name="pilot_quick_access">Accesos rápidos</string>
+    <string name="pilot_checkout_title">Resumen de cobro</string>
+    <string name="pilot_total_due">Total a pagar:</string>
+    <string name="pilot_credit_customer">Cliente obligatorio para fiado</string>
+    <string name="pilot_confirm_sale">Confirmar venta</string>
+</resources>

@@ -84,4 +84,7 @@
     <string name="feedback_close">Cerrar</string>
     <string name="feedback_welcome">Sesión iniciada. Ya puedes trabajar en tu negocio.</string>
     <string name="feedback_account_created">Cuenta creada. Revisa tu correo para confirmar la cuenta antes de iniciar sesión.</string>
+    <string name="purchase_detail_title">Detalle de compra</string>
+    <string name="purchase_provider_label">Proveedor: %1$s</string>
+    <string name="purchase_date_label">Fecha: %1$s</string>
 </resources>

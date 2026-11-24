@@ -4,10 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="1dp"
-    app:strokeWidth="0dp">
+
+    style="@style/Widget.Dajho.Card">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -19,11 +17,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="Venta o Gasto"
-            android:textColor="@android:color/black"
-            android:textSize="15sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/tvMonto"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
@@ -32,21 +30,23 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Fecha"
-            android:textColor="#64748B"
-            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ui_text_secondary"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/tvMonto"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tvConcepto" />
 
         <TextView
             android:id="@+id/tvMonto"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="$0.00"
-            android:textSize="16sp"
+            android:textSize="@dimen/ui_text_body"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            android:layout_marginTop="8dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvFecha"
             app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
