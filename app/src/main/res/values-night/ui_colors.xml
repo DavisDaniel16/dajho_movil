@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ui_control_outline">#A8B2BA</color>
-    <color name="ui_header_bg">#1A2732</color>
-    <color name="ui_header_text">#FECB18</color>
-    <color name="ui_header_muted">#E4EBF3</color>
-    <color name="ui_header_positive">#86EFAC</color>
-    <color name="ui_danger_action">#EF4444</color>
-    <color name="ui_success_action">#22C55E</color>
-    <color name="ui_pending_action">#F59E0B</color>
+    <color name="ui_control_outline">@color/outline_variant</color>
+    <color name="ui_header_bg">@color/surface</color>
+    <color name="ui_header_text">@color/primary</color>
+    <color name="ui_header_muted">@color/on_surface_variant</color>
+    <color name="ui_header_positive">@color/success</color>
+    <color name="ui_danger_action">@color/error</color>
+    <color name="ui_success_action">@color/success</color>
+    <color name="ui_pending_action">@color/warning</color>
 </resources>

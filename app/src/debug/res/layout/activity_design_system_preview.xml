@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background">
+
+    <!-- Header Toolbar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:background="@color/primary"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="DAJHO 2.0 Design System"
+            android:textColor="@color/on_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggleTheme"
+            style="@style/Widget.Dajho.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Modo Oscuro/Claro"
+            app:icon="@drawable/ic_settings" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Section 1: Colors -->
+            <TextView
+                style="@style/TextAppearance.Dajho.TitleSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1. Tokens de Color M3"
+                android:layout_marginBottom="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="60dp"
+                    android:layout_weight="1"
+                    android:background="@color/primary"
+                    android:textColor="@color/on_primary"
+                    android:gravity="center"
+                    android:text="Primary\n#FECB18"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="60dp"
+                    android:layout_weight="1"
+                    android:background="@color/secondary"
+                    android:textColor="@color/on_secondary"
+                    android:gravity="center"
+                    android:text="Secondary\n#1A2732"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="60dp"
+                    android:layout_weight="1"
+                    android:background="@color/success_container"
+                    android:textColor="@color/success"
+                    android:gravity="center"
+                    android:text="Success"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="60dp"
+                    android:layout_weight="1"
+                    android:background="@color/error_container"
+                    android:textColor="@color/error"
+                    android:gravity="center"
+                    android:text="Error"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Section 2: Typography -->
+            <TextView
+                style="@style/TextAppearance.Dajho.TitleSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="2. Escala Tipográfica"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Dajho.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="$1,250.00 USD" />
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.TitleScreen"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Título de Pantalla (24sp)" />
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.TitleSection"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Título de Sección (20sp)" />
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.TitleCard"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Título de Tarjeta (16sp Bold)" />
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.BodyLarge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Texto Principal de Cuerpo (16sp Regular)" />
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Texto Secundario de SKU / Descripción (12sp Regular)" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Section 3: Buttons -->
+            <TextView
+                style="@style/TextAppearance.Dajho.TitleSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="3. Componentes de Botón"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Dajho.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Botón Primario (56dp)"
+                app:icon="@drawable/ic_sale" />
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Dajho.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Botón Secundario (Tonal)" />
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Dajho.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Botón Contorno (Outlined)" />
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Dajho.Button.Destructive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:text="Botón Destructivo (Eliminar)"
+                app:icon="@drawable/ic_trash" />
+
+            <!-- Section 4: Cards -->
+            <TextView
+                style="@style/TextAppearance.Dajho.TitleSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="4. Componentes de Tarjeta"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Dajho.Card.Financial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BALANCE DEL DÍA" />
+
+                    <TextView
+                        style="@style/TextAppearance.Dajho.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="$345.50"
+                        android:textColor="@color/success" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Dajho.Card.QuickAccess"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:padding="16dp"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:src="@drawable/ic_apparel"
+                        app:tint="@color/on_primary_container" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="12dp">
+
+                        <TextView
+                            style="@style/TextAppearance.Dajho.TitleCard"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Especialización Ropa &amp; Calzado" />
+
+                        <TextView
+                            style="@style/TextAppearance.Dajho.Secondary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Matrices de Tallas y Colores" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Section 5: Inputs -->
+            <TextView
+                style="@style/TextAppearance.Dajho.TitleSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="5. Campos de Formulario"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Dajho.SearchInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:hint="Buscar prenda por nombre o SKU...">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    style="@style/Widget.Dajho.EditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Dajho.Input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:hint="Precio de Venta ($)">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    style="@style/Widget.Dajho.EditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="25.00" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Section 6: Badges & Chips -->
+            <TextView
+                style="@style/TextAppearance.Dajho.TitleSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="6. Insignias Semánticas &amp; Chips"
+                android:layout_marginBottom="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@color/feedback_success_bg"
+                    android:textColor="@color/feedback_success_fg"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="En Stock"
+                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@color/feedback_pending_bg"
+                    android:textColor="@color/feedback_pending_fg"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Bajo Stock (2)"
+                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@color/feedback_error_bg"
+                    android:textColor="@color/feedback_error_fg"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Agotado"
+                    android:textStyle="bold"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

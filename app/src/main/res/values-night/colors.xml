@@ -1,37 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base Primitive Colors -->
     <color name="black">#FFFFFFFF</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="treinta_blue">#0050BD</color>
-    <color name="treinta_yellow">#FECB18</color>
-    <color name="treinta_yellow_soft">#FFF6D6</color>
-    <color name="treinta_ink">#454D54</color>
+
+    <!-- DAJHO 2.0 Official M3 Semantic Tokens (Dark Mode) -->
+    <color name="primary">#FECB18</color>
+    <color name="on_primary">#1A2732</color>
+    <color name="primary_container">#493D13</color>
+    <color name="on_primary_container">#FFF0B0</color>
+
+    <color name="secondary">#CBD5E1</color>
+    <color name="on_secondary">#1A2732</color>
+
+    <color name="background">#111820</color>
+    <color name="on_background">#E5E7EB</color>
+
+    <color name="surface">#202C37</color>
+    <color name="on_surface">#F1F5F9</color>
+    <color name="surface_variant">#2C3945</color>
+    <color name="on_surface_variant">#B8C3CF</color>
+
+    <color name="outline">#94A3B8</color>
+    <color name="outline_variant">#34424F</color>
+
+    <!-- Semantic Feedback Tokens (Dark Mode) -->
+    <color name="success">#86EFAC</color>
+    <color name="success_container">#064E3B</color>
+    <color name="on_success_container">#6EE7B7</color>
+
+    <color name="error">#FCA5A5</color>
+    <color name="error_container">#7F1D1D</color>
+    <color name="on_error_container">#FCA5A5</color>
+
+    <color name="warning">#FCD34D</color>
+    <color name="warning_container">#78350F</color>
+    <color name="on_warning_container">#FDE68A</color>
+
+    <color name="info">#93C5FD</color>
+    <color name="info_container">#1E3A8A</color>
+    <color name="on_info_container">#BFDBFE</color>
+
+    <!-- Backward Compatibility Aliases for Existing Screens (Dark Mode) -->
+    <color name="treinta_blue">#60A5FA</color>
+    <color name="treinta_yellow">@color/primary</color>
+    <color name="treinta_yellow_soft">@color/primary_container</color>
+    <color name="treinta_ink">@color/on_surface</color>
     <color name="treinta_navy">#1A2732</color>
-    <color name="treinta_bg">#1A2732</color>
-    <color name="treinta_line">#67737E</color>
-    <color name="treinta_muted">#A8B2BA</color>
-    <color name="treinta_green">#159D80</color>
-    <color name="sky">#FECB18</color>
-    <color name="sky_light">#FFF6D6</color>
+    <color name="treinta_bg">@color/background</color>
+    <color name="treinta_line">@color/outline_variant</color>
+    <color name="treinta_muted">@color/on_surface_variant</color>
+    <color name="treinta_green">#34D399</color>
+
+    <color name="sky">@color/primary</color>
+    <color name="sky_light">@color/primary_container</color>
     <color name="sky_dark">#D7A800</color>
 
-    <!-- Theme-adaptive colors for Dark Mode -->
-    <color name="bg_app">#1A2732</color>
-    <color name="card_bg">#454D54</color>
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#E4EBF3</color>
-    <color name="divider_color">#67737E</color>
-    <color name="bottom_nav_bg">#1A2732</color>
-    <color name="feedback_success_bg">#064E3B</color>
-    <color name="feedback_success_fg">#6EE7B7</color>
-    <color name="feedback_error_bg">#7F1D1D</color>
-    <color name="feedback_error_fg">#FCA5A5</color>
-    <color name="feedback_info_bg">#1E3A8A</color>
-    <color name="feedback_info_fg">#BFDBFE</color>
-    <color name="feedback_pending_bg">#78350F</color>
-    <color name="feedback_pending_fg">#FDE68A</color>
-    <color name="sale_accent">#FECB18</color>
-    <color name="sale_action">#1A2732</color>
-    <color name="sale_product_bg">#454D54</color>
-    <color name="sale_outline">#67737E</color>
+    <color name="bg_app">@color/background</color>
+    <color name="card_bg">@color/surface</color>
+    <color name="text_primary">@color/on_surface</color>
+    <color name="text_secondary">@color/on_surface_variant</color>
+    <color name="divider_color">@color/outline_variant</color>
+    <color name="bottom_nav_bg">@color/surface</color>
+
+    <color name="feedback_success_bg">@color/success_container</color>
+    <color name="feedback_success_fg">@color/success</color>
+    <color name="feedback_error_bg">@color/error_container</color>
+    <color name="feedback_error_fg">@color/error</color>
+    <color name="feedback_info_bg">@color/info_container</color>
+    <color name="feedback_info_fg">@color/info</color>
+    <color name="feedback_pending_bg">@color/warning_container</color>
+    <color name="feedback_pending_fg">@color/warning</color>
+
+    <color name="sale_accent">@color/primary</color>
+    <color name="sale_action">@color/secondary</color>
+    <color name="sale_product_bg">@color/surface_variant</color>
+    <color name="sale_outline">@color/outline_variant</color>
 </resources>

@@ -5,5 +5,14 @@
         <activity android:name=".RestorationHostActivity" android:exported="false" />
         <activity android:name=".LockTestHostActivity" android:exported="false" />
         <activity android:name=".ProfileThemeHostActivity" android:exported="false" />
+        <activity
+            android:name=".DesignSystemPreviewActivity"
+            android:exported="true"
+            android:label="DAJHO 2.0 Design System Preview">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

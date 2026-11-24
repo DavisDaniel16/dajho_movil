@@ -1,16 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- DAJHO 2.0 Spacings -->
     <dimen name="ui_space_xs">4dp</dimen>
     <dimen name="ui_space_sm">8dp</dimen>
     <dimen name="ui_space_md">12dp</dimen>
+    <dimen name="ui_space_lg">16dp</dimen>
     <dimen name="ui_screen_padding">16dp</dimen>
+    <dimen name="ui_screen_horizontal_margin">16dp</dimen>
+    <dimen name="ui_space_20">20dp</dimen>
+    <dimen name="ui_space_xl">24dp</dimen>
     <dimen name="ui_section_spacing">24dp</dimen>
-    <dimen name="ui_space_xl">32dp</dimen>
+    <dimen name="ui_space_2xl">32dp</dimen>
+    <dimen name="ui_space_3xl">40dp</dimen>
+
+    <!-- Component Radii & Heights -->
+    <dimen name="ui_input_radius">12dp</dimen>
+    <dimen name="ui_button_radius">12dp</dimen>
+    <dimen name="ui_control_radius">12dp</dimen>
+    <dimen name="ui_card_radius">16dp</dimen>
+    <dimen name="ui_bottom_sheet_top_radius">24dp</dimen>
+    <dimen name="ui_card_padding">16dp</dimen>
+    <dimen name="ui_card_spacing">12dp</dimen>
+
+    <!-- Touch Targets & Icon Sizes -->
     <dimen name="ui_touch_target">48dp</dimen>
     <dimen name="ui_primary_action_height">56dp</dimen>
-    <dimen name="ui_control_radius">16dp</dimen>
-    <dimen name="ui_card_radius">20dp</dimen>
-    <dimen name="ui_text_body">16sp</dimen>
-    <dimen name="ui_text_secondary">14sp</dimen>
+    <dimen name="ui_icon_sm">16dp</dimen>
+    <dimen name="ui_icon_md">24dp</dimen>
+    <dimen name="ui_icon_lg">32dp</dimen>
+    <dimen name="ui_icon_container">44dp</dimen>
+
+    <!-- Typography Text Sizes (sp) -->
+    <dimen name="ui_text_display">32sp</dimen>
+    <dimen name="ui_text_title_screen">24sp</dimen>
+    <dimen name="ui_text_title_section">20sp</dimen>
+    <dimen name="ui_text_title_card">16sp</dimen>
+    <dimen name="ui_text_body_large">16sp</dimen>
+    <dimen name="ui_text_body">14sp</dimen>
+    <dimen name="ui_text_secondary">12sp</dimen>
+    <dimen name="ui_text_button">15sp</dimen>
+    <dimen name="ui_text_nav">12sp</dimen>
+
+    <!-- Legacy / Compatibility Aliases -->
     <dimen name="ui_text_section">20sp</dimen>
     <dimen name="ui_text_title">24sp</dimen>
     <dimen name="ui_text_amount">28sp</dimen>
