@@ -19,7 +19,7 @@ class GestionNegocioFragment : Fragment() {
     private lateinit var rvModulos: RecyclerView
     private lateinit var etBuscar: EditText
     private var adapter: ModuloGestionAdapter? = null
-    private var todosLosModulos: List<ModuloGestionItem> = emptyList()
+    private var todosLosModulosConSecciones: List<ModuloGestionItem> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -53,32 +53,70 @@ class GestionNegocioFragment : Fragment() {
             val session = try { BusinessSession.current() } catch (_: Exception) { null }
             val esPropietario = session?.rol == "propietario"
 
-            todosLosModulos = listOf(
-                ModuloGestionItem("avisos", "Avisos y actividad", "Vencimientos, stock bajo y actividad del equipo", R.drawable.ic_inventory, "#DBEAFE"),
-                ModuloGestionItem("traslados", "Traslados entre sucursales", "Mover tallas y colores con control de existencias", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
-                ModuloGestionItem("cuentas_pagar", "Cuentas por pagar", "Proveedores, vencimientos y abonos", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
-                ModuloGestionItem("sincronizacion", "Sincronización", "Revisar operaciones pendientes y resolver rechazos", R.drawable.ic_refresh, "#DBEAFE"),
-                ModuloGestionItem("cotizaciones", "Cotizaciones", "Preparar, compartir y convertir en venta", R.drawable.ic_catalog, "#DBEAFE"),
+            val secciones = mutableListOf<Pair<String, List<ModuloGestionItem>>>()
+
+            // 1. Operaciones Comerciales
+            val operComerciales = listOf(
+                ModuloGestionItem("ventas", "Historial de ventas", "Listado completo y anulación de ventas", R.drawable.ic_sale, "#DCFCE7", soloPropietario = true),
                 ModuloGestionItem("pedidos", "Pedidos", "Registrar pedidos y dar seguimiento al cobro", R.drawable.ic_cart, "#DCFCE7"),
-                ModuloGestionItem("inventario_avanzado", "Conteo e importación", "Ajustar existencias e importar productos con vista previa", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
-                ModuloGestionItem("caja", "Caja", "Apertura, cierre y control de efectivo", R.drawable.ic_balance, "#FEF3C7"),
-                ModuloGestionItem("producto_qr", "Consultar producto (QR)", "Escanea el código QR de un producto", R.drawable.ic_camera, "#DBEAFE"),
-                ModuloGestionItem("cliente", "Clientes", "Directorio, contacto y datos de clientes", R.drawable.ic_clients, "#DBEAFE"),
-                ModuloGestionItem("planes", "Planes y pagos", "Suscripción activa, límites y comprobantes", R.drawable.ic_shopping_bag, "#FEF3C7"),
-                ModuloGestionItem("proveedor", "Proveedores", "Gestión y contactos de proveedores", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
-                ModuloGestionItem("mapa_proveedores", "Mapa de proveedores", "Ubicaciones y rutas para tus compras", R.drawable.ic_providers, "#DBEAFE", soloPropietario = true),
-                ModuloGestionItem("compra", "Compras", "Registro e historial de compras de insumos", R.drawable.ic_cart, "#D1FAE5", soloPropietario = true),
-                ModuloGestionItem("reportes", "Reportes y rentabilidad", "Ventas, productos más vendidos y rentabilidad", R.drawable.ic_catalog, "#FEF3C7", soloPropietario = true),
-                ModuloGestionItem("sucursales", "Sucursales del negocio", "Administración de sucursales y puntos del negocio", R.drawable.ic_home, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("cotizaciones", "Cotizaciones", "Preparar, compartir y convertir en venta", R.drawable.ic_catalog, "#DBEAFE")
+            )
+
+            // 2. Productos e Inventario
+            val prodInventario = listOf(
+                ModuloGestionItem("catalogo", "Catálogo de productos", "Administración de prendas y calzado", R.drawable.ic_apparel, "#FFF6D6", soloPropietario = true),
                 ModuloGestionItem("categoria", "Categorías", "Clasificación y catálogo de categorías", R.drawable.ic_catalog, "#F3E8FF", soloPropietario = true),
                 ModuloGestionItem("temporada", "Temporadas", "Organización de productos por temporada", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
-                ModuloGestionItem("ventas", "Historial de ventas", "Listado completo y anulación de ventas", R.drawable.ic_sale, "#DCFCE7", soloPropietario = true),
+                ModuloGestionItem("inventario_avanzado", "Conteo e importación", "Ajustar existencias e importar productos", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("traslados", "Traslados entre sucursales", "Mover tallas y colores con control de existencias", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
                 ModuloGestionItem("movimiento_inventario", "Movimientos de inventario", "Auditoría de entradas, salidas y stock", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
-                ModuloGestionItem("configuracion", "Configuración y perfil", "Ajustes de cuenta, perfil del negocio y preferencias", R.drawable.ic_settings, "#FEF3C7"),
-                ModuloGestionItem("acceso_soporte", "Acceso de soporte", "Autorización y permisos para soporte técnico", R.drawable.ic_privacy, "#FEF3C7", soloPropietario = true)
-            ).filter { !it.soloPropietario || esPropietario }
+                ModuloGestionItem("producto_qr", "Consultar producto (QR)", "Escanea el código QR de una prenda", R.drawable.ic_qr_code, "#DBEAFE")
+            )
 
-            adapter = ModuloGestionAdapter(todosLosModulos) { item ->
+            // 3. Finanzas
+            val finanzas = listOf(
+                ModuloGestionItem("caja", "Caja", "Apertura, cierre y control de efectivo", R.drawable.ic_cash_register, "#FEF3C7"),
+                ModuloGestionItem("gastos", "Gastos", "Registro de egresos y gastos operativos", R.drawable.ic_minus, "#FEE2E2"),
+                ModuloGestionItem("deudas", "Cuentas por cobrar (Fiados)", "Deudas de clientes y registro de abonos", R.drawable.ic_debts, "#FEF3C7"),
+                ModuloGestionItem("cuentas_pagar", "Cuentas por pagar", "Proveedores, vencimientos y abonos", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("reportes", "Reportes y rentabilidad", "Ventas, productos más vendidos y margen", R.drawable.ic_catalog, "#FEF3C7", soloPropietario = true)
+            )
+
+            // 4. Contactos y Compras
+            val contactos = listOf(
+                ModuloGestionItem("cliente", "Clientes", "Directorio, contacto y datos de clientes", R.drawable.ic_clients, "#DBEAFE"),
+                ModuloGestionItem("proveedor", "Proveedores", "Gestión y contactos de proveedores", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("compra", "Compras", "Registro e historial de compras a proveedores", R.drawable.ic_cart, "#D1FAE5", soloPropietario = true),
+                ModuloGestionItem("mapa_proveedores", "Mapa de proveedores", "Ubicaciones y rutas para tus compras", R.drawable.ic_map_pin, "#DBEAFE", soloPropietario = true)
+            )
+
+            // 5. Administración
+            val administracion = listOf(
+                ModuloGestionItem("empleados", "Empleados", "Personal del negocio y asignación de roles", R.drawable.ic_employees, "#DCFCE7", soloPropietario = true),
+                ModuloGestionItem("sucursales", "Sucursales del negocio", "Administración de sucursales y puntos de venta", R.drawable.ic_home, "#E0E7FF", soloPropietario = true),
+                ModuloGestionItem("avisos", "Avisos y actividad", "Vencimientos, stock bajo y notificaciones", R.drawable.ic_warning, "#DBEAFE"),
+                ModuloGestionItem("sincronizacion", "Sincronización", "Revisar operaciones pendientes y conectividad", R.drawable.ic_sync, "#DBEAFE"),
+                ModuloGestionItem("acceso_soporte", "Acceso de soporte", "Autorización y permisos para soporte técnico", R.drawable.ic_privacy, "#FEF3C7", soloPropietario = true),
+                ModuloGestionItem("configuracion", "Configuración y perfil", "Ajustes de cuenta, perfil del negocio y tema", R.drawable.ic_settings, "#FEF3C7")
+            )
+
+            secciones.add("Operaciones comerciales" to operComerciales)
+            secciones.add("Productos e inventario" to prodInventario)
+            secciones.add("Finanzas" to finanzas)
+            secciones.add("Contactos y compras" to contactos)
+            secciones.add("Administración" to administracion)
+
+            val listaFinal = mutableListOf<ModuloGestionItem>()
+            for ((tituloSeccion, items) in secciones) {
+                val filtradosPorRol = items.filter { !it.soloPropietario || esPropietario }
+                if (filtradosPorRol.isNotEmpty()) {
+                    listaFinal.add(ModuloGestionItem("header_$tituloSeccion", tituloSeccion, "", 0, "", isHeader = true))
+                    listaFinal.addAll(filtradosPorRol)
+                }
+            }
+
+            todosLosModulosConSecciones = listaFinal
+            adapter = ModuloGestionAdapter(todosLosModulosConSecciones) { item ->
                 abrirModulo(item.key)
             }
             rvModulos.adapter = adapter
@@ -87,12 +125,12 @@ class GestionNegocioFragment : Fragment() {
 
     private fun filtrarModulos(query: String) {
         if (query.isBlank()) {
-            adapter?.updateList(todosLosModulos)
+            adapter?.updateList(todosLosModulosConSecciones)
             return
         }
         val q = query.trim().lowercase()
-        val filtrados = todosLosModulos.filter {
-            it.title.lowercase().contains(q) || it.description.lowercase().contains(q)
+        val filtrados = todosLosModulosConSecciones.filter {
+            !it.isHeader && (it.title.lowercase().contains(q) || it.description.lowercase().contains(q))
         }
         adapter?.updateList(filtrados)
     }

@@ -1,13 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="home_catalog_tint">#FFF3CD</color>
-    <color name="home_catalog_icon">#775600</color>
-    <color name="home_clients_tint">#E5F0FF</color>
-    <color name="home_clients_icon">#215C9D</color>
-    <color name="home_providers_tint">#EEE9FF</color>
-    <color name="home_providers_icon">#61429C</color>
-    <color name="home_employees_tint">#E0F3EC</color>
-    <color name="home_employees_icon">#176A50</color>
-    <color name="home_debts_tint">#FFF0E4</color>
-    <color name="home_debts_icon">#9A4C15</color>
-    <color name="home_nav_indicator">#FFF0B3</color>
+    <color name="home_catalog_tint">@color/primary_container</color>
+    <color name="home_catalog_icon">@color/on_primary_container</color>
+    <color name="home_clients_tint">@color/info_container</color>
+    <color name="home_clients_icon">@color/info</color>
+    <color name="home_providers_tint">@color/surface_variant</color>
+    <color name="home_providers_icon">@color/on_surface</color>
+    <color name="home_employees_tint">@color/success_container</color>
+    <color name="home_employees_icon">@color/success</color>
+    <color name="home_debts_tint">@color/warning_container</color>
+    <color name="home_debts_icon">@color/warning</color>
+    <color name="home_nav_indicator">@color/primary_container</color>
 </resources>

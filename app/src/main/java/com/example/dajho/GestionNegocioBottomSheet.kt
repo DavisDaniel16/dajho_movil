@@ -20,7 +20,9 @@ data class ModuloGestionItem(
     val description: String,
     val iconRes: Int,
     val bgColorHex: String,
-    val soloPropietario: Boolean = false
+    val soloPropietario: Boolean = false,
+    val categorySection: String = "",
+    val isHeader: Boolean = false
 )
 
 class GestionNegocioBottomSheet() : BottomSheetDialogFragment() {

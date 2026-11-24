@@ -2,22 +2,22 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_inicio"
-        android:icon="@drawable/ic_home"
+        android:icon="@drawable/ic_nav_home"
         android:title="Inicio" />
     <item
         android:id="@+id/nav_balance"
-        android:icon="@drawable/ic_balance"
+        android:icon="@drawable/ic_nav_balance"
         android:title="Balance" />
     <item
         android:id="@+id/nav_venta"
-        android:icon="@drawable/ic_cart"
+        android:icon="@drawable/ic_nav_sale"
         android:title="Venta" />
     <item
         android:id="@+id/nav_deudas"
-        android:icon="@drawable/ic_debts_menu"
+        android:icon="@drawable/ic_nav_debts"
         android:title="Deudas" />
     <item
         android:id="@+id/nav_inventario"
-        android:icon="@drawable/ic_inventory"
+        android:icon="@drawable/ic_nav_inventory"
         android:title="Inventario" />
 </menu>

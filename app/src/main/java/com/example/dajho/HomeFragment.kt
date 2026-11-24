@@ -8,24 +8,19 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
-import io.github.jan.supabase.gotrue.auth
-import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.Job
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.Json
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -65,13 +60,10 @@ class HomeFragment : Fragment() {
         btnRegistrarVenta = view.findViewById(R.id.btnRegistrarVenta)
 
         val cardCatalog = view.findViewById<View>(R.id.cardCatalog)
-        val cardEmployees = view.findViewById<View>(R.id.cardEmployees)
 
         fun actualizarAccesosAdministrativos() {
             val propietario = (activity as? HomeActivity)?.esPropietario() == true
-            cardCatalog.visibility = if (propietario) View.VISIBLE else View.GONE
-            cardEmployees.visibility = if (propietario) View.VISIBLE else View.GONE
-            view.findViewById<View>(R.id.employeeModuleGap).visibility = if (propietario) View.VISIBLE else View.GONE
+            cardCatalog?.visibility = if (propietario) View.VISIBLE else View.GONE
         }
 
         actualizarAccesosAdministrativos()
@@ -82,24 +74,27 @@ class HomeFragment : Fragment() {
             actualizarAccesosAdministrativos()
         }
 
-        cardCatalog.setOnClickListener {
+        cardCatalog?.setOnClickListener {
             (activity as? HomeActivity)?.replaceFragment(ManagementFragment.newInstance("catalogo"))
         }
 
-        view.findViewById<MaterialCardView>(R.id.cardClients).setOnClickListener {
+        view.findViewById<View>(R.id.cardClients)?.setOnClickListener {
             (activity as? HomeActivity)?.replaceFragment(ManagementFragment.newInstance("cliente"))
         }
-        view.findViewById<MaterialCardView>(R.id.cardProviders).setOnClickListener {
+        view.findViewById<View>(R.id.cardProviders)?.setOnClickListener {
             (activity as? HomeActivity)?.replaceFragment(ManagementFragment.newInstance("proveedor"))
         }
-        cardEmployees.setOnClickListener {
-            val homeActivity = activity as? HomeActivity
-            if (homeActivity?.esPropietario() == true) {
-                homeActivity.replaceFragment(EmpleadosFragment())
-            }
+        view.findViewById<View>(R.id.cardCash)?.setOnClickListener {
+            (activity as? HomeActivity)?.replaceFragment(ManagementFragment.newInstance("caja"))
         }
-        view.findViewById<MaterialCardView>(R.id.cardDebts).setOnClickListener {
+        view.findViewById<View>(R.id.cardExpenses)?.setOnClickListener {
+            GastoBottomSheet().show(parentFragmentManager, "GastoBottomSheet")
+        }
+        view.findViewById<View>(R.id.cardDebts)?.setOnClickListener {
             (activity as? HomeActivity)?.replaceFragment(DeudasOverviewFragment())
+        }
+        view.findViewById<View>(R.id.btnTodasHerramientas)?.setOnClickListener {
+            (activity as? HomeActivity)?.replaceFragment(GestionNegocioFragment())
         }
 
         generateDynamicDates()
@@ -107,15 +102,16 @@ class HomeFragment : Fragment() {
         btnRegistrarVenta.setOnClickListener {
             showSaleTypeDialog()
         }
-        view.findViewById<View>(R.id.btnVerBalance).setOnClickListener {
+        view.findViewById<View>(R.id.btnVerBalance)?.setOnClickListener {
             (activity as? HomeActivity)?.replaceFragment(BalanceFragment())
         }
 
-        val summaryContent=view.findViewById<TextView>(R.id.tvTodayLabel).parent as LinearLayout
-        summaryContent.addView(retailButton("Avisos y actividad") {(activity as? HomeActivity)?.replaceFragment(RetailNotificationsFragment())},0)
-        // Cargar las métricas reales del día desde Supabase
-        parentFragmentManager.setFragmentResultListener(HomeActivity.RESULTADO_CONEXION, viewLifecycleOwner) { _, _ -> cargarMetricasDelDia(fechaSeleccionada) }
+        parentFragmentManager.setFragmentResultListener(HomeActivity.RESULTADO_CONEXION, viewLifecycleOwner) { _, _ ->
+            cargarMetricasDelDia(fechaSeleccionada)
+            actualizarEstadoSincronizacion()
+        }
         cargarMetricasDelDia(fechaSeleccionada)
+        actualizarEstadoSincronizacion()
     }
 
     private suspend fun getNegocioId(): Long? {
@@ -124,13 +120,42 @@ class HomeFragment : Fragment() {
             ?: BusinessSession.selectedId
     }
 
+    private fun actualizarEstadoSincronizacion() {
+        val ctx = context ?: return
+        val db = DajhoDatabase.getInstance(ctx)
+        val tvStatus = view?.findViewById<TextView>(R.id.tvSyncStatus) ?: return
+        val ivIcon = view?.findViewById<ImageView>(R.id.ivSyncIcon)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val pendingCount = db.getPendingSyncCount()
+            val hasInternet = ctx.hasInternetConnection()
+
+            when {
+                pendingCount > 0 -> {
+                    tvStatus.text = "Sincronización pendiente ($pendingCount operaciones)"
+                    ivIcon?.setImageResource(R.drawable.ic_sync)
+                    ivIcon?.setColorFilter(androidx.core.content.ContextCompat.getColor(ctx, R.color.warning))
+                }
+                !hasInternet -> {
+                    tvStatus.text = "Modo offline (Sin conexión a Internet)"
+                    ivIcon?.setImageResource(R.drawable.ic_warning)
+                    ivIcon?.setColorFilter(androidx.core.content.ContextCompat.getColor(ctx, R.color.warning))
+                }
+                else -> {
+                    tvStatus.text = "Sincronizado con la nube"
+                    ivIcon?.setImageResource(R.drawable.ic_sync)
+                    ivIcon?.setColorFilter(androidx.core.content.ContextCompat.getColor(ctx, R.color.success))
+                }
+            }
+        }
+    }
+
     private fun cargarMetricasDelDia(fechaSeleccionada: LocalDate) {
         metricasJob?.cancel()
         val ctx = context ?: return
         val db = DajhoDatabase.getInstance(ctx)
         val fechaStr = fechaSeleccionada.toString()
 
-        // Carga inmediata síncrona de caché local para evitar parpadeos o valores en blanco
         val idRapido = BusinessSession.selectedId
         if (idRapido != null) {
             val localRapido = db.getResumenDia(idRapido, fechaStr) ?: ResumenDiaDto(0.0, 0.0, 0.0)
@@ -187,8 +212,8 @@ class HomeFragment : Fragment() {
             else -> {
                 text = getString(if (change == null && sales.signum() != 0)
                     R.string.home_no_previous_base else R.string.home_no_change)
-                background = R.color.bg_app
-                foreground = R.color.text_secondary
+                background = R.color.surface_variant
+                foreground = R.color.on_surface_variant
             }
         }
         comparison.text = text
@@ -200,13 +225,13 @@ class HomeFragment : Fragment() {
         tvExpensesAmount.text = getString(R.string.home_money_amount, expenses.toPlainString())
         tvBalanceAmount.text = getString(R.string.home_money_amount, balance.toPlainString())
         val balanceColor = when (balance.signum()) {
-            1 -> R.color.feedback_success_fg
-            -1 -> R.color.feedback_error_fg
-            else -> R.color.text_primary
+            1 -> R.color.success
+            -1 -> R.color.error
+            else -> R.color.on_surface
         }
         tvBalanceAmount.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), balanceColor))
         tvExpensesAmount.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(),
-            if (expenses.signum() == 0) R.color.text_primary else R.color.feedback_error_fg))
+            if (expenses.signum() == 0) R.color.on_surface else R.color.error))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -262,9 +287,10 @@ class HomeFragment : Fragment() {
             if (pill.tag == fechaSeleccionada) {
                 pill.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 12 * resources.displayMetrics.density
-                    setColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_bg))
+                    setColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.primary_container))
+                    setStroke((1.5 * resources.displayMetrics.density).toInt(), androidx.core.content.ContextCompat.getColor(requireContext(), R.color.primary))
                 }
-                pill.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+                pill.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_primary_container))
                 pill.setTypeface(null, android.graphics.Typeface.BOLD)
             } else {
                 pill.setBackgroundColor(Color.TRANSPARENT)

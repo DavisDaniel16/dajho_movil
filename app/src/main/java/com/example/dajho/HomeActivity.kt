@@ -185,6 +185,8 @@ class HomeActivity : ProtectedActivity() {
         savedInstanceState?.getLong("negocio_seleccionado")?.takeIf { it > 0 }?.let(BusinessSession::select)
         findViewById<android.view.View>(R.id.businessSelector).setOnClickListener { seleccionarNegocio() }
         findViewById<android.view.View>(R.id.ivUser).setOnClickListener { abrirModulos() }
+        findViewById<android.view.View>(R.id.btnNotices)?.setOnClickListener { replaceFragment(RetailNotificationsFragment()) }
+        findViewById<android.view.View>(R.id.btnTools)?.setOnClickListener { replaceFragment(GestionNegocioFragment()) }
 
         // Cargar HomeFragment de inmediato al iniciar si el contenedor está vacío
         if (savedInstanceState == null && supportFragmentManager.findFragmentById(R.id.fragmentContainer) == null) {

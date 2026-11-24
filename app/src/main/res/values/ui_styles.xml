@@ -6,6 +6,9 @@
         <item name="android:fontFamily">@font/retail_font</item>
         <item name="android:fontFeatureSettings">tnum</item>
 
+        <!-- Disable Material 3 Surface Tinting on Cards & Elevation Surfaces -->
+        <item name="elevationOverlayEnabled">false</item>
+
         <!-- M3 Semantic Colors -->
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
@@ -98,6 +101,7 @@
 
     <!-- Legacy Compatibility TextAppearances -->
     <style name="TextAppearance.Dajho.Title" parent="TextAppearance.Dajho.TitleScreen" />
+
 
     <!-- Button Components -->
     <style name="Widget.Dajho.Button.Primary" parent="Widget.Material3.Button">
@@ -197,7 +201,7 @@
     </style>
 
     <style name="Widget.Dajho.Card.Financial" parent="Widget.Dajho.Card">
-        <item name="cardBackgroundColor">@color/surface_variant</item>
+        <item name="cardBackgroundColor">@color/surface</item>
         <item name="strokeColor">@color/outline_variant</item>
     </style>
 
