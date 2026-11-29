@@ -231,7 +231,7 @@ class EditarProductoBottomSheet() : BottomSheetDialogFragment() {
                 DajhoDatabase.getInstance(requireContext()).saveVariantEditLocal(negocio,SyncManager.ownerFor(negocio),payload,editRequest)
                 SyncManager.notifyChanged();SyncManager.triggerSync(requireContext())
 
-                AppFeedback.makeText(requireContext(), getString(R.string.sync_product_saved), AppFeedback.LENGTH_SHORT, AppFeedback.Kind.PENDING).show()
+                AppFeedback.makeText(requireContext(), getString(R.string.sync_product_saved), AppFeedback.LENGTH_SHORT, AppFeedback.Kind.SUCCESS).show()
 
                 // Notificar al InventarioFragment para refrescar la lista
                 parentFragmentManager.setFragmentResult(

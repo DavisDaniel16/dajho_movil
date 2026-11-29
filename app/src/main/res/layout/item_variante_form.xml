@@ -4,11 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="@color/bg_app"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/sale_outline"
-    app:strokeWidth="1dp">
+    style="@style/Widget.Dajho.Card">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -17,23 +13,24 @@
 
         <TextView
             android:id="@+id/tvVarianteTitulo"
-            android:layout_width="wrap_content"
+            style="@style/TextAppearance.Dajho.TitleCard"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:text="Variante #1"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/ui_text_secondary"
-            android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/ivEliminarVariante"
             app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
             android:id="@+id/ivEliminarVariante"
-            android:layout_width="@dimen/ui_touch_target"
-            android:layout_height="@dimen/ui_touch_target"
-            android:padding="12dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
             android:src="@drawable/ic_trash"
             android:contentDescription="@string/ui_remove_variant"
-            app:tint="@color/feedback_error_fg"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:tint="@color/error"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -58,12 +55,12 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etTalla"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textCapCharacters"
                     android:maxLength="20"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -76,16 +73,16 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etColor"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textCapWords"
                     android:maxLength="20"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <!-- SKU -->
+        <!-- SKU obligatorio -->
         <LinearLayout
             android:id="@+id/layoutSku"
             android:layout_width="0dp"
@@ -101,24 +98,23 @@
                 style="@style/Widget.Dajho.Input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="SKU obligatorio"
-                app:helperText="Escribe el SKU o completa nombre, talla y color"
+                android:hint="SKU (*)"
                 app:endIconMode="custom"
                 app:endIconDrawable="@drawable/ic_refresh"
                 app:endIconContentDescription="Generar SKU automático">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSku"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textCapCharacters"
                     android:maxLength="40"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <!-- Precios -->
+        <!-- Precios: Costo, Venta, Mínimo -->
         <LinearLayout
             android:id="@+id/layoutPrecios"
             android:layout_width="0dp"
@@ -140,11 +136,11 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etPrecioCosto"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -154,16 +150,16 @@
                 android:layout_weight="1"
                 android:layout_marginStart="2dp"
                 android:layout_marginEnd="2dp"
-                android:hint="Venta ($)"
+                android:hint="Venta (*)"
                 app:prefixText="$">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etPrecioVenta"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -177,11 +173,11 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etPrecioMinimo"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
@@ -207,11 +203,11 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etStock"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -221,18 +217,17 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="4dp"
-                android:hint="Stock Mínimo (Alerta)">
+                android:hint="Stock Mínimo">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etStockMinimo"
+                    style="@style/Widget.Dajho.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:maxLines="1" />
-
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-
 </com.google.android.material.card.MaterialCardView>
