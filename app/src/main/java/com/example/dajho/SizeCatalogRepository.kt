@@ -218,7 +218,7 @@ object SizeCatalogRepository {
             db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
 
             val pendingList = db.readPending().filter {
-                it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config" && it.status == "pendiente"
+                it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config" && it.status == "pendiente" && it.attempts == 0
             }
 
             syncItems.forEach { item ->
@@ -232,6 +232,7 @@ object SizeCatalogRepository {
                     }.getOrDefault(false)
                 }
 
+                var updated = false
                 if (existingPending != null) {
                     val updatedPayload = buildJsonObject {
                         put("p_negocio", negocioId)
@@ -242,8 +243,13 @@ object SizeCatalogRepository {
                         put("p_orden", item.orden)
                         put("p_version", item.version)
                     }
-                    db.updatePendingPayload(existingPending.id, updatedPayload.toString())
-                } else {
+                    val rows = db.updatePendingPayload(existingPending.id, ownerId, negocioId, "guardar_talla_config", updatedPayload.toString())
+                    if (rows > 0) {
+                        updated = true
+                    }
+                }
+
+                if (!updated) {
                     val requestId = UUID.randomUUID().toString()
                     val payload = buildJsonObject {
                         put("p_negocio", negocioId)

@@ -550,12 +550,19 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         db.delete("pending_sync", "id = ?", arrayOf(id.toString()))
     }
 
-    fun updatePendingPayload(id: Long, payloadJson: String) {
+    fun updatePendingPayload(id: Long, ownerId: String, negocioId: Long, tipo: String, payloadJson: String): Int {
+        require(ownerId.isNotBlank()) { "UUID de usuario requerido para actualizar operación pendiente" }
+        require(tipo == "guardar_talla_config") { "updatePendingPayload restringido exclusivamente a configuraciones de tallas" }
         val db = writableDatabase
         val values = ContentValues().apply {
             put("payload_json", payloadJson)
         }
-        db.update("pending_sync", values, "id = ?", arrayOf(id.toString()))
+        return db.update(
+            "pending_sync",
+            values,
+            "id = ? AND owner_id = ? AND negocio_id = ? AND tipo = ? AND state = 'pendiente' AND attempts = 0",
+            arrayOf(id.toString(), ownerId, negocioId.toString(), tipo)
+        )
     }
 
     fun getPendingSyncCount(): Int {

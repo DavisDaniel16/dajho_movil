@@ -20,7 +20,7 @@ ALTER TABLE public.configuracion_talla ENABLE ROW LEVEL SECURITY;
 -- RLS: Lectura habilitada a miembros autenticados del negocio activo
 CREATE POLICY configuracion_talla_lectura ON public.configuracion_talla
     FOR SELECT TO authenticated
-    USING (public.mi_rol(negocio_id) IS NOT NULL AND public.negocio_activo(negocio_id));
+    USING (public.mi_rol(negocio_id) IS NOT NULL AND coalesce(public.negocio_activo(negocio_id), false) IS TRUE);
 
 -- Revocación estricta de escrituras directas a la tabla
 REVOKE ALL ON public.configuracion_talla FROM PUBLIC, anon;
@@ -46,11 +46,11 @@ DECLARE
     v_res jsonb;
 BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(p_negocio);
-    IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS DISTINCT FROM 'propietario' OR NOT public.negocio_activo(p_negocio) THEN
+    IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS DISTINCT FROM 'propietario' OR coalesce(public.negocio_activo(p_negocio), false) IS NOT TRUE THEN
         RAISE EXCEPTION 'Propietario y negocio activos requeridos';
     END IF;
 
-    IF p_solicitud IS NULL OR p_tipo NOT IN ('ropa', 'calzado') OR nullif(trim(p_nombre), '') IS NULL OR p_version < 0 THEN
+    IF p_solicitud IS NULL OR p_tipo IS NULL OR p_activo IS NULL OR p_version IS NULL OR p_tipo NOT IN ('ropa', 'calzado') OR nullif(trim(p_nombre), '') IS NULL OR p_version < 0 THEN
         RAISE EXCEPTION 'Datos de talla inválidos';
     END IF;
 
@@ -79,9 +79,14 @@ BEGIN
     -- Verificación de Idempotencia por UUID de solicitud y Payload Original
     SELECT * INTO v_op FROM public.solicitud_operacion WHERE solicitud = p_solicitud;
     IF FOUND THEN
-        IF v_op.negocio_id <> p_negocio OR v_op.usuario_id <> auth.uid() OR v_op.tipo <> 'guardar_talla_config' OR (v_op.datos->'solicitud') <> v_payload THEN
+        IF v_op.negocio_id IS DISTINCT FROM p_negocio OR v_op.usuario_id IS DISTINCT FROM auth.uid() OR v_op.tipo IS DISTINCT FROM 'guardar_talla_config' OR (v_op.datos->'solicitud') IS DISTINCT FROM v_payload THEN
             RAISE EXCEPTION 'La solicitud corresponde a otra operación o contenido diferente';
         END IF;
+
+        IF (v_op.datos->'respuesta') IS NULL THEN
+            RAISE EXCEPTION 'Respuesta histórica inválida';
+        END IF;
+
         -- Retornar la respuesta guardada en solicitud_operacion sin volver a incrementar versión
         RETURN (v_op.datos->'respuesta');
     END IF;
@@ -152,7 +157,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE
     v_res jsonb;
 BEGIN
-    IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS NULL OR NOT public.negocio_activo(p_negocio) THEN
+    IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS NULL OR coalesce(public.negocio_activo(p_negocio), false) IS NOT TRUE THEN
         RAISE EXCEPTION 'Membresía activa requerida';
     END IF;
 

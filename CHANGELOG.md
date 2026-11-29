@@ -6,6 +6,18 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.7] - Validación segura de operaciones pendientes y confirmaciones remotas de tallas
+- **Consolidación Restringida a Solicitudes No Enviadas (`SizeCatalogRepository.kt`, `DajhoDatabase.kt`)**:
+  - `updatePendingPayload` exige que la solicitud pendiente tenga `attempts == 0` y `state == 'pendiente'`. Si la operación ya fue intentada, conserva el payload y encola una nueva solicitud dependiente.
+- **Validación Estricta de Respuestas Remotas (`SyncManager.kt`)**:
+  - `SyncManager` valida que la respuesta de `guardar_talla_config` contenga `conflicto == false`, ID válido, versión servida mayor a 0 y corresponda al negocio antes de llamar a `completePending`. Respuestas incompletas conservan la solicitud para revisión.
+- **Contrato SQL e Idempotencia Estricta (`20261203_configuracion_tallas.sql`)**:
+  - `guardar_talla_config`: exige `p_version = 0` para creaciones e igualdad exacta `p_version = v_rec.version` para actualizaciones. Idempotencia estricta mediante `IS DISTINCT FROM` comparando el payload original guardado en `solicitud_operacion`.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Paso de **222 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.6] - Confirmación transaccional e idempotencia de sincronización de tallas
 - **Consolidación de Modificaciones Offline Consecutivas (`SizeCatalogRepository.kt`, `DajhoDatabase.kt`)**:
   - Implementado `updatePendingPayload`: al realizar múltiples modificaciones locales offline sobre una misma talla antes de conectar a la red, se actualiza el payload del ítem pendiente no enviado reutilizando su `requestId` original.

@@ -75,17 +75,22 @@ object SyncManager {
                         else ->result=SupabaseModule.client.postgrest.rpc(request.function,request.parameters).decodeAs<JsonElement>()
                     }
                     if (item.tipo == "guardar_talla_config") {
-                        val resObj = result?.jsonObject
-                        if (resObj?.get("conflicto")?.jsonPrimitive?.booleanOrNull == true) {
-                            val serverVer = resObj["version_servidor"]?.jsonPrimitive?.intOrNull ?: 0
+                        val resObj = result as? JsonObject
+                        val isConflict = resObj?.get("conflicto")?.jsonPrimitive?.booleanOrNull == true
+                        val isSuccess = resObj?.get("conflicto")?.jsonPrimitive?.booleanOrNull == false
+                        val resBusiness = resObj?.get("negocio_id")?.jsonPrimitive?.longOrNull
+                        val serverId = resObj?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
+                        val sizeType = resObj?.get("tipo")?.jsonPrimitive?.contentOrNull.orEmpty()
+                        val sizeName = resObj?.get("nombre")?.jsonPrimitive?.contentOrNull.orEmpty()
+                        val serverVersion = resObj?.get("version")?.jsonPrimitive?.intOrNull
+
+                        if (isConflict) {
+                            val serverVer = resObj.get("version_servidor")?.jsonPrimitive?.intOrNull ?: 0
                             db.markSyncFailure(item, "CONFLICTO_VERSION: Servidor en v$serverVer", true)
                             changed = true
                             continue
-                        } else if (resObj != null) {
-                            val serverVersion = resObj["version"]?.jsonPrimitive?.intOrNull
-                            val sizeType = resObj["tipo"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                            val sizeName = resObj["nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                            if (serverVersion != null && serverVersion > 0 && sizeType.isNotBlank() && sizeName.isNotBlank()) {
+                        } else if (isSuccess && resBusiness == business && serverId.isNotBlank() && sizeType.isNotBlank() && sizeName.isNotBlank() && serverVersion != null && serverVersion > 0) {
+                            db.atomic {
                                 val localSizes = SizeCatalogRepository.loadSizes(context, business).toMutableList()
                                 val idx = localSizes.indexOfFirst {
                                     it.tipo.equals(sizeType, ignoreCase = true) &&
@@ -95,7 +100,15 @@ object SyncManager {
                                     localSizes[idx] = localSizes[idx].copy(version = serverVersion)
                                     db.saveGestionItems(user, business, "configuracion_tallas", ScreenArgs.json.encodeToString(localSizes))
                                 }
+                                db.retainSyncedBalanceOperation(item)
+                                db.completePending(item)
                             }
+                            changed = true
+                            continue
+                        } else {
+                            db.markSyncFailure(item, "RESPUESTA_INVALIDA: Servidor devolvió respuesta incompleta o de otro negocio", true)
+                            changed = true
+                            continue
                         }
                     }
                     db.atomic {
