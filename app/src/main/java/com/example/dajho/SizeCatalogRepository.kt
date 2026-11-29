@@ -156,7 +156,7 @@ object SizeCatalogRepository {
 
                 if (remoteList.isNotEmpty()) {
                     val localList = loadSizes(context, negocioId)
-                    val merged = mergeSizes(localList, remoteList)
+                    val merged = mergeSizes(context, negocioId, localList, remoteList)
                     val jsonStr = ScreenArgs.json.encodeToString(merged)
                     db.saveGestionItems(capturedUserId, negocioId, "configuracion_tallas", jsonStr)
                     return merged
@@ -168,7 +168,20 @@ object SizeCatalogRepository {
         return loadSizes(context, negocioId)
     }
 
-    private fun mergeSizes(local: List<TallaConfigItem>, remote: List<TallaConfigItem>): List<TallaConfigItem> {
+    private fun mergeSizes(context: Context, negocioId: Long, local: List<TallaConfigItem>, remote: List<TallaConfigItem>): List<TallaConfigItem> {
+        val db = DajhoDatabase.getInstance(context)
+        val ownerId = BusinessSession.localUserId.orEmpty()
+        val pendingTypes = db.readPending().filter {
+            it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config"
+        }.mapNotNull { p ->
+            runCatching {
+                val payload = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
+                val t = payload["p_tipo"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
+                val n = payload["p_nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                "$t:${ClothingFootwearHelper.normalizeTalla(n).lowercase()}"
+            }.getOrNull()
+        }.toSet()
+
         val map = local.associateBy { "${it.tipo.lowercase()}:${ClothingFootwearHelper.normalizeTalla(it.nombre).lowercase()}" }.toMutableMap()
         remote.forEach { rem ->
             val key = "${rem.tipo.lowercase()}:${ClothingFootwearHelper.normalizeTalla(rem.nombre).lowercase()}"
@@ -176,10 +189,11 @@ object SizeCatalogRepository {
             if (loc == null) {
                 map[key] = rem
             } else {
+                val hasPending = key in pendingTypes
                 map[key] = loc.copy(
                     id = rem.id,
                     version = rem.version,
-                    activo = if (rem.version > loc.version) rem.activo else loc.activo
+                    activo = if (hasPending) loc.activo else (if (rem.version > loc.version) rem.activo else loc.activo)
                 )
             }
         }
@@ -203,18 +217,45 @@ object SizeCatalogRepository {
         db.atomic {
             db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
 
+            val pendingList = db.readPending().filter {
+                it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config" && it.status == "pendiente"
+            }
+
             syncItems.forEach { item ->
-                val requestId = UUID.randomUUID().toString()
-                val payload = buildJsonObject {
-                    put("p_negocio", negocioId)
-                    put("p_solicitud", requestId)
-                    put("p_tipo", item.tipo.lowercase())
-                    put("p_nombre", ClothingFootwearHelper.normalizeTalla(item.nombre))
-                    put("p_activo", item.activo)
-                    put("p_orden", item.orden)
-                    put("p_version", item.version)
+                val normName = ClothingFootwearHelper.normalizeTalla(item.nombre)
+                val existingPending = pendingList.firstOrNull { p ->
+                    runCatching {
+                        val payload = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
+                        val pTipo = payload["p_tipo"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
+                        val pNombre = payload["p_nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                        pTipo == item.tipo.lowercase() && ClothingFootwearHelper.normalizeTalla(pNombre).equals(normName, ignoreCase = true)
+                    }.getOrDefault(false)
                 }
-                db.insertOwnedPending(negocioId, "guardar_talla_config", payload.toString(), requestId, ownerId, "{\"no_local_effects\":true}")
+
+                if (existingPending != null) {
+                    val updatedPayload = buildJsonObject {
+                        put("p_negocio", negocioId)
+                        put("p_solicitud", existingPending.requestId)
+                        put("p_tipo", item.tipo.lowercase())
+                        put("p_nombre", normName)
+                        put("p_activo", item.activo)
+                        put("p_orden", item.orden)
+                        put("p_version", item.version)
+                    }
+                    db.updatePendingPayload(existingPending.id, updatedPayload.toString())
+                } else {
+                    val requestId = UUID.randomUUID().toString()
+                    val payload = buildJsonObject {
+                        put("p_negocio", negocioId)
+                        put("p_solicitud", requestId)
+                        put("p_tipo", item.tipo.lowercase())
+                        put("p_nombre", normName)
+                        put("p_activo", item.activo)
+                        put("p_orden", item.orden)
+                        put("p_version", item.version)
+                    }
+                    db.insertOwnedPending(negocioId, "guardar_talla_config", payload.toString(), requestId, ownerId, "{\"no_local_effects\":true}")
+                }
             }
         }
 
@@ -240,11 +281,9 @@ object SizeCatalogRepository {
         if (current.any { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }) {
             val index = current.indexOfFirst { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }
             val existing = current[index]
-            // Keep existing confirmed version when toggling active state locally
             modifiedItem = existing.copy(activo = true)
             current[index] = modifiedItem
         } else {
-            // New unconfirmed custom size has version = 0 for creation contract
             modifiedItem = TallaConfigItem(
                 negocio_id = negocioId,
                 tipo = tipoNorm,
@@ -265,7 +304,6 @@ object SizeCatalogRepository {
         val index = current.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             val existing = current[index]
-            // Keep existing confirmed version when toggling active state
             val modifiedItem = existing.copy(activo = active)
             current[index] = modifiedItem
             saveSizes(context, negocioId, current, ownerId, syncItems = listOf(modifiedItem))

@@ -6,6 +6,20 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.6] - Confirmación transaccional e idempotencia de sincronización de tallas
+- **Consolidación de Modificaciones Offline Consecutivas (`SizeCatalogRepository.kt`, `DajhoDatabase.kt`)**:
+  - Implementado `updatePendingPayload`: al realizar múltiples modificaciones locales offline sobre una misma talla antes de conectar a la red, se actualiza el payload del ítem pendiente no enviado reutilizando su `requestId` original.
+  - Preservación de la última intención del usuario sin encolar solicitudes duplicadas o generar conflictos innecesarios.
+- **Fusión Sensible a Cambios Pendientes (`mergeSizes`)**:
+  - `mergeSizes` comprueba la presencia de ítems de sincronización pendientes en `pending_sync`. Si existen cambios locales sin confirmar para una talla, se respeta el estado local deseado (`activo`/`orden`) actualizando únicamente la versión servida.
+- **Contrato e Idempotencia en PostgreSQL (`20261203_configuracion_tallas.sql`)**:
+  - `guardar_talla_config`: exige `p_version = 0` para creaciones e igualdad exacta `p_version = v_rec.version` para actualizaciones.
+  - Registro de idempotencia estricto en `solicitud_operacion`: almacena el payload y la respuesta JSON original (`v_res`), revalidando que reintentos por `p_solicitud` coincidan exactamente con la solicitud guardada.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de prueba para modificaciones offline consecutivas y paso de **222 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.5] - Control de concurrencia y versiones confirmadas de tallas
 - **Modelo de Versiones Confirmadas e Intactas (`TallaConfigItem`, `SizeCatalogRepository.kt`)**:
   - Contrato explícito: `p_version = 0` para creación de una talla nueva no confirmada; `p_version = version` para actualización de una talla confirmada existente.

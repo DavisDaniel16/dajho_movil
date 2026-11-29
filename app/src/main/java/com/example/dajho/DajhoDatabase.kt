@@ -550,6 +550,14 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         db.delete("pending_sync", "id = ?", arrayOf(id.toString()))
     }
 
+    fun updatePendingPayload(id: Long, payloadJson: String) {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("payload_json", payloadJson)
+        }
+        db.update("pending_sync", values, "id = ?", arrayOf(id.toString()))
+    }
+
     fun getPendingSyncCount(): Int {
         val db = readableDatabase
         val cursor = db.rawQuery("SELECT COUNT(*) FROM pending_sync", null)

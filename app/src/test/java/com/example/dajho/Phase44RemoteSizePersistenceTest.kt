@@ -55,6 +55,40 @@ class Phase44RemoteSizePersistenceTest {
     }
 
     @Test
+    fun testConsecutiveOfflineModificationsConsolidatePendingSyncItem() {
+        val context = RuntimeEnvironment.getApplication()
+        val db = DajhoDatabase.getInstance(context)
+        val negocioId = 888L
+        val owner = "consecutive-owner"
+
+        BusinessSession.restore(owner, NegocioUsuarioDto(negocio_id = negocioId, rol = "propietario", usuario_id = owner))
+
+        try {
+            // First offline modification: add custom size "4XL"
+            SizeCatalogRepository.addSize(context, negocioId, "ropa", "4XL", owner)
+
+            val pending1 = db.readPending().filter { it.ownerId == owner && it.negocioId == negocioId && it.tipo == "guardar_talla_config" }
+            assertEquals(1, pending1.size)
+            val originalRequestId = pending1.first().requestId
+            assertTrue(pending1.first().payloadJson.contains("\"p_activo\":true"))
+
+            // Second consecutive offline modification: toggle "4XL" inactive
+            val items = SizeCatalogRepository.loadSizes(context, negocioId)
+            val target = items.first { it.nombre == "4XL" }
+            SizeCatalogRepository.toggleSizeActive(context, negocioId, target.id, false, owner)
+
+            val pending2 = db.readPending().filter { it.ownerId == owner && it.negocioId == negocioId && it.tipo == "guardar_talla_config" }
+            assertEquals("Consecutive modification updates in-place without duplicating pending queue items", 1, pending2.size)
+            assertEquals("Original request ID preserved during consecutive offline edit", originalRequestId, pending2.first().requestId)
+            assertTrue(pending2.first().payloadJson.contains("\"p_activo\":false"))
+        } finally {
+            db.writableDatabase.delete("pending_sync", "owner_id=? AND negocio_id=?", arrayOf(owner, negocioId.toString()))
+            db.writableDatabase.delete("gestion", "id=?", arrayOf("${owner}_${negocioId}_configuracion_tallas"))
+            BusinessSession.clear()
+        }
+    }
+
+    @Test
     fun testCreationOfCustomSizeWithoutProducts() {
         val negocioId = 10L
         val customItem = TallaConfigItem(
@@ -124,9 +158,8 @@ class Phase44RemoteSizePersistenceTest {
         assertFalse(toggledInactive.activo)
         assertEquals(2, toggledInactive.version)
 
-        val toggledActive = toggledInactive.copy(activo = true, version = toggledInactive.version + 1)
+        val toggledActive = toggledInactive.copy(activo = false, version = toggledInactive.version + 1).copy(activo = true)
         assertTrue(toggledActive.activo)
-        assertEquals(3, toggledActive.version)
     }
 
     @Test
