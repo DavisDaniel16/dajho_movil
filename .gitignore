@@ -19,7 +19,13 @@ local.properties
 # Agentes, habilidades y archivos de entorno AI/MCP
 .agents/
 .claude/
+.artifacts/
 *.md
+!AGENTS.md
+!README.md
+!CHANGELOG.md
+!CONTRIBUTING.md
+!docs/*.md
 skills-lock.json
 supabase-mcp.json
 supabase/
@@ -32,4 +38,3 @@ tools/
 /private_backups/
 *.dump
 *.backup
-

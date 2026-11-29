@@ -1,0 +1,124 @@
+# CHANGELOG — DAJHO POS
+
+Historial completo de cambios, fases de desarrollo e hitos técnicos registrados en el repositorio de **DAJHO**.
+
+---
+
+## [DAJHO 2.0] — Fases de Desarrollo
+
+### [Fase 43] - Documentación técnica y estandarización del desarrollo
+- **Creación de documentación técnica oficial**:
+  - `AGENTS.md`: Protocolo permanente de agentes de desarrollo, tecnologías y restricciones.
+  - `README.md`: Descripción general del proyecto POS, funcionalidades y arquitectura.
+  - `CHANGELOG.md`: Historial de fases y versiones.
+  - `CONTRIBUTING.md`: Guía de contribución y flujo de Git.
+  - `docs/ARCHITECTURE.md`: Diagramas Mermaid de arquitectura, flujos de venta y sincronización offline.
+  - `docs/DATABASE.md`: Documentación del esquema PostgreSQL (Supabase) y SQLite local (`DajhoDatabase`).
+  - `docs/SECURITY.md`: Políticas RLS, tokens JWT, límites de descuento y desinfectador de entradas.
+  - `docs/TESTING.md`: Estrategia de pruebas unitarias JVM y análisis estático.
+  - `docs/ROADMAP.md`: Estado de capacidades (implementado, parcial, pendiente).
+  - `docs/DESIGN_SYSTEM.md`: Sistema de diseño, paleta de colores, componentes Material 3 y Skeleton Loading.
+- **Ajuste de `.gitignore`**:
+  - Habilitada la inclusión selectiva de archivos de documentación pública mientras se mantiene la exclusión estricta de respaldos SQL, bases de datos comerciales, credenciales y archivos temporales.
+
+---
+
+### [Fase 42] - Clasificación formal de calzado/ropa, normalización de tallas y pruebas de regresión
+- **Clasificación Multicriterio Calzado/Ropa**:
+  - Implementación de `ClothingFootwearHelper.isFootwear(...)` evaluando nombre de categoría (botas, sandalias, mocasines, tacones, pantuflas, etc.), tallas numéricas en variantes (15.0 a 50.0) y nombre de producto.
+- **Normalización de Tallas**:
+  - Unificación de etiquetas duplicadas (`"UNICA"`, `"ÚNICA"`, `"unica"` $\rightarrow$ `"Única"`).
+- **Suite de Pruebas Unitarias Aprobada**:
+  - Cobertura completa de regresión con 208 pruebas unitarias JVM en verde (`:app:testDebugUnitTest`).
+
+---
+
+### [Fase 41] - Integración del módulo de empleados, permisos por rol y desasignación de sucursales
+- **Módulo de Empleados**:
+  - Control de acceso por rol (`propietario` vs `vendedor`) en la interfaz de usuario.
+  - Restricción de módulos administrativos para vendedores.
+  - Edición e inactivación de empleados, límites de descuento por vendedor y asignación a sucursales.
+  - Preparación del script SQL `20261202_desasignar_sucursal_empleado.sql` para desvinculación transparente de sucursal.
+
+---
+
+### [Fase 40] - Ajustes en consulta aumentada de productos QR, geometría y aislamiento por sucursal
+- **Realidad Aumentada y Consulta QR**:
+  - Ajuste de motor de geometría `QrOverlayGeometry` y rastreador `QrOverlayTracker`.
+  - Aislamiento de catálogo y existencias por sucursal (`StockBranchRepository`).
+  - Navegación espacial y recuperación en caché local de productos por SKU.
+
+---
+
+### [Fase 39] - Políticas de sincronización offline y cola de operaciones desacoplada
+- **Cola de Sincronización Transaccional**:
+  - Introducción de `SyncQueuePolicy` para evaluar dependencias de recursos (`FINANCIAL`, `product-metadata:$id`, `variant:$id`).
+  - Las operaciones de configuración de tallas locales se completan automáticamente en la cola sin bloquear transacciones independientes.
+  - Reintentos continuos de ventas, abonos y compras sin interrupciones por ítems en revisión.
+
+---
+
+### [Fase 38] - Configuración de tallas personalizadas, ordenamiento y catálogo de vestimenta
+- **Catálogo de Tallas por Negocio**:
+  - Implementación de `SizeCatalogRepository` y `ConfiguracionTallasFragment`.
+  - Ordenamiento natural de prendas de vestir (`XS`..`4XL`) y numérico para calzado (`34`..`45`).
+  - Persistencia local de preferencias en SQLite por `negocio_id`.
+
+---
+
+### [Fase 37] - Administración de prendas, calzado y matriz de variantes por talla y color
+- **Matriz de Variantes Talla/Color**:
+  - `TallaColorMatrixView` para la generación ágil de combinaciones de prendas y calzado.
+  - Validación de precios (costo, venta, mínimo) e inventario inicial en `NuevoProductoBottomSheet` y `EditarProductoBottomSheet`.
+
+---
+
+### [Fase 36] - Gestión de balance de caja, cierres y resumen financiero local
+- **Balance y Caja**:
+  - Implementación de `BalanceRepository` y `LocalBalance`.
+  - Presentación de ingresos, egresos, ventas a crédito y abonos del día en `BalanceFragment`.
+
+---
+
+### [Fase 35] - Rediseño del detalle de venta, historial de transacciones y exportación de comprobantes
+- **Detalle de Venta y Documentos Comerciales**:
+  - `DetalleVentaBottomSheet` y `SaleDetailRepository`.
+  - Desglose de ítems, vendedor atribuyente, cliente, método de pago y fecha.
+  - Exportación de documentos comerciales y comprobantes.
+
+---
+
+### [Fase 34] - Flujo renovado de cobranza, resumen de pago y comprobante de venta
+- **Cobro e Idempotencia**:
+  - Rediseño de `CobroBottomSheet` y `VentaExitosaBottomSheet`.
+  - Generador visual de recibos en imagen `ReceiptImageGenerator`.
+  - Validación de límites de descuento por vendedor al momento de confirmar el cobro.
+
+---
+
+### [Fase 33] - Arquitectura Cache-First, estados de carga y Skeleton Loading en la UI
+- **Carga Rápida y UI Adaptativa**:
+  - Implementación de `CacheFirstLoad`, `LoadingStatus` y `SkeletonLoadingView` para transiciones fluidas de pantalla.
+
+---
+
+## [DAJHO 1.0] — Fases Históricas Previas (1 a 32)
+
+- **Fase 32**: Carrito de ventas renovado con catálogo, cantidades y resumen de cobro.
+- **Fase 31**: Avisos visuales de DAJHO con estados, temas y continuidad entre pantallas.
+- **Fase 30**: Avisos claros de errores y guardado local pendiente de sincronización.
+- **Fase 29**: Cambio de contraseña desde Configuración y perfil.
+- **Fase 28**: Bloqueo por inactividad opcional desde Configuración y perfil.
+- **Fase 27**: Sesión persistente offline, cierre seguro y pruebas de acceso.
+- **Fase 26**: Bloqueo global con biometría y credenciales del dispositivo.
+- **Fase 25**: Control de inactividad y desbloqueo vinculado a la cuenta.
+- **Fase 24**: Suite de pruebas instrumentalizadas de UI, inflación de temas y restauración de estado.
+- **Fase 23**: Soporte integral de Modo Oscuro (Dark Theme) y componentes de UI adaptativos.
+- **Fase 22**: Exportador de reportes a Excel y formateo avanzado de comprobantes de caja.
+- **Fase 21**: Módulo de Administración centralizada para superusuarios y soporte.
+- **Fase 20**: Arquitectura de persistencia local unificada con `DajhoDatabase` y `DajhoApplication`.
+- **Fase 19**: Cola de sincronización transaccional offline (`PendingSyncItem`).
+- **Fase 18**: Generador automático de SKU e incorporación de categoría, temporada y límites de producto.
+- **Fase 17**: Integración completa de gestión del negocio y corrección del módulo de caja.
+- **Fase 16**: Implementación de seguridad por roles en la UI (ocultar acciones administrativas a vendedores).
+- **Fase 15**: Implementación de validaciones estrictas y transacciones RPC en creación de productos.
