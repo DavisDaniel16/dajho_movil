@@ -68,12 +68,13 @@ class NuevoEmpleadoBottomSheet() : BottomSheetDialogFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val db = DajhoDatabase.getInstance(requireContext())
-                val cached = db.getGestionItems(negocioId, "sucursal")
+                val userId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId ?: ""
+                val cached = if (userId.isNotBlank()) db.getGestionItems(userId, negocioId, "sucursal") else null
                 var list = cached?.let { ScreenArgs.json.parseToJsonElement(it).jsonArray.map { row -> row.jsonObject }.toMutableList() } ?: mutableListOf()
 
                 if(requireContext().hasInternetConnection()) {
                     list=SupabaseModule.client.postgrest.rpc("listar_sucursales",buildJsonObject {put("p_negocio",negocioId)}).decodeAs<JsonArray>().map {it.jsonObject}.toMutableList()
-                    db.saveGestionItems(negocioId,"sucursal",JsonArray(list).toString())
+                    if (userId.isNotBlank()) db.saveGestionItems(userId, negocioId, "sucursal", JsonArray(list).toString())
                 }
                 list.add(0,buildJsonObject {put("id",JsonNull);put("nombre","Sin asignar")})
 

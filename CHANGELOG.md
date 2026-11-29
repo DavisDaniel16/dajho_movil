@@ -6,6 +6,21 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 45] - Consolidación de empleados, sucursales y permisos comerciales
+- **Consolidación del Módulo de Empleados (`EmpleadosFragment.kt`, `NuevoEmpleadoBottomSheet.kt`)**:
+  - Búsqueda y filtrado multicriterio de empleados por nombre, correo, estado (activos/inactivos) y sucursal.
+  - Edición de estado (`activo`), límite de descuento comercial en USD (`tope_descuento_usd`) y sucursal asignada.
+  - Soporte para desasignación segura de sucursales enviando "Sin asignar", "sin sucursal", "ninguna" o texto vacío a la RPC `editar_empleado_operacion`.
+- **Aislamiento Estricto por Cuenta en Caché de Empleados y Sucursales**:
+  - `EmpleadosFragment` y `NuevoEmpleadoBottomSheet` actualizados para consultar y guardar la caché de empleados y sucursales en SQLite bajo la clave aislada `${userId}_${negocioId}_$modulo`.
+- **Control de Acceso y Límites de Descuento por Rol**:
+  - Acceso administrativo a `EmpleadosFragment` y gestión de sucursales restringido exclusivamente al rol `propietario`.
+  - Validación del límite de descuento (`tope_descuento_usd`) en la interfaz de cobro (`CobroBottomSheet`) y en la RPC `registrar_venta` de PostgreSQL.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de pruebas de aislamiento y filtrado en `EmployeeModuleTest` y paso de **228 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.7.2] - Estabilización local y suspensión preventiva de sincronización remota de tallas
 - **Interruptor Centralizado de Sincronización Remota (`SizeCatalogRepository.kt`)**:
   - Incorporado `ENABLE_REMOTE_SIZE_SYNC = false` desactivado por defecto.

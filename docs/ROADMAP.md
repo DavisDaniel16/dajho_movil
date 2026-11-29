@@ -7,7 +7,7 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 ## 1. Estado de Capacidades del Sistema
 
 ### 🟢 Implementado
-- **Módulo de Empleados** (Fase 1): Alta con Edge Function, edición de rol/estado, asignación/desasignación de sucursales, límite de descuento por vendedor (`tope_descuento_usd`).
+- **Módulo de Empleados y Permisos Comerciales** (Fase 1 y Fase 45): Alta con Edge Function `crear-empleado`, edición de estado (`activo`), asignación/desasignación segura de sucursales, límite de descuento por vendedor (`tope_descuento_usd`), búsqueda/filtrado multicriterio y aislamiento estricto por cuenta en caché local SQLite.
 - **Arquitectura Offline-First y Persistencia**: `DajhoDatabase` (SQLite) con cola transaccional `PendingSyncItem`.
 - **Sincronización Desacoplada** (Fase 39): Reconciliación de preferencias locales e hiper-aislamiento de recursos bloqueados sin detener ventas.
 - **Clasificación Formal Calzado / Ropa** (Fase 42): Detección multicriterio basada en categorías (*Botas*, *Sandalias*, *Mocasines*), tallas numéricas e historial de variantes.
