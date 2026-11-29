@@ -118,7 +118,7 @@ class PayablePaymentSheet:BottomSheetDialogFragment() {
     private fun save(business:Long,account:Long) {
         frame.save.isEnabled=false;viewLifecycleOwner.lifecycleScope.launch {try {
             val session=BusinessSession.current(requireContext()) ?: error("Inicia sesión");require(session.negocio_id==business && session.rol=="propietario" && SyncManager.ownerFor(business)==owner) {"El negocio o la sesión cambiaron"}
-            val db=DajhoDatabase.getInstance(requireContext());if(method=="efectivo" && !db.hasLocalPending(business)) CashRegisterRepository.refresh(requireContext(),business)
+            val db=DajhoDatabase.getInstance(requireContext());if(method=="efectivo" && !db.hasSharedPending(business,PendingResource.CASH)) CashRegisterRepository.refresh(requireContext(),business,requireNotNull(owner))
             val payload=buildJsonObject {put("p_negocio",business);put("p_cuenta",account);put("p_solicitud",request);put("p_monto",Money.json(Money.amount(amount)));put("p_metodo",method);put("p_referencia",reference.trim().ifBlank {null});put("p_fecha",date)}
             db.saveSupplierPayment(business,requireNotNull(owner),payload,request);SyncManager.notifyChanged();SyncManager.triggerSync(requireContext())
             parentFragmentManager.setFragmentResult("payables_updated",Bundle.EMPTY);AppFeedback.makeText(requireContext(),"Abono guardado. Pendiente de sincronizar.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show();dismiss()

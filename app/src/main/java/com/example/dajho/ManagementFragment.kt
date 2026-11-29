@@ -1331,7 +1331,8 @@ class ManagementFragment : Fragment() {
         showForm(if (close) "Cerrar caja" else "Abrir caja", listOf(FormField(if (close) "Efectivo contado" else "Efectivo inicial", numeric = true)), { load() }) {
             val amount = Money.amount(it[0]); require(amount.signum() >= 0) { "El monto no puede ser negativo" }
             require(requireContext().hasInternetConnection()) { "Confirma apertura o cierre con conexión; las ventas ya guardadas seguirán pendientes" }
-            require(!DajhoDatabase.getInstance(requireContext()).hasLocalPending(business)) { "Sincroniza o revisa las operaciones pendientes antes de cambiar la caja" }
+            SyncManager.ownerFor(business)
+            require(!DajhoDatabase.getInstance(requireContext()).hasSharedPending(business,PendingResource.CASH)) { "Sincroniza o revisa los movimientos de caja pendientes antes de cambiar la caja" }
             val result = rpc(if (close) "cerrar_caja" else "abrir_caja", buildJsonObject {
                 put(if (close) "p_monto_declarado" else "p_monto_inicial", Money.json(amount))
             })

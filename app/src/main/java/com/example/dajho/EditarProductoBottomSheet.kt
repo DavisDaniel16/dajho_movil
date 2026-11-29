@@ -161,7 +161,8 @@ class EditarProductoBottomSheet() : BottomSheetDialogFragment() {
             try {
                 val business=BusinessSession.requireId(requireContext())
                 val db=DajhoDatabase.getInstance(requireContext())
-                val actual = if(variante.sucursal_id!=null) CatalogRepository.load(business,context=requireContext(),forceRefresh=true).firstOrNull {it.id==varianteId} ?: error("Variante no disponible") else if(!requireContext().hasInternetConnection() || db.hasLocalPending(business)) db.getVariantes(business).firstOrNull {it.id==varianteId} ?: error("No hay una copia local del producto") else SupabaseModule.client.from("variante")
+                val account=SyncManager.ownerFor(business)
+                val actual = if(variante.sucursal_id!=null) CatalogRepository.load(business,context=requireContext(),forceRefresh=true).firstOrNull {it.id==varianteId} ?: error("Variante no disponible") else if(!requireContext().hasInternetConnection() || db.hasPending(PendingScope(account,business,PendingResource.STOCK,variante.sucursal_id,varianteId))) db.getVariantes(business).firstOrNull {it.id==varianteId} ?: error("No hay una copia local del producto") else SupabaseModule.client.from("variante")
                     .select(Columns.raw("id,stock_actual")) {
                         filter {
                             eq("id", varianteId)

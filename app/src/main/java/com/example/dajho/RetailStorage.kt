@@ -26,13 +26,8 @@ fun DajhoDatabase.hasBranchCache(owner:String,business:Long,branch:Long):Boolean
 fun DajhoDatabase.cachedBranches(owner:String,business:Long):List<Long> {
     val ids=mutableListOf<Long>();readableDatabase.rawQuery("SELECT sucursal_id FROM branch_cache WHERE owner_id=? AND negocio_id=?",arrayOf(owner,business.toString())).use {while(it.moveToNext()) ids.add(it.getLong(0))};return ids
 }
-fun DajhoDatabase.hasBranchPending(owner:String,business:Long,branch:Long):Boolean=readPending().any {item ->
-    item.negocioId==business && (item.ownerId==owner || item.ownerId==null) && item.tipo in setOf("registrar_venta","registrar_venta_libre","editar_variante_idempotente","editar_variante","compra","crear_producto_offline","inventario_lote","trasladar_stock") && runCatching {
-        val value=ScreenArgs.json.parseToJsonElement(item.payloadJson).jsonObject
-        val scope=value["_sucursal"]?.jsonPrimitive?.longOrNull
-        scope==null || scope==branch || value["p_origen"]?.jsonPrimitive?.longOrNull==branch || value["p_destino"]?.jsonPrimitive?.longOrNull==branch
-    }.getOrDefault(true)
-}
+fun DajhoDatabase.hasBranchPending(owner:String,business:Long,branch:Long):Boolean =
+    hasPending(PendingScope(owner,business,PendingResource.STOCK,branch=branch))
 fun DajhoDatabase.saveBranchVariants(owner:String,business:Long,branch:Long,rows:List<VarianteDto>) {
     atomic {
         if(hasBranchPending(owner,business,branch)) return@atomic

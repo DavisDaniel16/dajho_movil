@@ -35,7 +35,7 @@ internal object BalanceRepository {
                 }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                android.util.Log.w("BalanceRepository", "Se conserva el balance local: " + error.userMessage())
+                logTechnicalFailure("BalanceRepository", "balance_comercio", error)
             }
         }
         val pending = db.readPending().filter { it.ownerId == owner && it.negocioId == business && LocalBalance.isMonetary(it) }
@@ -63,7 +63,7 @@ internal object BalanceRepository {
     }
 
     /** These SELECTs use the signed-in client and existing RLS. No operations are sent by this reader. */
-    private suspend fun confirmedRequests(business: Long, owner: String, pending: List<PendingSyncItem>): Set<String> {
+    internal suspend fun confirmedRequests(business: Long, owner: String, pending: List<PendingSyncItem>): Set<String> {
         val valid = pending.filter { runCatching { UUID.fromString(it.requestId) }.isSuccess }
         val result = mutableSetOf<String>()
         valid.filter { it.tipo in setOf("registrar_venta", "registrar_venta_libre") }.map { it.requestId }.distinct().chunked(100).forEach { requests ->

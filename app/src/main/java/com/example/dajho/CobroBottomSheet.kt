@@ -279,7 +279,7 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
                         if(minimum!=null) require(Money.decimal(requireNotNull(item.variante.precio_venta))*total>=Money.decimal(minimum)*baseTotal()) {"El descuento deja ${item.variante.sku} por debajo de su precio mínimo"}
                     }
                 }
-                if(!db.hasLocalPending(business)) CashRegisterRepository.refresh(requireContext(),business)
+                if(!db.hasSharedPending(business,PendingResource.CASH)) CashRegisterRepository.refresh(requireContext(),business,requireNotNull(saleOwner))
                 require(db.isCajaAbierta(business)) {"Abre la caja desde Gestión del negocio antes de registrar la venta"}
                 val payload=buildJsonObject {
                     put("_sucursal",requireNotNull(saleBranch));put("_nota","");put("p_negocio",business);put("p_uuid_dispositivo",saleRequestId);put("p_fecha_dispositivo",saleDate)

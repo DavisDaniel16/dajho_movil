@@ -100,7 +100,7 @@ class GastoBottomSheet():BottomSheetDialogFragment() {
             val session=BusinessSession.current(requireContext()) ?: error("Inicia sesión para continuar")
             require(session.negocio_id==business && session.rol=="propietario") {"El negocio o tus permisos cambiaron"}
             val account=SyncManager.ownerFor(business);require(owner==null || owner==account) {"La sesión cambió; vuelve a abrir el formulario"};owner=account
-            if(paid && method=="efectivo" && !DajhoDatabase.getInstance(requireContext()).hasLocalPending(business)) CashRegisterRepository.refresh(requireContext(),business)
+            if(paid && method=="efectivo" && !DajhoDatabase.getInstance(requireContext()).hasSharedPending(business,PendingResource.CASH)) CashRegisterRepository.refresh(requireContext(),business,account)
             val data=buildJsonObject {put("categoria",category);put("monto",Money.json(Money.amount(amount)));put("fecha",date);put("descripcion",description.trim().ifBlank {null});put("pagado",paid);put("proveedor_id",provider);put("vencimiento",due);if(paid) {put("metodo",method);put("referencia",reference.trim().ifBlank {null})}}
             BusinessOperations.saveExpense(requireContext(),business,data,request)
             parentFragmentManager.setFragmentResult("request_balance_actualizado",Bundle.EMPTY);parentFragmentManager.setFragmentResult("payables_updated",Bundle.EMPTY)

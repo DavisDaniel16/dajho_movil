@@ -2,7 +2,7 @@ package com.example.dajho
 
 import android.graphics.Color
 import android.os.Bundle
-import android.util.Log
+import io.github.jan.supabase.gotrue.auth
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -14,9 +14,9 @@ import androidx.fragment.app.Fragment
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.rpc
-import kotlinx.serialization.json.*
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.DateValidatorPointBackward
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -49,7 +49,7 @@ class HomeFragment : Fragment() {
         val today = LocalDate.now(java.time.ZoneId.of("America/Guayaquil"))
         fechaSeleccionada = savedInstanceState?.getString("home_date")?.let {
             runCatching { LocalDate.parse(it) }.getOrNull()
-        }?.takeIf { !it.isAfter(today) && !it.isBefore(today.minusDays(4)) } ?: today
+        }?.takeIf { !it.isAfter(today) && !it.isBefore(LocalDate.of(2000,1,1)) } ?: today
 
         layoutFechas = view.findViewById(R.id.layoutFechas)
         tvSalesAmount = view.findViewById(R.id.tvSalesAmount)
@@ -93,6 +93,11 @@ class HomeFragment : Fragment() {
         }
 
         generateDynamicDates()
+        view.findViewById<TextView>(R.id.tvSummaryDate)?.apply {
+            isFocusable=true
+            contentDescription="Seleccionar la fecha del resumen"
+            setOnClickListener { seleccionarFecha() }
+        }
 
         btnRegistrarVenta.setOnClickListener {
             showSaleTypeDialog()
@@ -122,7 +127,7 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val owner = SessionAccess.localUser()?.id ?: return@launch
             val business = getNegocioId() ?: return@launch
-            val pending = db.getPendingSyncItems().filter { it.ownerId == owner && it.negocioId == business && !SyncQueuePolicy.isLocalSizePreference(it) }
+            val pending = db.getPendingSyncItems().filter { it.ownerId == owner && it.negocioId == business && PendingResourcePolicy.isActive(it) && !SyncQueuePolicy.isLocalSizePreference(it) && it.tipo != "guardar_talla_config" }
             val pendingCount = pending.size
             val hasInternet = ctx.hasInternetConnection()
 
@@ -136,7 +141,6 @@ class HomeFragment : Fragment() {
         metricasJob?.cancel()
         val ctx = context ?: return
         val db = DajhoDatabase.getInstance(ctx)
-        val fechaStr = fechaSeleccionada.toString()
 
         metricasJob = viewLifecycleOwner.lifecycleScope.launch {
             val skeleton=view?.findViewById<SkeletonLoadingView>(R.id.homeLoading)
@@ -144,67 +148,48 @@ class HomeFragment : Fragment() {
             try {
                 val negocioId=getNegocioId() ?: return@launch
                 val account=SyncManager.ownerFor(negocioId)
+                val scopeVersion=BusinessSession.scopeVersion
+                val isCurrent = {
+                    BusinessSession.scopeVersion == scopeVersion &&
+                        BusinessSession.selectedId == negocioId && BusinessSession.localUserId == account &&
+                        SupabaseModule.client.auth.currentUserOrNull()?.id?.let { it == account } != false &&
+                        this@HomeFragment.fechaSeleccionada == fechaSeleccionada
+                }
                 cacheFirstLoad(
-                    local = { db.getResumenDia(account, negocioId, fechaStr) },
+                    local = { DailySummaryRepository.cached(db, account, negocioId, fechaSeleccionada) },
                     online = { ctx.hasInternetConnection() },
-                    remote = {
-                        val resumen = SupabaseModule.client.postgrest.rpc("resumen_dia", buildJsonObject {
-                            put("p_negocio", negocioId); put("p_fecha", fechaStr)
-                        }).decodeAs<ResumenDiaDto>()
-
-                        require(SyncManager.ownerFor(negocioId) == account) { "La cuenta cambió" }
-
-                        db.atomic {
-                            val pendingFinancial = db.readPending().filter {
-                                it.ownerId == account && it.negocioId == negocioId &&
-                                        it.status in setOf("pendiente", "enviando") &&
-                                        it.tipo in setOf("registrar_venta", "registrar_venta_libre", "gasto", "abono")
-                            }
-
-                            val pendingSalesForDate = pendingFinancial.filter {
-                                it.tipo in setOf("registrar_venta", "registrar_venta_libre")
-                            }.sumOf { p ->
-                                runCatching {
-                                    val obj = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
-                                    obj["p_total"]?.jsonPrimitive?.doubleOrNull
-                                        ?: obj["p_monto"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                                }.getOrDefault(0.0)
-                            }
-
-                            val pendingExpensesForDate = pendingFinancial.filter {
-                                it.tipo == "gasto"
-                            }.sumOf { p ->
-                                runCatching {
-                                    val obj = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
-                                    obj["p_monto"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                                }.getOrDefault(0.0)
-                            }
-
-                            val adjustedResumen = ResumenDiaDto(
-                                ventas = resumen.ventas + pendingSalesForDate,
-                                ayer = resumen.ayer,
-                                gastos = resumen.gastos + pendingExpensesForDate
-                            )
-
-                            db.saveResumenDia(account, negocioId, fechaStr, adjustedResumen.ventas, adjustedResumen.ayer, adjustedResumen.gastos)
-                            adjustedResumen
-                        }
-                    }
+                    remote = { DailySummaryRepository.load(ctx, account, negocioId, fechaSeleccionada, isCurrent) },
+                    connection = { ctx.connectionState() },
+                    isCurrent = isCurrent
                 ).collect { snapshot ->
-                    if(BusinessSession.selectedId!=negocioId || BusinessSession.localUserId!=account) return@collect
+                    if(!isCurrent()) return@collect
                     skeleton?.shape=SkeletonLoadingView.Shape.DASHBOARD
                     skeleton?.visibility=if(snapshot.initialLoading) View.VISIBLE else View.GONE
                     card?.visibility=if(snapshot.value!=null) View.VISIBLE else View.GONE
-                    snapshot.value?.let(::mostrarResumen)
+                    snapshot.value?.let { display ->
+                        mostrarResumen(display.summary)
+                        if(!display.confirmed) {
+                            // Unknown zero must not look like a confirmed day without movements.
+                            if(display.summary.ventas==0.0) tvSalesAmount.text="—"
+                            if(display.summary.gastos==0.0) tvExpensesAmount.text="—"
+                            if(display.summary.ventas==display.summary.gastos) tvBalanceAmount.text="—"
+                            view?.findViewById<TextView>(R.id.tvVsAyer)?.text="Comparación pendiente de confirmar"
+                        }
+                    }
                     view?.findViewById<TextView>(R.id.homeLoadingStatus)?.apply {
-                        text=snapshot.statusText();visibility=if(text.isBlank()) View.GONE else View.VISIBLE
+                        text=if(snapshot.error==null && snapshot.value?.confirmed==false && !snapshot.refreshing)
+                            "Datos locales · Pendientes de confirmar; se conservan sus efectos."
+                        else snapshot.statusText()
+                        visibility=if(text.isBlank()) View.GONE else View.VISIBLE
                     }
                 }
             } catch(e:Exception) {
                 if(e is kotlinx.coroutines.CancellationException) throw e
-                Log.w("HomeFragment","No se pudo actualizar el resumen")
+                logTechnicalFailure("HomeFragment","resumen_dia",e)
                 view?.findViewById<TextView>(R.id.homeLoadingStatus)?.apply { text=e.userMessage();visibility=View.VISIBLE }
-            } finally { skeleton?.visibility=View.GONE }
+            } finally {
+                if(metricasJob == kotlinx.coroutines.currentCoroutineContext()[Job]) skeleton?.visibility=View.GONE
+            }
         }
     }
 
@@ -259,6 +244,28 @@ class HomeFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("home_date", fechaSeleccionada.toString())
         super.onSaveInstanceState(outState)
+    }
+
+    private fun seleccionarFecha() {
+        val utc=java.time.ZoneOffset.UTC
+        val today=LocalDate.now(java.time.ZoneId.of("America/Guayaquil"))
+        val end=today.atStartOfDay(utc).toInstant().toEpochMilli()
+        val picker=MaterialDatePicker.Builder.datePicker()
+            .setTitleText("Fecha del resumen")
+            .setSelection(fechaSeleccionada.atStartOfDay(utc).toInstant().toEpochMilli())
+            .setCalendarConstraints(CalendarConstraints.Builder()
+                .setStart(LocalDate.of(2000,1,1).atStartOfDay(utc).toInstant().toEpochMilli())
+                .setEnd(end).setValidator(DateValidatorPointBackward.before(end)).build())
+            .build()
+        picker.addOnPositiveButtonClickListener { millis ->
+            val date=java.time.Instant.ofEpochMilli(millis).atZone(utc).toLocalDate()
+            if(date<=today && date>=LocalDate.of(2000,1,1) && view!=null) {
+                fechaSeleccionada=date
+                actualizarSeleccionFechas()
+                cargarMetricasDelDia(date)
+            }
+        }
+        picker.show(parentFragmentManager,"summary_date")
     }
 
     private fun generateDynamicDates() {

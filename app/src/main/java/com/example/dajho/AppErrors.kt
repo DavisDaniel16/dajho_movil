@@ -1,19 +1,29 @@
 package com.example.dajho
 
 import io.github.jan.supabase.exceptions.RestException
-import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import kotlinx.serialization.SerializationException
 
 /** Translate known causes; never display raw SDK messages, request headers or SQL details. */
 fun Throwable.userMessage(action: String = "completar la operación"): String {
-    if (this is CancellationException) throw this
-    val causes = generateSequence(this) { it.cause }.take(6).toList()
+    rethrowCancellation()
+    val causes = causeChain()
+    if (causes.any { it is LocalDataPendingException }) {
+        return "Hay operaciones locales pendientes de confirmar. Se conservan sus efectos."
+    }
+    if (causes.any { it is UnknownHostException }) {
+        return "No se pudo resolver la dirección del servidor (DNS). Revisa la red y vuelve a intentar."
+    }
     if (causes.any { it is SocketTimeoutException || it is io.ktor.client.plugins.HttpRequestTimeoutException }) {
         return "El servidor tardó demasiado tiempo en responder. Comprueba el estado antes de reintentar."
     }
     if (causes.any { it is IOException }) {
         return "No se pudo confirmar la operación por un problema de conexión. Comprueba internet y revisa el estado antes de reintentar."
+    }
+    if (causes.any { it is SerializationException }) {
+        return "No se pudo interpretar la respuesta del servidor. Vuelve a intentar o contacta a soporte."
     }
     val remote = causes.filterIsInstance<RestException>().firstOrNull()
     if (remote != null) {
@@ -38,16 +48,18 @@ fun Throwable.userMessage(action: String = "completar la operación"): String {
                 "Esta cuenta tiene el acceso suspendido. Contacta al administrador."
             remote.statusCode == 429 || code.startsWith("over_") && code.endsWith("rate_limit") ->
                 "Se alcanzó el límite de solicitudes. Espera unos minutos antes de volver a intentarlo."
-            remote.statusCode == 403 || code.contains("permission denied") || code.contains("row-level security") ->
+            remote.statusCode == 403 || code == "42501" || code.contains("permission denied") || code.contains("row-level security") ->
                 "No tienes permisos para esta acción. Solicita acceso al propietario del negocio."
             code.contains("stock insuficiente") || code.contains("insufficient stock") ->
                 "No hay existencias suficientes. Actualiza el inventario y revisa la cantidad."
             code.contains("caja cerrada") ->
                 "La caja está cerrada. Abre la caja antes de registrar la operación."
-            remote.statusCode == 409 || code.contains("duplicate key") ->
+            remote.statusCode == 409 || code == "23505" || code.contains("duplicate key") ->
                 "Ya existe un registro con esos datos. Revisa los campos antes de guardar."
-            code.contains("foreign key") ->
+            code == "23503" || code.contains("foreign key") ->
                 "El registro está relacionado con otros datos. Revisa sus movimientos antes de modificarlo."
+            code == "p0001" || code.startsWith("22") && code.length == 5 ->
+                "El servidor rechazó los datos de la operación. Revisa las reglas del negocio antes de reintentar."
             remote.statusCode >= 500 ->
                 "El servidor no está disponible en este momento. Espera y revisa el estado antes de reintentar."
             else -> "El servidor no confirmó que se pudiera $action. Revisa los datos y el estado antes de reintentar."

@@ -185,7 +185,7 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         val branch=variantes.firstOrNull()?.sucursal_id ?: BusinessSession.branchFor(negocioId)
         val owner=BusinessSession.localUserId
         if(branch!=null && owner!=null) {saveBranchVariants(owner,negocioId,branch,variantes);return}
-        if (hasLocalPending(negocioId)) return
+        if (hasSharedPending(negocioId, PendingResource.STOCK)) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -326,8 +326,12 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
 
     // --- DEUDAS ---
 
-    fun saveDeudas(negocioId: Long, deudas: List<DeudaDto>) {
-        if (hasLocalPending(negocioId)) return
+    fun saveDeudas(negocioId: Long, deudas: List<DeudaDto>) =
+        saveDeudas(BusinessSession.localUserId ?: "<legacy>", negocioId, deudas)
+
+    fun saveDeudas(owner: String, negocioId: Long, deudas: List<DeudaDto>) {
+        require(owner.isNotBlank()) { "Cuenta requerida" }
+        if (hasSharedPending(negocioId, PendingResource.DEBTS)) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -501,12 +505,41 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         db.insertWithOnConflict("resumen_dia", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    fun saveResumenDia(userId: String, negocioId: Long, fecha: String, ventas: Double, ayer: Double, gastos: Double) {
-        saveResumenDia(negocioId, fecha, ventas, ayer, gastos)
+    // Legacy resumen_dia rows have no attributable account. Keep them as history, never as a scoped fallback.
+    fun saveResumenDia(userId: String, negocioId: Long, fecha: String, ventas: Double, ayer: Double, gastos: Double, confirmed: Boolean = false) {
+        require(userId.isNotBlank() && negocioId > 0) { "Cuenta y negocio requeridos" }
+        java.time.LocalDate.parse(fecha)
+        require(listOf(ventas, ayer, gastos).all { it.isFinite() && it >= 0 }) { "Resumen financiero inválido" }
+        atomic {
+            saveRetailCache(userId, negocioId, "daily_summary_v1:$fecha", ScreenArgs.json.encodeToString(ResumenDiaDto(ventas, ayer, gastos)))
+            saveRetailCache(userId, negocioId, "daily_summary_confirmed_v1:$fecha", confirmed.toString())
+        }
     }
 
     fun getResumenDia(userId: String, negocioId: Long, fecha: String): ResumenDiaDto? {
-        return getResumenDia(negocioId, fecha)
+        require(userId.isNotBlank()) { "Cuenta requerida" }
+        return retailCache(userId, negocioId, "daily_summary_v1:$fecha")?.let {
+            ScreenArgs.json.decodeFromString<ResumenDiaDto>(it)
+        }
+    }
+
+    internal fun deleteResumenDia(userId: String, negocioId: Long, fecha: String) {
+        writableDatabase.delete("retail_cache", "owner_id=? AND negocio_id=? AND kind IN (?,?)",
+            arrayOf(userId, negocioId.toString(), "daily_summary_v1:$fecha", "daily_summary_confirmed_v1:$fecha"))
+    }
+
+    fun addVentaLocalAResumen(userId: String, negocioId: Long, fecha: String, montoVenta: Double) {
+        val actual = getResumenDia(userId, negocioId, fecha)
+        saveResumenDia(userId, negocioId, fecha, (actual?.ventas ?: 0.0) + montoVenta, actual?.ayer ?: 0.0, actual?.gastos ?: 0.0)
+        val nextDate = java.time.LocalDate.parse(fecha).plusDays(1).toString()
+        getResumenDia(userId, negocioId, nextDate)?.let { next ->
+            saveResumenDia(userId, negocioId, nextDate, next.ventas, (actual?.ventas ?: 0.0) + montoVenta, next.gastos)
+        }
+    }
+
+    fun addGastoLocalAResumen(userId: String, negocioId: Long, fecha: String, montoGasto: Double) {
+        val actual = getResumenDia(userId, negocioId, fecha)
+        saveResumenDia(userId, negocioId, fecha, actual?.ventas ?: 0.0, actual?.ayer ?: 0.0, (actual?.gastos ?: 0.0) + montoGasto)
     }
 
     fun getResumenDia(negocioId: Long, fecha: String): ResumenDiaDto? {

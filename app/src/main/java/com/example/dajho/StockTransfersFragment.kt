@@ -74,11 +74,12 @@ class StockTransfersFragment:Fragment() {
 
 fun DajhoDatabase.saveTransferLocal(business:Long,owner:String,payload:JsonObject,request:String):Long=atomic {
     readPending().firstOrNull {it.ownerId==owner && it.negocioId==business && it.requestId==request}?.let {require(ScreenArgs.json.parseToJsonElement(it.payloadJson)==payload);return@atomic it.id}
-    require(!hasLocalPending(business)) {"Sincroniza las operaciones pendientes antes de trasladar stock"}
     val origin=payload.getValue("p_origen").jsonPrimitive.long;val destination=payload.getValue("p_destino").jsonPrimitive.long;require(origin!=destination)
     val items=payload.getValue("p_items").jsonArray;require(items.size in 1..100);val old=mutableListOf<VarianteDto>();val updates=mutableListOf<VarianteDto>()
     require(items.map {it.jsonObject.getValue("variante_id").jsonPrimitive.long}.distinct().size==items.size)
-    items.forEach {element ->val row=element.jsonObject;val id=row.getValue("variante_id").jsonPrimitive.long;val quantity=row.getValue("cantidad").jsonPrimitive.int;val source=branchVariants(owner,business,origin).firstOrNull {it.id==id} ?: error("Producto sin copia local en origen");require(quantity>0 && quantity<=requireNotNull(source.stock_actual)) {"Stock insuficiente"};old.add(source);updates.add(source.copy(stock_actual=source.stock_actual-quantity))
+    items.forEach {element ->val row=element.jsonObject;val id=row.getValue("variante_id").jsonPrimitive.long
+        require(listOf(origin,destination).none {branch ->hasPending(PendingScope(owner,business,PendingResource.STOCK,branch,id))}) {"Sincroniza las operaciones de estas variantes antes de trasladar stock"}
+        val quantity=row.getValue("cantidad").jsonPrimitive.int;val source=branchVariants(owner,business,origin).firstOrNull {it.id==id} ?: error("Producto sin copia local en origen");require(quantity>0 && quantity<=requireNotNull(source.stock_actual)) {"Stock insuficiente"};old.add(source);updates.add(source.copy(stock_actual=source.stock_actual-quantity))
         val target=branchVariants(owner,business,destination).firstOrNull {it.id==id}
         if(target!=null) {old.add(target);updates.add(target.copy(stock_actual=(target.stock_actual ?: 0)+quantity))}
     }

@@ -34,20 +34,16 @@ fun DajhoDatabase.cacheDocument(document:CommercialDocument,owner:String) {
     },android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
     check(result!=-1L) {"No se pudo guardar el documento"}
 }
-fun DajhoDatabase.documentPending(id:String,business:Long,owner:String):Boolean=readPending().any {
-    it.ownerId==owner && it.negocioId==business && (runCatching {
-        val p=ScreenArgs.json.parseToJsonElement(it.payloadJson).jsonObject
-        p["p_documento"]?.jsonPrimitive?.contentOrNull==id || p["_documento"]?.jsonPrimitive?.contentOrNull==id
-    }.getOrDefault(false))
-}
+fun DajhoDatabase.documentPending(id:String,business:Long,owner:String):Boolean=
+    hasPending(PendingScope(owner,business,PendingResource.DOCUMENTS,document=id))
 object CommercialDocuments {
     suspend fun load(context:Context,business:Long,owner:String):List<CommercialDocument> {
         val db=DajhoDatabase.getInstance(context)
-        if(context.hasInternetConnection() && !db.hasLocalPending(business)) {
+        if(context.hasInternetConnection() && !db.hasPending(PendingScope(owner,business,PendingResource.DOCUMENTS))) {
             val remote=SupabaseModule.client.from("documento_comercial").select {filter {eq("negocio_id",business)};limit(1000)}.decodeList<CommercialDocument>()
-            require(SyncManager.ownerFor(business)==owner) { "La cuenta cambió" }
+            require(SyncManager.ownerFor(business)==owner && BusinessSession.selectedId==business) { "La cuenta o el negocio cambiaron" }
             db.atomic {
-                if(db.hasLocalPending(business)) return@atomic
+                if(db.hasPending(PendingScope(owner,business,PendingResource.DOCUMENTS))) return@atomic
                 db.saveRetailCache(owner,business,"documents_loaded","true")
                 db.writableDatabase.delete("documentos_locales","negocio_id=? AND owner_id=?",arrayOf(business.toString(),owner))
                 remote.forEach {db.cacheDocument(it,owner)}

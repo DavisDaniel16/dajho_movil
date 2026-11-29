@@ -24,7 +24,9 @@ internal suspend fun resolveLocalUser(
         storedUser()
     } catch (error: CancellationException) {
         throw error
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        error.rethrowCancellation()
+        logTechnicalFailure("SessionAccess", "read_stored_identity", error)
         null
     }
     // Storage may suspend while a logout or a different login completes.
@@ -51,7 +53,9 @@ internal object SessionAccess {
                     SupabaseModule.client.auth.signOut()
                 } catch (error: CancellationException) {
                     throw error
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    error.rethrowCancellation()
+                    logTechnicalFailure("SessionAccess", "sign_out", error)
                     // A transport failure must not retain a session on a device being signed out.
                 }
             }

@@ -60,7 +60,7 @@ class OfflineLoadingRegressionTest {
         assertEquals(4,seen.last().value!!.single().stock_actual)
         assertEquals(9,db.branchVariants(owner,business,4).single().stock_actual)
         assertEquals(1,db.readPending().size)
-        assertEquals(20.0,db.getResumenDia(business,"2026-11-27")!!.ventas,0.0)
+        assertEquals(20.0,db.getResumenDia(owner,business,"2026-11-27")!!.ventas,0.0)
     }
     @Test fun completedQueueItemStillProtectsStockAgainstAnOlderResponse() {
         db.saveBranchVariants(owner,business,3,listOf(row(3,6)))

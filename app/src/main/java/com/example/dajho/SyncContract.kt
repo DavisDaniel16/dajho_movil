@@ -41,9 +41,15 @@ object SyncContract {
         }
         return SyncRequest(item.tipo,payload)
     }
-    /** Reclassify only an explicit old authentication rejection; never an inventory or permission conflict. */
+    /** void responses are successful without JSON; empty JSON responses for other RPCs remain errors. */
+    internal suspend fun executeResponse(type:String, execute:suspend ()->String):JsonElement? {
+        val raw=execute()
+        return if(type=="editar_producto") null else ScreenArgs.json.parseToJsonElement(raw)
+    }
+
+    /** Historical product edits require explicit remote-state review, even after authentication recovers. */
     fun authenticationRetries(items:List<PendingSyncItem>,owner:String,business:Long):List<PendingSyncItem> =
-        items.filter {it.ownerId==owner && it.negocioId==business && it.status=="requiere_revision" && it.lastError?.startsWith("HTTP 401:")==true && !SyncQueuePolicy.isLocalSizePreference(it)}
+        items.filter {it.ownerId==owner && it.negocioId==business && it.status=="requiere_revision" && it.lastError?.startsWith("HTTP 401:")==true && it.tipo!="editar_producto" && !SyncQueuePolicy.isLocalSizePreference(it) && it.tipo!="guardar_talla_config"}
     fun retryDelay(attempt:Int):Long=(5_000L*(1L shl attempt.coerceIn(0,8))).coerceAtMost(900_000L)
     // Expired authentication can recover on refresh/sign-in; it does not reject the operation itself.
     fun needsReview(httpStatus:Int?):Boolean=httpStatus!=null && httpStatus in 400..499 && httpStatus !in setOf(401,408,429)

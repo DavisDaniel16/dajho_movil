@@ -80,7 +80,7 @@ object SyncManager {
     fun notifyChanged() {revision.update {it+1}}
     fun triggerSync(context:Context) {
         RetailBackground.schedulePending(context.applicationContext)
-        scope.launch {try {syncPending(context.applicationContext)} catch(e:Exception) {if(e is CancellationException) throw e;android.util.Log.e("SyncManager",e.userMessage())}}
+        scope.launch {try {syncPending(context.applicationContext)} catch(e:Exception) {if(e is CancellationException) throw e;logTechnicalFailure("SyncManager","triggerSync",e)}}
     }
     suspend fun syncPending(context:Context) {
         val user=SessionAccess.localUser()?.id ?: return
@@ -94,10 +94,7 @@ object SyncManager {
         if(memberships.none {it.negocio_id==business}) return false
         return mutex.withLock {
             val db=DajhoDatabase.getInstance(context);var changed=false;var transient=false
-            db.readPending().filter { it.ownerId == user && it.negocioId == business && SyncQueuePolicy.isLocalSizePreference(it) }.forEach { item ->
-                db.completePending(item)
-                changed = true
-            }
+            // Historical local size preferences remain intact. The queue policy skips them without deleting data.
             SyncContract.authenticationRetries(db.readPending(),user,business).forEach {item ->
                 // Preserve the UUID, payload, effects and attempt history when authentication recovers.
                 db.retryPending(item.id,user,business);changed=true
@@ -112,14 +109,16 @@ object SyncManager {
                     if(item.tipo=="subir_ficha_producto") ProductMediaService.validate(context,item)
                     if(!db.markSyncStarted(item)) continue
                     started=true
+                    if(SessionAccess.localUser()?.id!=user) throw CancellationException("La cuenta cambió antes de enviar")
                     var result:JsonElement?=null
                     when(item.tipo) {
                         "subir_ficha_producto" ->ProductMediaService.upload(context,item)
                         "crear_empleado" ->EmployeeService.create(request.parameters)
-                        // editar_producto returns void; decoding it can fail after its update commits.
-                        "editar_producto" ->SupabaseModule.client.postgrest.rpc(request.function,request.parameters)
-                        else ->result=SupabaseModule.client.postgrest.rpc(request.function,request.parameters).decodeAs<JsonElement>()
+                        else ->result=SyncContract.executeResponse(item.tipo) {
+                            SupabaseModule.client.postgrest.rpc(request.function,request.parameters).data
+                        }
                     }
+                    if(SessionAccess.localUser()?.id!=user) throw CancellationException("La cuenta cambió durante la solicitud")
                     if (item.tipo == "guardar_talla_config") {
                         val validation = validateSizeConfigResponse(item, result)
                         if (validation.isConflict) {
@@ -177,12 +176,13 @@ object SyncManager {
                     changed=true
                 } catch(e:Exception) {
                     if(e is CancellationException) throw e
+                    logTechnicalFailure("SyncManager","sync_"+item.tipo,e)
                     val status=(e as? io.github.jan.supabase.exceptions.RestException)?.statusCode
                     val local=!started && e is IllegalArgumentException
                     val review=SyncContract.needsReview(status) || e is IllegalArgumentException
                     db.markSyncFailure(item,(if(local) "LOCAL: " else status?.let {"HTTP $it: "}.orEmpty())+e.userMessage(),review)
-                    transient=!review;changed=true
-                    if(!review) break
+                    transient=transient || !review;changed=true
+                    if(!review && status==401) break
                     // A permanent rejection holds only dependent work; independent operations may continue.
                 }
             }

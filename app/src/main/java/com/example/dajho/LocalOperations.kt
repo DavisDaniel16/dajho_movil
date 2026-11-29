@@ -52,7 +52,7 @@ internal fun DajhoDatabase.insertOwnedPending(business:Long,type:String,payload:
     return writableDatabase.insertOrThrow("pending_sync",null,values)
 }
 
-fun DajhoDatabase.hasLocalPending(business:Long):Boolean = readPending().any { it.negocioId==business }
+fun DajhoDatabase.hasLocalPending(business:Long):Boolean = hasPending(PendingScope(BusinessSession.localUserId ?: "<legacy>", business, PendingResource.ALL))
 
 fun DajhoDatabase.markSyncFailure(item:PendingSyncItem,message:String,review:Boolean) {
     writableDatabase.update("pending_sync",ContentValues().apply {
@@ -114,14 +114,14 @@ fun DajhoDatabase.saveSaleLocal(business:Long,owner:String,payload:JsonObject,to
     quantities.forEach { (id,quantity) -> require(quantity>0 && quantity <= (cache[id]?.stock_actual ?: -1)) {"No hay stock local suficiente para ${cache[id]?.sku ?: id}"} }
     val date=OffsetDateTime.parse(payload.getValue("p_fecha_dispositivo").jsonPrimitive.content).atZoneSameInstant(ZoneId.of("America/Guayaquil")).toLocalDate().toString()
     val client=payload["p_cliente"]?.jsonPrimitive?.longOrNull
-    val effects=snapshot(business,date,quantities.keys,client,owner,payload)
+    val effects=snapshot(business,date,quantities.keys,client,owner,payload,summaryApplied=true,nextSummary=true)
     val type=if(payload.containsKey("p_concepto")) "registrar_venta_libre" else "registrar_venta"
     val id=insertOwnedPending(business,type,payload.toString(),request,owner,effects.toString())
     quantities.forEach { (variant,quantity) ->
         val row=cache.getValue(variant)
         writeOperationVariant(owner,business,row.copy(stock_actual=requireNotNull(row.stock_actual)-quantity,stock_total=row.stock_total?.minus(quantity)))
     }
-    addVentaLocalAResumen(business,date,total.toDouble())
+    addVentaLocalAResumen(owner,business,date,total.toDouble())
     val debt=payload.getValue("p_pagos").jsonArray.filter {it.jsonObject["metodo"]?.jsonPrimitive?.content=="fiado"}.fold(BigDecimal.ZERO) { sum,p -> sum+p.jsonObject.money("monto") }
     if(debt.signum()>0) {
         require(client!=null) {"El fiado requiere cliente"}
@@ -142,8 +142,8 @@ fun DajhoDatabase.saveExpenseLocal(business:Long,owner:String,data:JsonObject,re
     val date=data["fecha"]?.jsonPrimitive?.content ?: today()
     LocalDate.parse(date)
     val amount=data.money("monto");require(amount.signum()>0) {"El monto debe ser positivo"}
-    val id=insertOwnedPending(business,"gasto",payload.toString(),request,owner,snapshot(business,date,emptySet(),null).toString())
-    addGastoLocalAResumen(business,date,amount.toDouble())
+    val id=insertOwnedPending(business,"gasto",payload.toString(),request,owner,snapshot(business,date,emptySet(),null,owner,summaryApplied=true).toString())
+    addGastoLocalAResumen(owner,business,date,amount.toDouble())
     id
 }
 
@@ -157,16 +157,16 @@ fun DajhoDatabase.saveCustomerPaymentLocal(business:Long,owner:String,payload:Js
     require(amount.signum()>0 && amount<=balance) {"El abono no puede superar el saldo local disponible"}
     val method=payload["p_metodo"]?.jsonPrimitive?.content
     if(method=="efectivo") require(isCajaAbierta(business)) {"Confirma la apertura de caja para cobrar efectivo"}
-    val id=insertOwnedPending(business,"abonar_cliente",payload.toString(),request,owner,snapshot(business,today(),emptySet(),client).toString())
+    val id=insertOwnedPending(business,"abonar_cliente",payload.toString(),request,owner,snapshot(business,today(),emptySet(),client,owner).toString())
     abonarDeudaClienteLocally(business,client,amount.toDouble())
     id
 }
 
-private fun DajhoDatabase.snapshot(business:Long,date:String,variantIds:Set<Long>,client:Long?,owner:String?=null,payload:JsonObject?=null):JsonObject = buildJsonObject {
+private fun DajhoDatabase.snapshot(business:Long,date:String,variantIds:Set<Long>,client:Long?,owner:String,payload:JsonObject?=null,summaryApplied:Boolean=false,nextSummary:Boolean=false):JsonObject = buildJsonObject {
     put("date",date);put("client",client)
-    put("variants",ScreenArgs.json.encodeToJsonElement((if(owner!=null && payload!=null) operationVariants(owner,business,payload) else getVariantes(business)).filter {it.id in variantIds}))
+    put("variants",ScreenArgs.json.encodeToJsonElement((if(payload!=null) operationVariants(owner,business,payload) else getVariantes(business)).filter {it.id in variantIds}))
     put("debts",ScreenArgs.json.encodeToJsonElement(getDeudas(business).filter {it.cliente_id==client && client!=null}))
-    put("summary",getResumenDia(business,date)?.let {buildJsonObject {put("ventas",it.ventas);put("ayer",it.ayer);put("gastos",it.gastos)}} ?: JsonNull)
+    summaryEffects(owner,business,date,summaryApplied,nextSummary).forEach { (key,value) -> put(key,value) }
 }
 
 fun DajhoDatabase.saveVariantEditLocal(business:Long,owner:String,data:JsonObject,request:String):Long=atomic {
@@ -200,6 +200,11 @@ fun DajhoDatabase.cancelLocalPending(id:Long,owner:String,business:Long) = atomi
     val raw=readableDatabase.rawQuery("SELECT effects_json FROM pending_sync WHERE id=?",arrayOf(id.toString())).use {if(it.moveToFirst()) it.getString(0) else null}
     require(raw!=null) {"Esta operación antigua requiere revisión manual; no se eliminarán sus datos"}
     val effects=ScreenArgs.json.parseToJsonElement(raw).jsonObject
+    val financialSummary = item.tipo in setOf("registrar_venta","registrar_venta_libre","gasto","abonar_proveedor") ||
+        (item.tipo=="registrar_gasto_comercio" && ScreenArgs.json.parseToJsonElement(item.payloadJson).jsonObject["p_datos"]?.jsonObject?.get("pagado")?.jsonPrimitive?.booleanOrNull!=false)
+    require(!financialSummary || effects["summary_owner"]?.jsonPrimitive?.contentOrNull==owner) {
+        "Esta operación financiera histórica requiere revisión; se conservan todos sus efectos"
+    }
     if(effects["retail_effects"]?.jsonPrimitive?.booleanOrNull==true) {restoreRetailEffects(owner,business,effects);completePending(item,retainSaleIdentity=false);return@atomic}
     if(effects["no_local_effects"]?.jsonPrimitive?.booleanOrNull==true) {completePending(item,retainSaleIdentity=false);return@atomic}
     effects["document_id"]?.jsonPrimitive?.contentOrNull?.let {documentId ->
@@ -220,9 +225,6 @@ fun DajhoDatabase.cancelLocalPending(id:Long,owner:String,business:Long) = atomi
         }
     }
     if(effects["transfer_effects"]?.jsonPrimitive?.booleanOrNull==true) {completePending(item,retainSaleIdentity=false);return@atomic}
-    val date=effects.getValue("date").jsonPrimitive.content
-    val summary=effects["summary"] as? JsonObject
-    if(summary==null) writableDatabase.delete("resumen_dia","negocio_id=? AND fecha=?",arrayOf(business.toString(),date))
-    else saveResumenDia(business,date,summary.getValue("ventas").jsonPrimitive.double,summary.getValue("ayer").jsonPrimitive.double,summary.getValue("gastos").jsonPrimitive.double)
+    restoreSummaryEffects(owner,business,effects)
     completePending(item,retainSaleIdentity=false)
 }

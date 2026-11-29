@@ -30,6 +30,7 @@ class InventoryOperationsFragment:Fragment() {
     private var request=UUID.randomUUID().toString()
     private var branch:Long?=null
     private var business=0L
+    private var owner:String?=null
     private var busy=false
     private val Int.dp get()=(this*resources.displayMetrics.density).toInt()
     private val openCsv=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
@@ -48,13 +49,13 @@ class InventoryOperationsFragment:Fragment() {
         if(uri!=null) try {requireContext().contentResolver.openOutputStream(uri)?.use {it.write((InventoryCsv.HEADER+"\nCamiseta,CAM-001,DAJHO,5.00,10.00,7.00,20,3\n").toByteArray(Charsets.UTF_8))};AppFeedback.makeText(content,"Plantilla guardada",AppFeedback.LENGTH_SHORT,AppFeedback.Kind.SUCCESS).show()} catch(e:Exception) {failure(e)}
     }
     override fun onCreate(state:Bundle?) {
-        super.onCreate(state);request=state?.getString("inventory_request") ?: request;branch=state?.getLong("inventory_branch")?.takeIf {it>0}
+        super.onCreate(state);owner=state?.getString("inventory_owner");request=state?.getString("inventory_request") ?: request;branch=state?.getLong("inventory_branch")?.takeIf {it>0}
         state?.getString("inventory_counts")?.let {counts.putAll(ScreenArgs.json.decodeFromString<Map<Long,Int>>(it))}
         state?.getString("inventory_import")?.let {imported=ScreenArgs.json.decodeFromString(it)}
         state?.getString("inventory_variants")?.let {variants=ScreenArgs.json.decodeFromString(it)}
     }
     override fun onSaveInstanceState(out:Bundle) {
-        super.onSaveInstanceState(out);out.putLong("inventory_branch",branch ?: 0);out.putString("inventory_request",request);out.putString("inventory_counts",ScreenArgs.json.encodeToString(counts.toMap()))
+        super.onSaveInstanceState(out);out.putString("inventory_owner",owner);out.putLong("inventory_branch",branch ?: 0);out.putString("inventory_request",request);out.putString("inventory_counts",ScreenArgs.json.encodeToString(counts.toMap()))
         out.putString("inventory_import",ScreenArgs.json.encodeToString(imported));out.putString("inventory_variants",ScreenArgs.json.encodeToString(variants))
     }
     override fun onCreateView(inflater:LayoutInflater,container:ViewGroup?,state:Bundle?):View {
@@ -68,6 +69,8 @@ class InventoryOperationsFragment:Fragment() {
     private fun load() {
         viewLifecycleOwner.lifecycleScope.launch {try {
             val session=BusinessSession.current() ?: error("Selecciona un negocio");require(session.rol=="propietario") {"Solo el propietario puede modificar inventario"};business=requireNotNull(session.negocio_id)
+            val account=SyncManager.ownerFor(business)
+            require(owner==null || owner==account) {"El conteo pertenece a otra cuenta; vuelve a abrir inventario"};owner=account
             val selected=StockBranchRepository.ensureSelected(requireContext(),business)
             require(branch==null || branch==selected.id) {"El conteo pertenece a otra sucursal"};branch=selected.id
             if(counts.isEmpty()) variants=CatalogRepository.load(business,context=requireContext(),forceRefresh=true)
@@ -116,7 +119,12 @@ class InventoryOperationsFragment:Fragment() {
     private suspend fun submit(mode:String,data:JsonArray) {
         require(!busy) {"Ya hay una operación en curso"}
         require(requireContext().hasInternetConnection()) {"Conéctate para confirmar el inventario"}
-        require(!DajhoDatabase.getInstance(requireContext()).hasLocalPending(business)) {"Sincroniza las operaciones pendientes antes de modificar inventario"}
+        val account=requireNotNull(owner) {"Vuelve a cargar el inventario"}
+        require(SyncManager.ownerFor(business)==account && BusinessSession.selectedId==business && BusinessSession.branchFor(business)==branch) {"La cuenta, el negocio o la sucursal cambiaron"}
+        val db=DajhoDatabase.getInstance(requireContext())
+        val entities=data.mapNotNull {(it as? JsonObject)?.get("variante_id")?.jsonPrimitive?.longOrNull}.distinct()
+        require(if(entities.size==data.size && entities.isNotEmpty()) entities.none {db.hasPending(PendingScope(account,business,PendingResource.STOCK,branch,it))}
+            else !db.hasPending(PendingScope(account,business,PendingResource.STOCK,branch))) {"Sincroniza las operaciones de inventario relacionadas antes de continuar"}
         busy=true;render()
         try {
             SupabaseModule.client.postgrest.rpc("operacion_sucursal",buildJsonObject {put("p_negocio",business);put("p_sucursal",requireNotNull(branch));put("p_solicitud",request);put("p_tipo","inventario");put("p_datos",buildJsonObject {put("modo",mode);put("datos",data)})})

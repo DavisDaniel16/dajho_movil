@@ -16,7 +16,20 @@ Para cumplir de forma estricta con las restricciones del proyecto (prohibición 
 
 ## 2. Cobertura de la Suite de Pruebas Unitarias (`:app:testDebugUnitTest`)
 
-Actualmente la suite consta de **208 pruebas unitarias aprobadas**, organizadas en las siguientes áreas de prueba:
+La línea base auditada de `0a33d3c` aprobó **239 pruebas JVM**. La fase 45.2.1 amplía la suite a **305 pruebas**, con cero fallos u omisiones en la ejecución validada. Los resultados y límites se detallan en [FASE_45_2_1_VALIDACION.md](FASE_45_2_1_VALIDACION.md). Las pruebas usan producción real con SQLite Robolectric y sustitutos únicamente en los límites de red; no equivalen a una validación integral en dispositivo.
+
+La validación conjunta permitida es `./gradlew :app:testDebugUnitTest :app:lintDebug`. Su grafo se inspeccionó antes: produce clases/recursos de pruebas JVM, sin tareas de empaquetado APK/AAB ni ejecución de instrumentación.
+
+Áreas cubiertas por la fase:
+- `DailySummaryIsolationTest` y `DailySummaryRefreshTest`: cuenta/negocio/fecha, inclusión UUID, reintentos/revisión, gastos anidados, ayer, cero confirmado, fallo sin caché y escritura descartada tras cambiar contexto.
+- `SummaryCancellationTest`: restauración exclusivamente de efectos propios y comparación del día siguiente.
+- `PendingResourcePolicyTest` y `PendingResourceStorageTest`: dependencias, recursos independientes, sucursales, documentos, preservación entre cuentas en tablas compartidas y resoluciones terminales.
+- `HistoricalProductResolutionTest` y `SyncResponseContractTest`: revisión coincidente/conflictiva, auditoría conservada, efectos/dependencias y éxito void sin deserializar.
+- `ErrorAndLoadRegressionTest`, `ScopedLoadAndConnectionTest`, `BusinessScopePublicationTest` y `MembershipSnapshotStorageTest`: causas diferenciadas, cancelación/fecha/contexto obsoleto, autorización rechazada y persistencia con identidad capturada.
+
+Las pruebas previas se conservan; se ajustaron sus lecturas del resumen para indicar propietario y su fixture de versión 2 para representar registros realmente sin dueño. La ejecución RED reprodujo tres defectos de aislamiento y cinco de mensajes/cancelación. Otra ejecución RED detectó cancelación de gasto impagado y comparación obsoleta. La comprobación opcional mediante mutación de una guarda financiera fue rechazada por revisión automática y no se aplicó; no se declara puntuación de mutación.
+
+Las áreas previas incluyen:
 
 ### A. Repositorios y Operaciones de Datos
 - `StockBranchRepositoryTest`: Aislamiento y selección de sucursales por negocio.

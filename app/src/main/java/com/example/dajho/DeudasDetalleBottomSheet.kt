@@ -139,9 +139,11 @@ class DeudasDetalleBottomSheet() : BottomSheetDialogFragment() {
                         }
 
                         val db=DajhoDatabase.getInstance(requireContext())
-                        if(metodoStr=="efectivo" && requireContext().hasInternetConnection() && !db.hasLocalPending(negocioId)) CashRegisterRepository.refresh(requireContext(),negocioId)
+                        val account=SyncManager.ownerFor(negocioId)
+                        if(metodoStr=="efectivo" && requireContext().hasInternetConnection() && !db.hasSharedPending(negocioId,PendingResource.CASH)) CashRegisterRepository.refresh(requireContext(),negocioId,account)
                         // Local update & offline queueing
-                        DajhoDatabase.getInstance(requireContext()).saveCustomerPaymentLocal(negocioId, SyncManager.ownerFor(negocioId), params, requestId)
+                        require(SyncManager.ownerFor(negocioId)==account) {"La cuenta cambió"}
+                        db.saveCustomerPaymentLocal(negocioId, account, params, requestId)
                         SyncManager.notifyChanged()
                         SyncManager.triggerSync(requireContext())
                     }

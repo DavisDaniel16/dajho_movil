@@ -41,11 +41,11 @@ object PayableRepository {
         return db.payables(owner,business)
     }
 }
-fun DajhoDatabase.payablePending(owner:String,business:Long):Boolean=readPending().any {it.ownerId==owner && it.negocioId==business && it.tipo in setOf("registrar_gasto_comercio","abonar_proveedor")}
-private fun DajhoDatabase.retailEffects(owner:String,business:Long,date:String,restorePayables:Boolean):JsonObject=buildJsonObject {
+fun DajhoDatabase.payablePending(owner:String,business:Long):Boolean=hasPending(PendingScope(owner,business,PendingResource.PAYABLES))
+private fun DajhoDatabase.retailEffects(owner:String,business:Long,date:String,restorePayables:Boolean,summaryApplied:Boolean):JsonObject=buildJsonObject {
     put("retail_effects",true);put("date",date);put("restore_payables",restorePayables)
     if(restorePayables) put("payables",retailCache(owner,business,"payables"))
-    put("summary",getResumenDia(business,date)?.let {buildJsonObject {put("ventas",it.ventas);put("ayer",it.ayer);put("gastos",it.gastos)}} ?: JsonNull)
+    summaryEffects(owner,business,date,summaryApplied).forEach { (key,value) -> put(key,value) }
 }
 fun DajhoDatabase.saveRetailExpense(business:Long,owner:String,data:JsonObject,request:String):Long=atomic {
     val payload=buildJsonObject {put("p_negocio",business);put("p_solicitud",request);put("p_datos",data)}
@@ -58,8 +58,8 @@ fun DajhoDatabase.saveRetailExpense(business:Long,owner:String,data:JsonObject,r
     val due=data["vencimiento"]?.jsonPrimitive?.contentOrNull?.takeIf {it.isNotBlank()};due?.let {require(LocalDate.parse(it)>=date) {"Revisa el vencimiento"}}
     if(paid) validateExpensePayment(data["metodo"]?.jsonPrimitive?.content.orEmpty(),data["referencia"]?.jsonPrimitive?.contentOrNull.orEmpty(),business)
     else require(provider!=null && provider>0) {"Selecciona el proveedor de esta cuenta por pagar"}
-    val id=insertOwnedPending(business,"registrar_gasto_comercio",payload.toString(),request,owner,retailEffects(owner,business,date.toString(),!paid).toString())
-    if(paid) addGastoLocalAResumen(business,date.toString(),amount.toDouble())
+    val id=insertOwnedPending(business,"registrar_gasto_comercio",payload.toString(),request,owner,retailEffects(owner,business,date.toString(),!paid,paid).toString())
+    if(paid) addGastoLocalAResumen(owner,business,date.toString(),amount.toDouble())
     else {
         val suppliers=retailCache(owner,business,"providers")?.let {ScreenArgs.json.decodeFromString<List<RetailSupplier>>(it)}.orEmpty()
         val supplier=suppliers.firstOrNull {it.id==provider}
@@ -82,17 +82,15 @@ fun DajhoDatabase.saveSupplierPayment(business:Long,owner:String,payload:JsonObj
     validateExpensePayment(method,ref,business)
     val date=payload["p_fecha"]?.jsonPrimitive?.contentOrNull ?: RetailDates.today().toString()
     require(LocalDate.parse(date)<=RetailDates.today() && date>=debt.fecha) {"Revisa la fecha del abono"}
-    val id=insertOwnedPending(business,"abonar_proveedor",payload.toString(),request,owner,retailEffects(owner,business,date,true).toString())
+    val id=insertOwnedPending(business,"abonar_proveedor",payload.toString(),request,owner,retailEffects(owner,business,date,true,true).toString())
     val balance=Money.decimal(debt.saldo)-amount
     savePayables(owner,business,rows.map {if(it.id!=account) it else it.copy(saldo=balance.toDouble(),estado=if(balance.signum()==0) "pagado" else "pendiente",pagos=listOf(SupplierPayment(-id,amount.toDouble(),method,ref,date))+it.pagos)})
-    addGastoLocalAResumen(business,date,amount.toDouble());id
+    addGastoLocalAResumen(owner,business,date,amount.toDouble());id
 }
 internal fun DajhoDatabase.restoreRetailEffects(owner:String,business:Long,effects:JsonObject) {
     if(effects["restore_payables"]?.jsonPrimitive?.booleanOrNull==true) {
         val old=effects["payables"]?.jsonPrimitive?.contentOrNull
         if(old==null) writableDatabase.delete("retail_cache","owner_id=? AND negocio_id=? AND kind='payables'",arrayOf(owner,business.toString())) else saveRetailCache(owner,business,"payables",old)
     }
-    val date=effects.getValue("date").jsonPrimitive.content;val summary=effects["summary"] as? JsonObject
-    if(summary==null) writableDatabase.delete("resumen_dia","negocio_id=? AND fecha=?",arrayOf(business.toString(),date))
-    else saveResumenDia(business,date,summary.getValue("ventas").jsonPrimitive.double,summary.getValue("ayer").jsonPrimitive.double,summary.getValue("gastos").jsonPrimitive.double)
+    restoreSummaryEffects(owner,business,effects)
 }

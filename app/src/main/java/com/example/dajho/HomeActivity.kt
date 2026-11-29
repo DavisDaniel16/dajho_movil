@@ -82,7 +82,7 @@ class HomeActivity : ProtectedActivity() {
                     CatalogRepository.load(negocio, context = applicationContext, forceRefresh = true)
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    Log.w("HomeActivity", "No se pudo sincronizar el catálogo", e)
+                    logTechnicalFailure("HomeActivity", "refresh_catalog", e)
                 }
             }
             if (!isFinishing && !isDestroyed && !supportFragmentManager.isStateSaved) {

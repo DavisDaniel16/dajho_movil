@@ -6,7 +6,22 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 45.2.1] - Corrección de reconciliación financiera y aislamiento de datos
+- Resumen por cuenta, negocio y fecha en `retail_cache`; los registros antiguos sin cuenta quedan conservados en `resumen_dia`, sin atribución automática.
+- Se elimina la suma de payloads locales sobre totales remotos. Se comprueban UUID con RLS y se conservan los efectos locales cuando la inclusión remota es incierta.
+- Política central de recursos, sucursales, entidades, fechas y dependencias; protección entre cuentas para tablas históricas aún compartidas.
+- Cancelar una operación restaura únicamente los resúmenes que modificó, incluida la comparación del día siguiente.
+- Revisión explícita y auditada de `editar_producto` histórico; coincidencia de estado no equivale a prueba de ejecución. Respuestas `void` no se deserializan.
+- Preferencias históricas de tallas conservadas; sincronización remota desactivada.
+- Clasificación de errores, diagnóstico sanitizado y descarte de consultas de otra fecha/cuenta/negocio, incluso A→B→A.
+- Selector de fechas anteriores desde la etiqueta del resumen, sin rediseñar la pantalla.
+- Inspección CLI remota de solo lectura y pruebas JVM documentadas en [validación de la fase](docs/FASE_45_2_1_VALIDACION.md). Sin APK/AAB, ADB ni cambios remotos.
+
+---
+
 ### [Fase 45.2] - Corrección de sincronización por recurso y consistencia Offline-First
+
+> Auditoría 45.2.1: las afirmaciones originales de reconciliación financiera segura no estaban respaldadas por su implementación. No filtraba fechas ni leía los contratos reales de ventas/gastos; las cinco pruebas añadidas no ejecutaban el refresco. La reconciliación histórica no se introdujo en este commit. La suite original sí aprobó 239 pruebas al verificarse, sin que esto demostrara aquellos comportamientos.
 - **Desbloqueo del Resumen Diario ante Operaciones Administrativas (`HomeFragment.kt`)**:
   - Corrección de `HomeFragment.kt`: se sustituyó la verificación demasiado general `hasLocalPending(negocioId)` por una evaluación filtrada de operaciones financieras pendientes (`registrar_venta`, `gasto`, `abono`).
   - Las operaciones administrativas o de catálogo no financieras (como `editar_producto` o `guardar_talla_config`) ya no bloquean la consulta remota ni el refresco de las métricas diarias del dashboard.

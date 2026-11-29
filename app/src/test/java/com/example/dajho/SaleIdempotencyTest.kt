@@ -61,7 +61,7 @@ class SaleIdempotencyTest {
         assertEquals(id,db.saveSaleLocal(business,owner,sale(),BigDecimal("20")))
         assertTrue(db.readPending().isEmpty())
         assertEquals(4,db.branchVariants(owner,business,3).single().stock_actual)
-        assertEquals(20.0,db.getResumenDia(business,date)!!.ventas,0.0)
+        assertEquals(20.0,db.getResumenDia(owner,business,date)!!.ventas,0.0)
         assertEquals(20.0,db.getDeudas(business).single().saldo!!,0.0)
     }
 
@@ -71,7 +71,7 @@ class SaleIdempotencyTest {
         assertTrue(runCatching {db.saveSaleLocal(business,owner,sale(1),BigDecimal("10"))}.isFailure)
         assertTrue(db.readPending().isEmpty())
         assertEquals(4,db.branchVariants(owner,business,3).single().stock_actual)
-        assertEquals(20.0,db.getResumenDia(business,date)!!.ventas,0.0)
+        assertEquals(20.0,db.getResumenDia(owner,business,date)!!.ventas,0.0)
     }
 
     @Test fun confirmingAnOlderPendingSaleBackfillsItsDurableIdentity() {
@@ -107,7 +107,7 @@ class SaleIdempotencyTest {
         db.saveSaleLocal(business,owner,sale(),BigDecimal("20"))
         assertEquals(1,db.readPending().size)
         assertEquals(4,db.branchVariants(owner,business,3).single().stock_actual)
-        assertEquals(20.0,db.getResumenDia(business,date)!!.ventas,0.0)
+        assertEquals(20.0,db.getResumenDia(owner,business,date)!!.ventas,0.0)
         assertEquals(20.0,db.getDeudas(business).single().saldo!!,0.0)
     }
 }

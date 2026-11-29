@@ -33,7 +33,7 @@ class Phase452SyncAndOfflineConsistencyTest {
         assertEquals(0.0, summary!!.ventas, 0.001)
 
         db.writableDatabase.delete("pending_sync", "owner_id=? AND negocio_id=?", arrayOf(owner, negocioId.toString()))
-        db.writableDatabase.delete("resumen_dia", "negocio_id=? AND fecha=?", arrayOf(negocioId.toString(), "2026-11-25"))
+        db.deleteResumenDia(owner, negocioId, "2026-11-25")
     }
 
     @Test
@@ -73,13 +73,13 @@ class Phase452SyncAndOfflineConsistencyTest {
         db.saveResumenDia(owner, negocioId, "2026-11-27", 100.0, 0.0, 0.0)
 
         // Add local sale amount of $45.0
-        db.addVentaLocalAResumen(negocioId, "2026-11-27", 45.0)
+        db.addVentaLocalAResumen(owner, negocioId, "2026-11-27", 45.0)
 
         val summary = db.getResumenDia(owner, negocioId, "2026-11-27")
         assertNotNull(summary)
         assertEquals(145.0, summary!!.ventas, 0.001)
 
-        db.writableDatabase.delete("resumen_dia", "negocio_id=? AND fecha=?", arrayOf(negocioId.toString(), "2026-11-27"))
+        db.deleteResumenDia(owner, negocioId, "2026-11-27")
     }
 
     @Test
@@ -108,9 +108,9 @@ class Phase452SyncAndOfflineConsistencyTest {
         val pendingList = db.readPending().filter { it.ownerId == owner && it.negocioId == negocioId }
         assertTrue(pendingList.any { it.id == id && it.requestId == "req-hist-78" })
 
-        // Retriable items include auth errors in requiere_revision for edit operations
+        // Historical product edits require explicit review, even when authentication recovers.
         val retriables = SyncContract.authenticationRetries(pendingList, owner, negocioId)
-        assertTrue(retriables.any { it.id == id })
+        assertFalse(retriables.any { it.id == id })
 
         db.writableDatabase.delete("pending_sync", "id=?", arrayOf(id.toString()))
     }

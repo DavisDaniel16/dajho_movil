@@ -4,7 +4,7 @@
 
 **DAJHO 2.0** implementa una arquitectura móvil por capas, orientada a eventos, con patrón **Repository** y capacidad nativa **Offline-First**.
 
-El sistema garantiza que la aplicación móvil permanezca totalmente operativa en entornos sin conectividad a Internet, permitiendo realizar ventas, consultas de stock, cortes de caja y movimientos de inventario sin latencia ni bloqueos de red.
+Las ventas y sus efectos locales se guardan transaccionalmente y pueden sincronizarse después. Las operaciones administrativas, la apertura/cierre de caja y las confirmaciones de inventario que requieren autorización remota exigen conexión; Offline-First no convierte estos cambios en confirmaciones del servidor.
 
 ---
 
@@ -101,13 +101,13 @@ sequenceDiagram
 graph LR
     A[Operación UI] -->|insertOwnedPending| B[(Cola PendingSyncItem)]
     B --> C{SyncManager.syncBusiness}
-    C -->|¿Es preferencia local de tallas?| D[Marcar completePending en SQLite]
+    C -->|¿Es preferencia local de tallas?| D[Conservar sin enviar ni eliminar]
     C -->|¿Tiene conectividad?| E[Evaluar SyncQueuePolicy.next]
     E -->|Recurso libre| F[Ejecutar RPC en Supabase]
     E -->|Recurso bloqueado| G[Aislar item y procesar ventas independientes]
     F -->|Éxito HTTP 200| H[db.completePending & Retener Balance]
     F -->|Error HTTP 400/409| I[db.markSyncFailure - requiere_revision]
-    F -->|Error HTTP 401| J[Retener en cola e intentar reautenticación]
+    F -->|Error HTTP 401| J[Retener; recuperar autenticación sin cerrar sesión]
 ```
 
 ---
@@ -134,7 +134,21 @@ sequenceDiagram
 
 ---
 
-## 6. Estrategia de Carga y Acceso a Datos (Cache-First)
+## 6. Resumen financiero y operaciones pendientes
+
+`DailySummaryRepository` comparte el mutex de sincronización y el lector de confirmaciones UUID de `BalanceRepository`. Una confirmación permite usar el total remoto; la ausencia de recibo no acredita que una RPC anterior con timeout no se ejecutó. Por eso se conserva el resumen local cuando hay efectos cuya inclusión es incierta. No se agrega un monto local al total remoto. Las ventas del día anterior protegen también `ayer`.
+
+Los resúmenes nuevos se almacenan en `retail_cache` con su clave primaria existente `(owner_id, negocio_id, kind)`, donde `kind` contiene la fecha. No hay cambio de versión SQLite. Las filas antiguas de `resumen_dia` siguen disponibles como archivo sin dueño acreditado, pero nunca se usan como fallback de otra cuenta. Las actualizaciones desde versiones 1/2 conservan esas filas y crean las tablas que ya pertenecían a la versión 3.
+
+`PendingResourcePolicy` centraliza recursos, entidad, sucursal, fecha comercial Guayaquil y estados/dependencias. En tablas todavía compartidas por negocio (deudas, variantes antiguas y estado de caja) se utiliza `hasSharedPending` para evitar que otra cuenta sobrescriba efectos offline. Esto conserva la arquitectura de caja actual; no constituye aislamiento completo de esas tablas.
+
+Los snapshots de cancelación señalan cuenta y `summary_applied`. Las operaciones sin efecto financiero no restauran un resumen anterior. Las operaciones financieras históricas sin atribución suficiente requieren revisión antes de cancelar.
+
+Las ediciones históricas de producto en revisión no se reenvían automáticamente. La resolución explícita consulta autorización y estado remoto, revalida y conserva tanto la fila como una auditoría local. Sin versión de metadatos o `updated_at` no se puede probar quién ejecutó una edición histórica.
+
+`BusinessSession.scopeVersion` y la cancelación de corrutinas descartan consultas obsoletas, incluidas transiciones A→B→A. Los logs técnicos contienen clases, HTTP y SQLSTATE; no payloads ni credenciales.
+
+## 7. Estrategia de Carga y Acceso a Datos (Cache-First)
 
 El acceso al catálogo e información del negocio aplica un patrón **Cache-First**:
 
