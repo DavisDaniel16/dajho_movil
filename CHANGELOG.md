@@ -6,6 +6,17 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 45.1] - Gestión administrativa segura de empleados y validación de membresías
+- **Mejora del Formulario de Edición de Empleados (`EmpleadosFragment.kt`)**:
+  - Reemplazado el campo de texto libre por selectores desplegables Material Design 3 para el estado (Activo/Inactivo) y la asignación de sucursales reales del negocio más la opción "Sin asignar".
+  - Diálogo de confirmación explícito al desactivar un empleado ("¿Estás seguro de desactivar a [Nombre]?").
+- **Exigencia de Conexión a Internet para Cambios Administrativos**:
+  - Las operaciones de creación, activación, desactivación, asignación de sucursal y modificación de límites de descuento exigen conexión activa a Internet y confirmación directa del servidor, impidiendo encolar cambios de permisos como transacciones offline.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de `Phase451EmployeeSecurityTest.kt` y paso de **234 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 45] - Consolidación de empleados, sucursales y permisos comerciales
 - **Consolidación del Módulo de Empleados (`EmpleadosFragment.kt`, `NuevoEmpleadoBottomSheet.kt`)**:
   - Búsqueda y filtrado multicriterio de empleados por nombre, correo, estado (activos/inactivos) y sucursal.
