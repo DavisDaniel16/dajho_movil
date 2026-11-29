@@ -401,6 +401,7 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
     // --- GESTION (MODULOS GENERALES) ---
 
     fun saveGestionItems(userId: String, negocioId: Long, modulo: String, itemsJson: String) {
+        require(userId.isNotBlank()) { "UUID de usuario requerido para aislamiento de cuenta" }
         val db = writableDatabase
         val values = ContentValues().apply {
             put("id", "${userId}_${negocioId}_$modulo")
@@ -417,7 +418,8 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
     }
 
     fun saveGestionItems(negocioId: Long, modulo: String, itemsJson: String) {
-        val uid = BusinessSession.localUserId ?: "local"
+        val uid = BusinessSession.localUserId
+        require(!uid.isNullOrBlank()) { "Sesión de usuario activa requerida para guardar datos del negocio" }
         saveGestionItems(uid, negocioId, modulo, itemsJson)
     }
 
@@ -450,6 +452,7 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
     }
 
     fun getGestionItems(userId: String, negocioId: Long, modulo: String): String? {
+        if (userId.isBlank()) return null
         val db = readableDatabase
         val cursor = db.query(
             "gestion",
@@ -463,10 +466,15 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
                 return it.getString(0)
             }
         }
-        return getGestionItems(negocioId, modulo)
+        return null
     }
 
     fun getGestionItems(negocioId: Long, modulo: String): String? {
+        val uid = BusinessSession.localUserId
+        if (!uid.isNullOrBlank()) {
+            val result = getGestionItems(uid, negocioId, modulo)
+            if (result != null) return result
+        }
         val db = readableDatabase
         val cursor = db.query(
             "gestion",

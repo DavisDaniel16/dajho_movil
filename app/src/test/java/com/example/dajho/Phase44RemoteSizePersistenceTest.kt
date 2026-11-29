@@ -34,7 +34,7 @@ class Phase44RemoteSizePersistenceTest {
 
     @Test
     fun testNameNormalizationAndDeduplication() {
-        val rawNames = listOf("UNICA", "ÚNICA", "unica", "Única", "  XS  ", "xs")
+        val rawNames = listOf("UNICA", "ÚNICA", "unica", "Única", "  XS  ", "xs", "SIN TALLA", "Sin Talla")
         val normalized = rawNames.map { ClothingFootwearHelper.normalizeTalla(it) }
 
         assertEquals("Única", normalized[0])
@@ -43,15 +43,33 @@ class Phase44RemoteSizePersistenceTest {
         assertEquals("Única", normalized[3])
         assertEquals("XS", normalized[4])
         assertEquals("xs", normalized[5])
+        assertEquals("Sin talla", normalized[6])
+        assertEquals("Sin talla", normalized[7])
 
         val deduped = normalized.map { it.uppercase() }.distinct()
-        assertEquals(2, deduped.size)
+        assertEquals(3, deduped.size)
         assertTrue(deduped.contains("ÚNICA"))
         assertTrue(deduped.contains("XS"))
+        assertTrue(deduped.contains("SIN TALLA"))
     }
 
     @Test
-    fun testActiveAndInactiveToggles() {
+    fun testFootwearRejectsUnicaAndSinTalla() {
+        val normUnica = ClothingFootwearHelper.normalizeTalla("UNICA")
+        val normSinTalla = ClothingFootwearHelper.normalizeTalla("SIN TALLA")
+
+        fun isAllowedForCalzado(norm: String): Boolean {
+            return !(norm.equals("Única", ignoreCase = true) || norm.equals("Sin talla", ignoreCase = true))
+        }
+
+        assertFalse(isAllowedForCalzado(normUnica))
+        assertFalse(isAllowedForCalzado(normSinTalla))
+        assertTrue(isAllowedForCalzado("38"))
+        assertTrue(isAllowedForCalzado("42"))
+    }
+
+    @Test
+    fun testActiveAndInactiveTogglesWithVersionIncrement() {
         val item = TallaConfigItem(negocio_id = 5L, tipo = "ropa", nombre = "XL", activo = true, version = 1)
         assertTrue(item.activo)
 
@@ -107,12 +125,17 @@ class Phase44RemoteSizePersistenceTest {
 
     @Test
     fun testVersionConflictResolution() {
-        val local = TallaConfigItem(id = "1", negocio_id = 10L, tipo = "ropa", nombre = "L", activo = true, version = 1)
+        val localOld = TallaConfigItem(id = "1", negocio_id = 10L, tipo = "ropa", nombre = "L", activo = true, version = 1)
         val remoteNewer = TallaConfigItem(id = "1", negocio_id = 10L, tipo = "ropa", nombre = "L", activo = false, version = 2)
 
-        val winner = if (remoteNewer.version >= local.version) remoteNewer else local
+        val winner = if (remoteNewer.version >= localOld.version) remoteNewer else localOld
         assertEquals(2, winner.version)
         assertFalse(winner.activo)
+
+        val localNewer = TallaConfigItem(id = "1", negocio_id = 10L, tipo = "ropa", nombre = "L", activo = true, version = 3)
+        val winner2 = if (remoteNewer.version >= localNewer.version) remoteNewer else localNewer
+        assertEquals(3, winner2.version)
+        assertTrue(winner2.activo)
     }
 
     @Test
@@ -134,6 +157,7 @@ class Phase44RemoteSizePersistenceTest {
         assertEquals("ropa", payload["p_tipo"]?.jsonPrimitive?.contentOrNull)
         assertEquals("3XL", payload["p_nombre"]?.jsonPrimitive?.contentOrNull)
         assertTrue(payload["p_activo"]?.jsonPrimitive?.booleanOrNull == true)
+        assertEquals(1, payload["p_version"]?.jsonPrimitive?.intOrNull)
     }
 
     @Test

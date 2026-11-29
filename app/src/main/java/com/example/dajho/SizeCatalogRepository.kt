@@ -196,8 +196,12 @@ object SizeCatalogRepository {
         val valRes = ProductValidator.validateTalla(norm)
         if (valRes is ProductValidator.ValidationResult.Error) return false
 
-        val current = loadSizes(context, negocioId).toMutableList()
         val tipoNorm = tipo.lowercase()
+        if (tipoNorm == "calzado" && (norm.equals("Única", ignoreCase = true) || norm.equals("Sin talla", ignoreCase = true))) {
+            return false
+        }
+
+        val current = loadSizes(context, negocioId).toMutableList()
 
         if (current.any { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }) {
             val index = current.indexOfFirst { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }

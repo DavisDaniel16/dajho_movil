@@ -29,7 +29,7 @@ Documentación técnica del modelo relacional en la nube (**Supabase PostgreSQL*
 | `cuenta_pagar` / `pago_proveedor` | Cuentas por pagar e historial de pagos a proveedores. | `id (bigint)` | Habilitado por negocio (Propietario) |
 | `solicitud_operacion` | Registro idempotente de solicitudes procesadas. | `solicitud (uuid)` | Habilitado por usuario/negocio |
 | `alta_empleado` | Reserva e historial de alta de empleados con Edge Function. | `solicitud (uuid)` | Restringido a `service_role` |
-| `configuracion_talla` *(Preparado SQL local `20261203_configuracion_tallas.sql`)* | Preferencias de tallas activas/personalizadas por negocio (`ropa` / `calzado`). | `id (uuid)` | Habilitado por negocio (`propietario` escribe) |
+| `configuracion_talla` *(Preparado SQL local `20261203_configuracion_tallas.sql`)* | Preferencias de tallas activas/personalizadas por negocio (`ropa` / `calzado`) con control de concurrencia optimista. | `id (uuid)` | Lectura SELECT a miembros del negocio. Escrituras directas revocadas; modificaciones exclusivas vía RPC `guardar_talla_config` |
 
 ---
 

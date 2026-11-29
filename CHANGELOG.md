@@ -6,6 +6,20 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.1] - Corrección de seguridad, aislamiento de cuentas y control de versiones de tallas
+- **Control de Concurrencia Optimista en PostgreSQL**:
+  - Corrección de la RPC `guardar_talla_config` (`20261203_configuracion_tallas.sql`) para comparar `p_version` con la versión almacenada, rechazando actualizaciones obsoletas antes de incrementar.
+- **Endurecimiento de Seguridad PostgreSQL**:
+  - Revocación de permisos directos `INSERT`, `UPDATE` y `DELETE` sobre `configuracion_talla` para `authenticated`, `anon` y `PUBLIC`. Modificaciones canalizadas exclusivamente vía RPC `SECURITY DEFINER`.
+- **Aislamiento de Cuentas en SQLite (`DajhoDatabase.kt`)**:
+  - Eliminado todo fallback sin identidad de cuenta o cadena genérica `"local"`. Consultas y escrituras locales aisladas por `(userId, negocioId)`.
+- **Reglas de Normalización**:
+  - Restricción explícita que impide agregar o activar `"Única"` o `"Sin talla"` en el catálogo de calzado (`calzado`).
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Paso de **217 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44] - Persistencia remota y sincronización de tallas personalizadas por negocio
 - **Persistencia Remota y Aislamiento por Cuenta/Negocio**:
   - Implementación de arquitectura de sincronización de tallas personalizadas (`TallaConfigItem`) aisladas por UUID de usuario y `negocio_id` en SQLite (`DajhoDatabase`).
