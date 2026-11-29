@@ -29,6 +29,8 @@ object SyncManager {
         DajhoDatabase.getInstance(context).insertOwnedPending(negocioId,tipo,payloadJson.toString(),request,ownerFor(negocioId),if(noEffects) "{\"no_local_effects\":true}" else null)
         notifyChanged();triggerSync(context)
     }
+    /** Keep a balance snapshot and its receipt reconciliation consistent with queue completion. */
+    suspend fun <T> withSyncPaused(block:suspend ()->T):T=mutex.withLock {block()}
     fun notifyChanged() {revision.update {it+1}}
     fun triggerSync(context:Context) {
         RetailBackground.schedulePending(context.applicationContext)
@@ -46,11 +48,17 @@ object SyncManager {
         if(memberships.none {it.negocio_id==business}) return false
         return mutex.withLock {
             val db=DajhoDatabase.getInstance(context);var changed=false;var transient=false
+            db.readPending().filter { it.ownerId == user && it.negocioId == business && SyncQueuePolicy.isLocalSizePreference(it) }.forEach { item ->
+                db.completePending(item)
+                changed = true
+            }
+            SyncContract.authenticationRetries(db.readPending(),user,business).forEach {item ->
+                // Preserve the UUID, payload, effects and attempt history when authentication recovers.
+                db.retryPending(item.id,user,business);changed=true
+            }
             var processed=0
             while(processed++<100) {
-                val item=db.readPending().firstOrNull {it.ownerId==user && it.negocioId==business} ?: break
-                if(item.status in setOf("requiere_revision","identidad_pendiente")) break
-                if(item.nextRetry>System.currentTimeMillis()) {transient=true;break}
+                val item=SyncQueuePolicy.next(db.readPending(),user,business,System.currentTimeMillis()) ?: break
                 if(!context.hasInternetConnection() || SessionAccess.localUser()?.id!=user) {transient=true;break}
                 var started=false
                 try {
@@ -62,6 +70,8 @@ object SyncManager {
                     when(item.tipo) {
                         "subir_ficha_producto" ->ProductMediaService.upload(context,item)
                         "crear_empleado" ->EmployeeService.create(request.parameters)
+                        // editar_producto returns void; decoding it can fail after its update commits.
+                        "editar_producto" ->SupabaseModule.client.postgrest.rpc(request.function,request.parameters)
                         else ->result=SupabaseModule.client.postgrest.rpc(request.function,request.parameters).decodeAs<JsonElement>()
                     }
                     db.atomic {
@@ -77,6 +87,7 @@ object SyncManager {
                                 }
                             }
                         }
+                        db.retainSyncedBalanceOperation(item)
                         db.completePending(item)
                     }
                     changed=true
@@ -86,7 +97,9 @@ object SyncManager {
                     val local=!started && e is IllegalArgumentException
                     val review=SyncContract.needsReview(status) || e is IllegalArgumentException
                     db.markSyncFailure(item,(if(local) "LOCAL: " else status?.let {"HTTP $it: "}.orEmpty())+e.userMessage(),review)
-                    transient=!review;changed=true;break
+                    transient=!review;changed=true
+                    if(!review) break
+                    // A permanent rejection holds only dependent work; independent operations may continue.
                 }
             }
             if(changed) {
@@ -96,7 +109,8 @@ object SyncManager {
                 }
                 notifyChanged()
             }
-            transient || db.readPending().any {it.ownerId==user && it.negocioId==business && it.status !in setOf("requiere_revision","identidad_pendiente")}
+            // Do not keep retrying local preferences or work blocked solely by a manual-review dependency.
+            transient || SyncQueuePolicy.next(db.readPending(),user,business,Long.MAX_VALUE)!=null
         }
     }
 }
