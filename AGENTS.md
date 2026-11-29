@@ -35,7 +35,28 @@ Este documento establece el protocolo operativo y las instrucciones permanentes 
 
 ---
 
-## 3. Control de Versiones y Publicación Automática
+## 3. Modelo de Persistencia por Cuenta y Negocio (No por Dispositivo)
+
+- **Identidad Centrada en el Usuario y Negocio**:
+  - Supabase Auth identifica al usuario mediante su UUID.
+  - La tabla `negocio_usuario` y las membresías autorizadas determinan los negocios, roles y sucursales a los que puede acceder.
+- **Propiedad del Catálogo y Configuraciones**:
+  - El catálogo de productos y configuraciones de tallas personalizadas pertenecen al negocio (`negocio_id`).
+  - El propietario configura las tallas de su negocio.
+  - Los empleados autorizados acceden al mismo catálogo de tallas del negocio.
+  - Cada negocio mantiene su configuración independiente.
+  - La cuenta del propietario puede administrar varios negocios sin mezclar sus configuraciones.
+  - Al iniciar sesión desde otro dispositivo o reinstalar la aplicación, se recuperan las configuraciones sincronizadas correspondientes a la cuenta y al negocio seleccionado.
+- **Persistencia Local y Prevención de Fugas**:
+  - SQLite (`DajhoDatabase`) actúa como almacenamiento local y soporte Offline-First.
+  - La información local debe estar correctamente aislada por UUID del usuario autenticado (`user_id`) y por el identificador del negocio (`negocio_id`).
+  - No utilizar identificadores del dispositivo físico como identidad principal de los datos comerciales.
+  - Los UUID de las operaciones se utilizan únicamente para idempotencia y prevención de duplicados.
+  - No sincronizar operaciones pendientes de una cuenta utilizando las credenciales de otra.
+
+---
+
+## 4. Control de Versiones y Publicación Automática
 
 - Todo el desarrollo de nuevas fases debe realizarse sobre la rama `develop/v2.0`.
 - **Publicación Automática**: Queda autorizada la creación de commits y su envío mediante `git push origin develop/v2.0` al completar y validar cada fase.
@@ -49,7 +70,7 @@ Este documento establece el protocolo operativo y las instrucciones permanentes 
 
 ---
 
-## 4. Restricciones de Seguridad e Integridad
+## 5. Restricciones de Seguridad e Integridad
 
 - **Gestión de Secretos**:
   - Estrictamente prohibido incluir contraseñas, tokens, llaves privadas API, claves `service_role` de Supabase o credenciales de servicios IA.
@@ -62,7 +83,7 @@ Este documento establece el protocolo operativo y las instrucciones permanentes 
 
 ---
 
-## 5. Restricción Permanente sobre Compilación de APK / AAB y ADB
+## 6. Restricción Permanente sobre Compilación de APK / AAB y ADB
 
 Hasta que el propietario del proyecto lo autorice expresamente:
 - **NO** generar APK Debug ni Release (`assembleDebug`, `assembleRelease`).
@@ -73,7 +94,7 @@ Hasta que el propietario del proyecto lo autorice expresamente:
 
 ---
 
-## 6. Mantenimiento y Conservación de Funcionalidades
+## 7. Mantenimiento y Conservación de Funcionalidades
 
 - Conservar todas las capacidades existentes: Offline-First, Realidad Aumentada por QR (CameraX + ML Kit), aislamiento por sucursal, seguridad por roles (`propietario` vs `vendedor`).
 - NO reincorporar el módulo de estanterías.

@@ -6,6 +6,19 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44] - Persistencia remota y sincronización de tallas personalizadas por negocio
+- **Persistencia Remota y Aislamiento por Cuenta/Negocio**:
+  - Implementación de arquitectura de sincronización de tallas personalizadas (`TallaConfigItem`) aisladas por UUID de usuario y `negocio_id` en SQLite (`DajhoDatabase`).
+  - `SizeCatalogRepository.refreshRemote(...)`: Consulta remota `obtener_tallas_config` con fusión local/remota basada en versión (`version`) y estado activo.
+  - Encolamiento idempotente de modificaciones (`guardar_talla_config`) sin bloquear ventas u operaciones financieras independientes.
+  - Preparación del script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla`, índices, RLS y RPCs `guardar_talla_config` / `obtener_tallas_config`) pendiente de despliegue remoto.
+- **Aclaración y Protocolo en `AGENTS.md`**:
+  - Incorporada la regla obligatoria de persistencia centrada en la identidad del usuario (`user_id`) y membresía de negocio (`negocio_id`), no en el dispositivo físico.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de `Phase44RemoteSizePersistenceTest` y paso de **216 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 43] - Documentación técnica y estandarización del desarrollo
 - **Creación de documentación técnica oficial**:
   - `AGENTS.md`: Protocolo permanente de agentes de desarrollo, tecnologías y restricciones.

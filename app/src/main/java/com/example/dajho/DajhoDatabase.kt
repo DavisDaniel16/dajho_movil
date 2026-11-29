@@ -400,10 +400,10 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
 
     // --- GESTION (MODULOS GENERALES) ---
 
-    fun saveGestionItems(negocioId: Long, modulo: String, itemsJson: String) {
+    fun saveGestionItems(userId: String, negocioId: Long, modulo: String, itemsJson: String) {
         val db = writableDatabase
         val values = ContentValues().apply {
-            put("id", "${negocioId}_$modulo")
+            put("id", "${userId}_${negocioId}_$modulo")
             put("negocio_id", negocioId)
             put("modulo", modulo)
             put("data_json", itemsJson)
@@ -414,6 +414,11 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
             val hasOpenCaja = itemsJson.contains("\"estado\":\"abierta\"") || itemsJson.contains("\"estado\": \"abierta\"")
             setCajaEstado(negocioId, hasOpenCaja)
         }
+    }
+
+    fun saveGestionItems(negocioId: Long, modulo: String, itemsJson: String) {
+        val uid = BusinessSession.localUserId ?: "local"
+        saveGestionItems(uid, negocioId, modulo, itemsJson)
     }
 
     fun setCajaEstado(negocioId: Long, isOpen: Boolean) {
@@ -442,6 +447,23 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         }
         // Unknown state is not evidence of an open register.
         return false
+    }
+
+    fun getGestionItems(userId: String, negocioId: Long, modulo: String): String? {
+        val db = readableDatabase
+        val cursor = db.query(
+            "gestion",
+            arrayOf("data_json"),
+            "id = ?",
+            arrayOf("${userId}_${negocioId}_$modulo"),
+            null, null, null
+        )
+        cursor.use {
+            if (it.moveToFirst()) {
+                return it.getString(0)
+            }
+        }
+        return getGestionItems(negocioId, modulo)
     }
 
     fun getGestionItems(negocioId: Long, modulo: String): String? {

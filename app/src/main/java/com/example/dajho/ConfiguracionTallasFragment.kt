@@ -117,7 +117,8 @@ class ConfiguracionTallasFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val session = BusinessSession.current(requireContext())
-                currentNegocioId = session?.negocio_id ?: BusinessSession.selectedId
+                val negocioId = session?.negocio_id ?: BusinessSession.selectedId
+                currentNegocioId = negocioId
                 isOwner = session?.rol == "propietario"
                 currentOwnerId = session?.usuario_id ?: BusinessSession.localUserId.orEmpty()
 
@@ -128,6 +129,11 @@ class ConfiguracionTallasFragment : Fragment() {
 
                 updateTypeToggleUI()
                 cargarTallas()
+
+                if (negocioId != null) {
+                    SizeCatalogRepository.refreshRemote(requireContext(), negocioId)
+                    cargarTallas()
+                }
             } catch (_: Exception) {}
         }
     }

@@ -19,13 +19,13 @@ object SyncManager {
     private val revision=MutableStateFlow(0L)
     val changes=revision.asStateFlow()
     fun ownerFor(business:Long):String {
-        val user=SupabaseModule.client.auth.currentUserOrNull()?.id ?: BusinessSession.localUserId
+        val user=runCatching { SupabaseModule.client.auth.currentUserOrNull()?.id }.getOrNull() ?: BusinessSession.localUserId
         require(!user.isNullOrBlank() && BusinessSession.cachedFor(user)?.any {it.negocio_id==business}==true) {"Vuelve a seleccionar tu negocio antes de guardar"}
         return user
     }
     fun enqueueAndTrySync(context:Context,negocioId:Long,tipo:String,payloadJson:JsonObject,requestId:String=UUID.randomUUID().toString()) {
         val request=payloadJson[if(tipo in setOf("registrar_venta","registrar_venta_libre")) "p_uuid_dispositivo" else "p_solicitud"]?.jsonPrimitive?.contentOrNull ?: requestId
-        val noEffects=tipo in setOf("gestion_idempotente","guardar_catalogo","crear_producto_offline","editar_producto","editar_empleado","editar_empleado_operacion","guardar_sucursal_idempotente","actualizar_perfil","trasladar_stock","subir_ficha_producto")
+        val noEffects=tipo in setOf("gestion_idempotente","guardar_catalogo","crear_producto_offline","editar_producto","editar_empleado","editar_empleado_operacion","guardar_sucursal_idempotente","actualizar_perfil","trasladar_stock","subir_ficha_producto","guardar_talla_config")
         DajhoDatabase.getInstance(context).insertOwnedPending(negocioId,tipo,payloadJson.toString(),request,ownerFor(negocioId),if(noEffects) "{\"no_local_effects\":true}" else null)
         notifyChanged();triggerSync(context)
     }

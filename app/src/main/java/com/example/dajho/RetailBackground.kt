@@ -11,13 +11,14 @@ object RetailBackground {
         schedulePending(context)
     }
     fun schedulePending(context:Context) {
+        val manager = runCatching { WorkManager.getInstance(context) }.getOrNull() ?: return
         val db=DajhoDatabase.getInstance(context)
         db.readPending().filter {it.ownerId!=null && it.status !in setOf("requiere_revision","identidad_pendiente")}.map {requireNotNull(it.ownerId) to it.negocioId}.distinct().forEach {(owner,business) ->
             val request=OneTimeWorkRequestBuilder<RetailSyncWorker>()
                 .setInputData(workDataOf("owner" to owner,"business" to business))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,10,TimeUnit.SECONDS).build()
-            WorkManager.getInstance(context).enqueueUniqueWork("dajho-sync-${owner.hashCode()}-$business",ExistingWorkPolicy.KEEP,request)
+            manager.enqueueUniqueWork("dajho-sync-${owner.hashCode()}-$business",ExistingWorkPolicy.KEEP,request)
         }
     }
 }

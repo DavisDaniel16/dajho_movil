@@ -1,10 +1,11 @@
 package com.example.dajho
 
 import android.content.Context
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.*
 import java.util.UUID
 
 @Serializable
@@ -14,7 +15,8 @@ data class TallaConfigItem(
     val tipo: String, // "ropa" or "calzado"
     val nombre: String,
     val activo: Boolean = true,
-    val orden: Int = 0
+    val orden: Int = 0,
+    val version: Int = 1
 )
 
 object SizeCatalogRepository {
@@ -59,7 +61,10 @@ object SizeCatalogRepository {
 
     fun loadSizes(context: Context, negocioId: Long): List<TallaConfigItem> {
         val db = DajhoDatabase.getInstance(context)
-        val cachedJson = db.getGestionItems(negocioId, "configuracion_tallas")
+        val userId = BusinessSession.localUserId ?: "local"
+        val cachedJson = db.getGestionItems(userId, negocioId, "configuracion_tallas")
+            ?: db.getGestionItems(negocioId, "configuracion_tallas")
+
         var list: List<TallaConfigItem> = if (cachedJson != null) {
             try {
                 val array = ScreenArgs.json.parseToJsonElement(cachedJson).jsonArray
@@ -72,7 +77,8 @@ object SizeCatalogRepository {
         }
 
         // Discover custom sizes present in local catalog variants for this negocio
-        val catalogJson = db.getGestionItems(negocioId, "catalogo")
+        val catalogJson = db.getGestionItems(userId, negocioId, "catalogo")
+            ?: db.getGestionItems(negocioId, "catalogo")
         if (catalogJson != null) {
             runCatching {
                 val element = ScreenArgs.json.parseToJsonElement(catalogJson)
@@ -90,7 +96,7 @@ object SizeCatalogRepository {
                         if (norm.lowercase() !in existingNames && extraItems.none { it.nombre.equals(norm, ignoreCase = true) }) {
                             val isNum = norm.replace(',', '.').toDoubleOrNull() != null
                             val tipo = if (isNum) "calzado" else "ropa"
-                            extraItems.add(TallaConfigItem(negocio_id = negocioId, tipo = tipo, nombre = norm, activo = true, orden = 999))
+                            extraItems.add(TallaConfigItem(negocio_id = negocioId, tipo = tipo, nombre = norm, activo = true, orden = 999, version = 1))
                         }
                     }
                 }
@@ -109,26 +115,80 @@ object SizeCatalogRepository {
             if (idx < 0) {
                 deduped.add(normalizedItem)
             } else {
-                if (normalizedItem.activo && !deduped[idx].activo) {
-                    deduped[idx] = deduped[idx].copy(activo = true)
+                val existing = deduped[idx]
+                if (normalizedItem.version > existing.version || (normalizedItem.activo && !existing.activo)) {
+                    deduped[idx] = normalizedItem
                 }
             }
         }
 
         if (cachedJson == null) {
-            db.saveGestionItems(negocioId, "configuracion_tallas", ScreenArgs.json.encodeToString(deduped))
+            db.saveGestionItems(userId, negocioId, "configuracion_tallas", ScreenArgs.json.encodeToString(deduped))
         }
 
         return deduped
+    }
+
+    suspend fun refreshRemote(context: Context, negocioId: Long): List<TallaConfigItem> {
+        val db = DajhoDatabase.getInstance(context)
+        val userId = BusinessSession.localUserId ?: "local"
+
+        if (context.hasInternetConnection()) {
+            try {
+                val remoteList = SupabaseModule.client.postgrest.rpc(
+                    "obtener_tallas_config",
+                    buildJsonObject { put("p_negocio", negocioId) }
+                ).decodeAs<List<TallaConfigItem>>()
+
+                if (remoteList.isNotEmpty()) {
+                    val localList = loadSizes(context, negocioId)
+                    val merged = mergeSizes(localList, remoteList)
+                    val jsonStr = ScreenArgs.json.encodeToString(merged)
+                    db.saveGestionItems(userId, negocioId, "configuracion_tallas", jsonStr)
+                    return merged
+                }
+            } catch (_: Exception) {
+                // Remote RPC not yet deployed or temporary network issue; retain local
+            }
+        }
+        return loadSizes(context, negocioId)
+    }
+
+    private fun mergeSizes(local: List<TallaConfigItem>, remote: List<TallaConfigItem>): List<TallaConfigItem> {
+        val map = local.associateBy { "${it.tipo.lowercase()}:${ClothingFootwearHelper.normalizeTalla(it.nombre).lowercase()}" }.toMutableMap()
+        remote.forEach { rem ->
+            val key = "${rem.tipo.lowercase()}:${ClothingFootwearHelper.normalizeTalla(rem.nombre).lowercase()}"
+            val loc = map[key]
+            if (loc == null || rem.version >= loc.version) {
+                map[key] = rem
+            }
+        }
+        return map.values.toList()
     }
 
     fun saveSizes(context: Context, negocioId: Long, items: List<TallaConfigItem>, ownerId: String) {
         require(BusinessSession.localUserId == ownerId) {"La cuenta cambió; vuelve a abrir la configuración"}
         require(BusinessSession.cachedFor(ownerId)?.any {it.negocio_id == negocioId && it.rol == "propietario"} == true) {"Solo el propietario puede configurar tallas"}
         require(items.all {it.negocio_id == negocioId && it.tipo in setOf("ropa", "calzado") && it.nombre.isNotBlank()}) {"Revisa el negocio y el tipo de las tallas"}
+
         val db = DajhoDatabase.getInstance(context)
         val jsonStr = ScreenArgs.json.encodeToString(items)
-        db.saveGestionItems(negocioId, "configuracion_tallas", jsonStr)
+        db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
+
+        // Enqueue individual custom size config changes for remote sync
+        items.forEach { item ->
+            val requestId = UUID.nameUUIDFromBytes("${ownerId}:${negocioId}:${item.tipo}:${ClothingFootwearHelper.normalizeTalla(item.nombre)}".toByteArray()).toString()
+            val payload = buildJsonObject {
+                put("p_negocio", negocioId)
+                put("p_solicitud", requestId)
+                put("p_tipo", item.tipo.lowercase())
+                put("p_nombre", ClothingFootwearHelper.normalizeTalla(item.nombre))
+                put("p_activo", item.activo)
+                put("p_orden", item.orden)
+                put("p_version", item.version)
+            }
+            SyncManager.enqueueAndTrySync(context, negocioId, "guardar_talla_config", payload, requestId)
+        }
     }
 
     fun addSize(context: Context, negocioId: Long, tipo: String, nombreInput: String, ownerId: String): Boolean {
@@ -142,7 +202,8 @@ object SizeCatalogRepository {
         if (current.any { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }) {
             val index = current.indexOfFirst { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }
             if (index >= 0) {
-                current[index] = current[index].copy(activo = true)
+                val existing = current[index]
+                current[index] = existing.copy(activo = true, version = existing.version + 1)
             }
         } else {
             current.add(
@@ -151,7 +212,8 @@ object SizeCatalogRepository {
                     tipo = tipoNorm,
                     nombre = norm,
                     activo = true,
-                    orden = current.size + 1
+                    orden = current.size + 1,
+                    version = 1
                 )
             )
         }
@@ -164,7 +226,8 @@ object SizeCatalogRepository {
         val current = loadSizes(context, negocioId).toMutableList()
         val index = current.indexOfFirst { it.id == itemId }
         if (index >= 0) {
-            current[index] = current[index].copy(activo = active)
+            val existing = current[index]
+            current[index] = existing.copy(activo = active, version = existing.version + 1)
             saveSizes(context, negocioId, current, ownerId)
         }
     }
@@ -174,7 +237,7 @@ object SizeCatalogRepository {
         val tipoNorm = tipo.lowercase()
         val updated = current.map { item ->
             if (item.tipo.lowercase() == tipoNorm) {
-                item.copy(activo = active)
+                item.copy(activo = active, version = item.version + 1)
             } else {
                 item
             }
@@ -186,10 +249,10 @@ object SizeCatalogRepository {
         val list = mutableListOf<TallaConfigItem>()
         var order = 1
         DEFAULT_ROPA.forEach {
-            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "ropa", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++))
+            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "ropa", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++, version = 1))
         }
         DEFAULT_CALZADO.forEach {
-            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "calzado", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++))
+            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "calzado", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++, version = 1))
         }
         return list
     }

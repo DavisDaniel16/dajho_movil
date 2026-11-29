@@ -29,6 +29,7 @@ Documentación técnica del modelo relacional en la nube (**Supabase PostgreSQL*
 | `cuenta_pagar` / `pago_proveedor` | Cuentas por pagar e historial de pagos a proveedores. | `id (bigint)` | Habilitado por negocio (Propietario) |
 | `solicitud_operacion` | Registro idempotente de solicitudes procesadas. | `solicitud (uuid)` | Habilitado por usuario/negocio |
 | `alta_empleado` | Reserva e historial de alta de empleados con Edge Function. | `solicitud (uuid)` | Restringido a `service_role` |
+| `configuracion_talla` *(Preparado SQL local `20261203_configuracion_tallas.sql`)* | Preferencias de tallas activas/personalizadas por negocio (`ropa` / `calzado`). | `id (uuid)` | Habilitado por negocio (`propietario` escribe) |
 
 ---
 
@@ -39,6 +40,8 @@ Documentación técnica del modelo relacional en la nube (**Supabase PostgreSQL*
 - `editar_empleado_operacion(p_negocio, p_solicitud, p_datos)`: Asigna o desasigna sucursales y actualiza el estado y límite de descuento de un empleado.
 - `contexto_sucursales(p_negocio)`: Retorna la sucursal predeterminada y el listado de sucursales permitidas para la sesión activa.
 - `catalogo_sucursal(p_negocio, p_sucursal, p_busqueda, ...)`: Consulta optimizada del catálogo de productos y existencias filtradas por sucursal.
+- `guardar_talla_config(p_negocio, p_solicitud, p_tipo, p_nombre, p_activo, p_orden, p_version)` *(Preparado SQL local)*: Registro idempotente de la configuración de tallas del negocio.
+- `obtener_tallas_config(p_negocio)` *(Preparado SQL local)*: Recuperación remota del catálogo de tallas configuradas por el negocio.
 
 ---
 

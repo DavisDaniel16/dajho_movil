@@ -16,13 +16,13 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 - **Cobro e Idempotencia**: Diálogo de cobro, comprobante visual de venta (`ReceiptImageGenerator`), idempotencia por UUID (`solicitud_operacion`).
 - **Control de Acceso por Rol**: Interfaz adaptativa que oculta módulos administrativos a vendedores.
 
-### 🟡 Parcialmente Implementado / Pendiente de Despliegue Remoto
+### 🟡 Implementado Localmente / Pendiente de Despliegue Remoto
+- **Persistencia Remota de Tallas Personalizadas por Negocio (Fase 44)**:
+  - *Estado*: Implementado cliente Kotlin (`SizeCatalogRepository.refreshRemote`, `saveSizes`) aislado por `user_id` y `negocio_id` en SQLite. Script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla` y RPCs `guardar_talla_config` / `obtener_tallas_config`) preparado en `supabase/migrations/`.
+  - *Pendiente*: Despliegue del script SQL en el servidor remoto de Supabase (requiere autorización previa).
 - **Script de Desasignación de Sucursales (`20261202_desasignar_sucursal_empleado.sql`)**:
   - *Estado*: Preparado localmente en `supabase/migrations/`.
   - *Pendiente*: Despliegue en el servidor remoto de Supabase (requiere autorización previa).
-- **Persistencia de Tallas Personalizadas**:
-  - *Estado*: Persiste localmente en SQLite por negocio y descubre tallas desde las variantes del catálogo.
-  - *Pendiente*: Módulo de servidor dedicado en `guardar_catalogo`.
 
 ### 🔴 Pendiente (Próximas Fases)
 - **Fase 3: Correcciones técnicas, seguridad e integridad de datos**:

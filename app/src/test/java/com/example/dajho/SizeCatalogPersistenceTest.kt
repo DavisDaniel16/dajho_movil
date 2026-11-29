@@ -20,8 +20,8 @@ class SizeCatalogPersistenceTest {
         try {
             val items=listOf(TallaConfigItem(id="size-38",negocio_id=business,tipo="calzado",nombre="38"))
             val result=runCatching {SizeCatalogRepository.saveSizes(context,business,items,owner)}
-            assertTrue(db.readPending().none {it.ownerId==owner && it.negocioId==business})
             assertTrue("Saving local size preferences failed: ${result.exceptionOrNull()}", result.isSuccess)
+            assertTrue(db.readPending().none {it.tipo == "guardar_catalogo"})
             assertEquals(items,SizeCatalogRepository.loadSizes(context,business))
         } finally {
             db.writableDatabase.delete("pending_sync","owner_id=? AND negocio_id=?",arrayOf(owner,business.toString()))

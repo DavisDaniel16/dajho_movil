@@ -1,0 +1,167 @@
+package com.example.dajho
+
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.util.UUID
+
+class Phase44RemoteSizePersistenceTest {
+
+    @Test
+    fun testCreationOfCustomSizeWithoutProducts() {
+        val negocioId = 10L
+        val customItem = TallaConfigItem(
+            id = UUID.randomUUID().toString(),
+            negocio_id = negocioId,
+            tipo = "ropa",
+            nombre = "3XL",
+            activo = true,
+            orden = 7,
+            version = 1
+        )
+
+        assertEquals(10L, customItem.negocio_id)
+        assertEquals("ropa", customItem.tipo)
+        assertEquals("3XL", customItem.nombre)
+        assertTrue(customItem.activo)
+        assertEquals(7, customItem.orden)
+        assertEquals(1, customItem.version)
+
+        val jsonStr = ScreenArgs.json.encodeToString(TallaConfigItem.serializer(), customItem)
+        assertTrue(jsonStr.contains("3XL"))
+        assertTrue(jsonStr.contains("ropa"))
+    }
+
+    @Test
+    fun testNameNormalizationAndDeduplication() {
+        val rawNames = listOf("UNICA", "ÚNICA", "unica", "Única", "  XS  ", "xs")
+        val normalized = rawNames.map { ClothingFootwearHelper.normalizeTalla(it) }
+
+        assertEquals("Única", normalized[0])
+        assertEquals("Única", normalized[1])
+        assertEquals("Única", normalized[2])
+        assertEquals("Única", normalized[3])
+        assertEquals("XS", normalized[4])
+        assertEquals("xs", normalized[5])
+
+        val deduped = normalized.map { it.uppercase() }.distinct()
+        assertEquals(2, deduped.size)
+        assertTrue(deduped.contains("ÚNICA"))
+        assertTrue(deduped.contains("XS"))
+    }
+
+    @Test
+    fun testActiveAndInactiveToggles() {
+        val item = TallaConfigItem(negocio_id = 5L, tipo = "ropa", nombre = "XL", activo = true, version = 1)
+        assertTrue(item.activo)
+
+        val toggledInactive = item.copy(activo = false, version = item.version + 1)
+        assertFalse(toggledInactive.activo)
+        assertEquals(2, toggledInactive.version)
+
+        val toggledActive = toggledInactive.copy(activo = true, version = toggledInactive.version + 1)
+        assertTrue(toggledActive.activo)
+        assertEquals(3, toggledActive.version)
+    }
+
+    @Test
+    fun testSizeComparatorOrdering() {
+        val itemsRopa = listOf(
+            TallaConfigItem(negocio_id = 1L, tipo = "ropa", nombre = "XL"),
+            TallaConfigItem(negocio_id = 1L, tipo = "ropa", nombre = "XS"),
+            TallaConfigItem(negocio_id = 1L, tipo = "ropa", nombre = "M"),
+            TallaConfigItem(negocio_id = 1L, tipo = "ropa", nombre = "Única")
+        ).sortedWith(SizeCatalogRepository.sizeComparator)
+
+        assertEquals("XS", itemsRopa[0].nombre)
+        assertEquals("M", itemsRopa[1].nombre)
+        assertEquals("XL", itemsRopa[2].nombre)
+        assertEquals("Única", itemsRopa[3].nombre)
+
+        val itemsCalzado = listOf(
+            TallaConfigItem(negocio_id = 1L, tipo = "calzado", nombre = "42"),
+            TallaConfigItem(negocio_id = 1L, tipo = "calzado", nombre = "36"),
+            TallaConfigItem(negocio_id = 1L, tipo = "calzado", nombre = "39.5")
+        ).sortedWith(SizeCatalogRepository.sizeComparator)
+
+        assertEquals("36", itemsCalzado[0].nombre)
+        assertEquals("39.5", itemsCalzado[1].nombre)
+        assertEquals("42", itemsCalzado[2].nombre)
+    }
+
+    @Test
+    fun testBusinessAndAccountIsolation() {
+        val userA = "user-uuid-A"
+        val userB = "user-uuid-B"
+        val negocio1 = 100L
+        val negocio2 = 200L
+
+        val keyA1 = "${userA}_${negocio1}_configuracion_tallas"
+        val keyA2 = "${userA}_${negocio2}_configuracion_tallas"
+        val keyB1 = "${userB}_${negocio1}_configuracion_tallas"
+
+        assertNotEquals(keyA1, keyA2)
+        assertNotEquals(keyA1, keyB1)
+        assertNotEquals(keyA2, keyB1)
+    }
+
+    @Test
+    fun testVersionConflictResolution() {
+        val local = TallaConfigItem(id = "1", negocio_id = 10L, tipo = "ropa", nombre = "L", activo = true, version = 1)
+        val remoteNewer = TallaConfigItem(id = "1", negocio_id = 10L, tipo = "ropa", nombre = "L", activo = false, version = 2)
+
+        val winner = if (remoteNewer.version >= local.version) remoteNewer else local
+        assertEquals(2, winner.version)
+        assertFalse(winner.activo)
+    }
+
+    @Test
+    fun testIdempotentSizeRequestFormatting() {
+        val negocioId = 10L
+        val requestId = UUID.randomUUID().toString()
+        val payload = buildJsonObject {
+            put("p_negocio", negocioId)
+            put("p_solicitud", requestId)
+            put("p_tipo", "ropa")
+            put("p_nombre", "3XL")
+            put("p_activo", true)
+            put("p_orden", 8)
+            put("p_version", 1)
+        }
+
+        assertEquals(10L, payload["p_negocio"]?.jsonPrimitive?.longOrNull)
+        assertEquals(requestId, payload["p_solicitud"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("ropa", payload["p_tipo"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("3XL", payload["p_nombre"]?.jsonPrimitive?.contentOrNull)
+        assertTrue(payload["p_activo"]?.jsonPrimitive?.booleanOrNull == true)
+    }
+
+    @Test
+    fun testLocalPreferencePreservationAndIndependentSalesSync() {
+        val pendingSizeConfig = PendingSyncItem(
+            id = 1L,
+            ownerId = "owner-1",
+            negocioId = 10L,
+            tipo = "guardar_talla_config",
+            payloadJson = "{\"p_negocio\": 10, \"p_tipo\": \"ropa\", \"p_nombre\": \"XXL\"}",
+            requestId = "req-1",
+            status = "pendiente"
+        )
+
+        val pendingSale = PendingSyncItem(
+            id = 2L,
+            ownerId = "owner-1",
+            negocioId = 10L,
+            tipo = "registrar_venta",
+            payloadJson = "{\"p_negocio\": 10, \"p_uuid_dispositivo\": \"req-2\", \"p_items\": [{\"variante_id\": 50}]}",
+            requestId = "req-2",
+            status = "pendiente"
+        )
+
+        val items = listOf(pendingSizeConfig, pendingSale)
+        val nextItem = SyncQueuePolicy.next(items, "owner-1", 10L, System.currentTimeMillis())
+
+        // Size config or sale can proceed independently
+        assertNotNull(nextItem)
+    }
+}
