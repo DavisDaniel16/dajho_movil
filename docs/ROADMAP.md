@@ -17,9 +17,9 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 - **Control de Acceso por Rol**: Interfaz adaptativa que oculta módulos administrativos a vendedores.
 
 ### 🟡 Implementado Localmente / Pendiente de Despliegue Remoto
-- **Persistencia Remota, Concurrencia Optimista e Idempotencia Estricta de Tallas (Fases 44 a 44.7.1)**:
-  - *Estado*: Cliente Kotlin (`SizeCatalogRepository`, `DajhoDatabase`, `SyncManager`) endurecido con función de validación fina de respuestas RPC (`validateSizeConfigResponse`), identidad de usuario inmutable (`loadSizesForUser`), consolidación restringida a solicitudes no intentadas (`attempts == 0`), fusión sensible a cambios pendientes, contrato de versiones confirmadas (`p_version = 0` creación, `p_version = version` actualización), aislamiento por `(userId, negocioId)`, y desarticulación de bloqueos en `SyncQueuePolicy`. Script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla`, contrato de versiones 0/N, respuestas de conflicto JSON, idempotencia estricta por payload en `solicitud_operacion`, revokes de escritura directa y RLS) corregido y preparado en `supabase/migrations/`.
-  - *Pendiente*: Despliegue del script SQL en el servidor remoto de Supabase (requiere autorización previa).
+- **Persistencia Remota e Integración de Tallas (Fases 44 a 44.7.2)**:
+  - *Estado*: Implementación parcial conservada; integración remota suspendida mediante bandera `ENABLE_REMOTE_SIZE_SYNC = false`. La gestión local de tallas en SQLite funciona con aislamiento estricto por `(userId, negocioId)`. Script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla`, RPCs `guardar_talla_config` / `obtener_tallas_config`, contrato de versiones 0/N e idempotencia estricta por payload) corregido y preparado en `supabase/migrations/`.
+  - *Pendiente*: Despliegue del script SQL en Supabase remoto, validación completa de UUID/orden, encadenamiento de solicitudes, confirmación remota de operaciones, conciliación histórica y validación cruzada entre cuentas.
 - **Script de Desasignación de Sucursales (`20261202_desasignar_sucursal_empleado.sql`)**:
   - *Estado*: Preparado localmente en `supabase/migrations/`.
   - *Pendiente*: Despliegue en el servidor remoto de Supabase (requiere autorización previa).

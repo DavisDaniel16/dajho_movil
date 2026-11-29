@@ -6,6 +6,18 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.7.2] - Estabilización local y suspensión preventiva de sincronización remota de tallas
+- **Interruptor Centralizado de Sincronización Remota (`SizeCatalogRepository.kt`)**:
+  - Incorporado `ENABLE_REMOTE_SIZE_SYNC = false` desactivado por defecto.
+  - La gestión de tallas personalizadas opera 100% en almacenamiento local SQLite aislado por `(userId, negocioId)`.
+  - Se suspenden solicitudes a las RPCs remotas (`guardar_talla_config`, `obtener_tallas_config`) hasta la previa autorización y despliegue del script de migración SQL.
+- **Sincronización Independiente de Ventas (`SyncQueuePolicy.kt`)**:
+  - `SyncQueuePolicy.next` omite solicitudes de tallas cuando la bandera remota está inactiva, permitiendo que ventas (`registrar_venta`), gastos, abonos y compras continúen sincronizándose sin interrupción.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de prueba para la bandera de sincronización y paso de **224 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.7.1] - Cierre de bloqueos de confirmación e integridad de tallas
 - **Función de Validación Fina `validateSizeConfigResponse` (`SyncManager.kt`)**:
   - Implementación de `validateSizeConfigResponse` en `SyncManager`: valida `conflicto == false`, UUID devuelto válido, negocio coincidente, tipo y nombre normalizados, estado activo coincidente y versión servida coherente (`p_version + 1` o `1`).

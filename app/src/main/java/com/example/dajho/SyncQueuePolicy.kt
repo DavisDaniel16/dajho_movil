@@ -26,6 +26,7 @@ object SyncQueuePolicy {
         val blocked=mutableSetOf<String>()
         for(item in items.filter {it.ownerId==owner && it.negocioId==business}.sortedBy {it.id}) {
             if(isLocalSizePreference(item)) continue
+            if(!SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC && item.tipo == "guardar_talla_config") continue
             val resources=resources(item)
             val dependsOnBlocked=ALL in blocked || (blocked.isNotEmpty() && ALL in resources) || resources.any {it in blocked}
             val ready=item.status !in setOf("requiere_revision","identidad_pendiente") && item.nextRetry<=now

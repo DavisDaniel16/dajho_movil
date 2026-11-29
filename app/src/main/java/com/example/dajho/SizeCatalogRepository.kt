@@ -21,6 +21,14 @@ data class TallaConfigItem(
 
 object SizeCatalogRepository {
 
+    /**
+     * Centralized Feature Flag for Remote Size Sync.
+     * Set to FALSE by default until the remote Supabase migration (20261203_configuracion_tallas.sql)
+     * is authorized and deployed on the remote backend.
+     */
+    @Volatile
+    var ENABLE_REMOTE_SIZE_SYNC: Boolean = false
+
     val DEFAULT_ROPA = listOf("XS", "S", "M", "L", "XL", "XXL", "Única")
     val DEFAULT_CALZADO = (34..45).map { it.toString() }
 
@@ -138,11 +146,17 @@ object SizeCatalogRepository {
     }
 
     suspend fun refreshRemote(context: Context, negocioId: Long): List<TallaConfigItem> {
-        val db = DajhoDatabase.getInstance(context)
         val capturedUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
         if (capturedUserId.isNullOrBlank()) {
             return emptyList()
         }
+
+        // If remote size sync feature flag is disabled, return local sizes immediately without network RPC calls
+        if (!ENABLE_REMOTE_SIZE_SYNC) {
+            return loadSizesForUser(context, capturedUserId, negocioId)
+        }
+
+        val db = DajhoDatabase.getInstance(context)
 
         if (context.hasInternetConnection()) {
             try {
@@ -153,7 +167,7 @@ object SizeCatalogRepository {
 
                 val currentUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
                 if (currentUserId != capturedUserId) {
-                    // Session changed mid-operation; discard remote result completely to prevent cross-account leakage
+                    // Session changed mid-operation; discard remote result to prevent cross-account leakage
                     return emptyList()
                 }
 
@@ -225,55 +239,57 @@ object SizeCatalogRepository {
         db.atomic {
             db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
 
-            val pendingList = db.readPending().filter {
-                it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config" && it.status == "pendiente" && it.attempts == 0
-            }
-
-            syncItems.forEach { item ->
-                val normName = ClothingFootwearHelper.normalizeTalla(item.nombre)
-                val existingPending = pendingList.firstOrNull { p ->
-                    runCatching {
-                        val payload = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
-                        val pTipo = payload["p_tipo"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
-                        val pNombre = payload["p_nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        pTipo == item.tipo.lowercase() && ClothingFootwearHelper.normalizeTalla(pNombre).equals(normName, ignoreCase = true)
-                    }.getOrDefault(false)
+            if (ENABLE_REMOTE_SIZE_SYNC) {
+                val pendingList = db.readPending().filter {
+                    it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config" && it.status == "pendiente" && it.attempts == 0
                 }
 
-                var updated = false
-                if (existingPending != null) {
-                    val updatedPayload = buildJsonObject {
-                        put("p_negocio", negocioId)
-                        put("p_solicitud", existingPending.requestId)
-                        put("p_tipo", item.tipo.lowercase())
-                        put("p_nombre", normName)
-                        put("p_activo", item.activo)
-                        put("p_orden", item.orden)
-                        put("p_version", item.version)
+                syncItems.forEach { item ->
+                    val normName = ClothingFootwearHelper.normalizeTalla(item.nombre)
+                    val existingPending = pendingList.firstOrNull { p ->
+                        runCatching {
+                            val payload = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
+                            val pTipo = payload["p_tipo"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
+                            val pNombre = payload["p_nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                            pTipo == item.tipo.lowercase() && ClothingFootwearHelper.normalizeTalla(pNombre).equals(normName, ignoreCase = true)
+                        }.getOrDefault(false)
                     }
-                    val rows = db.updatePendingPayload(existingPending.id, ownerId, negocioId, "guardar_talla_config", updatedPayload.toString())
-                    if (rows > 0) {
-                        updated = true
-                    }
-                }
 
-                if (!updated) {
-                    val requestId = UUID.randomUUID().toString()
-                    val payload = buildJsonObject {
-                        put("p_negocio", negocioId)
-                        put("p_solicitud", requestId)
-                        put("p_tipo", item.tipo.lowercase())
-                        put("p_nombre", normName)
-                        put("p_activo", item.activo)
-                        put("p_orden", item.orden)
-                        put("p_version", item.version)
+                    var updated = false
+                    if (existingPending != null) {
+                        val updatedPayload = buildJsonObject {
+                            put("p_negocio", negocioId)
+                            put("p_solicitud", existingPending.requestId)
+                            put("p_tipo", item.tipo.lowercase())
+                            put("p_nombre", normName)
+                            put("p_activo", item.activo)
+                            put("p_orden", item.orden)
+                            put("p_version", item.version)
+                        }
+                        val rows = db.updatePendingPayload(existingPending.id, ownerId, negocioId, "guardar_talla_config", updatedPayload.toString())
+                        if (rows > 0) {
+                            updated = true
+                        }
                     }
-                    db.insertOwnedPending(negocioId, "guardar_talla_config", payload.toString(), requestId, ownerId, "{\"no_local_effects\":true}")
+
+                    if (!updated) {
+                        val requestId = UUID.randomUUID().toString()
+                        val payload = buildJsonObject {
+                            put("p_negocio", negocioId)
+                            put("p_solicitud", requestId)
+                            put("p_tipo", item.tipo.lowercase())
+                            put("p_nombre", normName)
+                            put("p_activo", item.activo)
+                            put("p_orden", item.orden)
+                            put("p_version", item.version)
+                        }
+                        db.insertOwnedPending(negocioId, "guardar_talla_config", payload.toString(), requestId, ownerId, "{\"no_local_effects\":true}")
+                    }
                 }
             }
         }
 
-        if (syncItems.isNotEmpty()) {
+        if (ENABLE_REMOTE_SIZE_SYNC && syncItems.isNotEmpty()) {
             SyncManager.notifyChanged()
             SyncManager.triggerSync(context)
         }

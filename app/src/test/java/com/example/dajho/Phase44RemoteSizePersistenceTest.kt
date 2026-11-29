@@ -55,6 +55,50 @@ class Phase44RemoteSizePersistenceTest {
     }
 
     @Test
+    fun testDisabledRemoteSyncFeatureFlag() {
+        val context = RuntimeEnvironment.getApplication()
+        val negocioId = 999L
+        val owner = "flag-owner"
+
+        BusinessSession.restore(owner, NegocioUsuarioDto(negocio_id = negocioId, rol = "propietario", usuario_id = owner))
+
+        val originalFlag = SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC
+        SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC = false
+
+        try {
+            // Local size addition works 100% locally
+            val added = SizeCatalogRepository.addSize(context, negocioId, "ropa", "5XL", owner)
+            assertTrue(added)
+
+            // Sizes load locally
+            val localSizes = SizeCatalogRepository.loadSizes(context, negocioId)
+            assertTrue(localSizes.any { it.nombre == "5XL" })
+
+            // No guardar_talla_config request is enqueued into pending_sync when flag is false
+            val db = DajhoDatabase.getInstance(context)
+            val pending = db.readPending().filter { it.ownerId == owner && it.negocioId == negocioId && it.tipo == "guardar_talla_config" }
+            assertEquals("No remote sync requests enqueued when ENABLE_REMOTE_SIZE_SYNC is false", 0, pending.size)
+
+            // Independent sales queue items proceed through SyncQueuePolicy.next
+            val pendingSale = PendingSyncItem(
+                id = 2L,
+                ownerId = owner,
+                negocioId = negocioId,
+                tipo = "registrar_venta",
+                payloadJson = "{\"p_negocio\": 999, \"p_uuid_dispositivo\": \"req-sale-1\", \"p_items\": [{\"variante_id\": 50}]}",
+                requestId = "req-sale-1",
+                status = "pendiente"
+            )
+            val next = SyncQueuePolicy.next(listOf(pendingSale), owner, negocioId, System.currentTimeMillis())
+            assertNotNull("Sales sync continues normally when remote size sync is disabled", next)
+            assertEquals("registrar_venta", next?.tipo)
+        } finally {
+            SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC = originalFlag
+            BusinessSession.clear()
+        }
+    }
+
+    @Test
     fun testConsecutiveOfflineModificationsConsolidatePendingSyncItem() {
         val context = RuntimeEnvironment.getApplication()
         val db = DajhoDatabase.getInstance(context)
@@ -62,6 +106,8 @@ class Phase44RemoteSizePersistenceTest {
         val owner = "consecutive-owner"
 
         BusinessSession.restore(owner, NegocioUsuarioDto(negocio_id = negocioId, rol = "propietario", usuario_id = owner))
+        val originalFlag = SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC
+        SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC = true
 
         try {
             // First offline modification: add custom size "4XL"
@@ -82,6 +128,7 @@ class Phase44RemoteSizePersistenceTest {
             assertEquals("Original request ID preserved during consecutive offline edit", originalRequestId, pending2.first().requestId)
             assertTrue(pending2.first().payloadJson.contains("\"p_activo\":false"))
         } finally {
+            SizeCatalogRepository.ENABLE_REMOTE_SIZE_SYNC = originalFlag
             db.writableDatabase.delete("pending_sync", "owner_id=? AND negocio_id=?", arrayOf(owner, negocioId.toString()))
             db.writableDatabase.delete("gestion", "id=?", arrayOf("${owner}_${negocioId}_configuracion_tallas"))
             BusinessSession.clear()
