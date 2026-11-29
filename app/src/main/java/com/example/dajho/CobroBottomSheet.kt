@@ -71,14 +71,9 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
     private var saleOwner:String?=null
     override fun onCreate(state:Bundle?) {super.onCreate(state);saleBranch=state?.getLong("sale_branch")?.takeIf {it>0};userNegocioId=state?.getLong("sale_business")?.takeIf {it>0};saleOwner=state?.getString("sale_owner")}
 
-    private lateinit var internalNote:TextInputEditText
-    private var buyerWarningAccepted = false
     private val splitPayments = mutableListOf<PaymentPart>()
     private lateinit var splitSummary: TextView
-    private lateinit var qrButton: MaterialButton
-    private lateinit var mixedButton: MaterialButton
-    private lateinit var etNotaPreimpresa: TextInputEditText
-    private lateinit var etIdentificacionComprador: TextInputEditText
+    private lateinit var paymentUi: CheckoutPaymentUi
 
     private var metodoPagoSeleccionado: String = "Efectivo"
     private var totalCalculado: Double = 0.0
@@ -94,7 +89,7 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        return fixedRetailFooter(inflater.inflate(R.layout.bottom_sheet_cobro, container, false),R.id.btnConfirmarVenta)
+        return inflater.inflate(R.layout.bottom_sheet_cobro, container, false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -117,16 +112,16 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
 
         layoutFiado = view.findViewById(R.id.layoutFiado)
         btnSeleccionarCliente = view.findViewById(R.id.btnSeleccionarCliente)
-        etAbonoInicial = android.widget.EditText(requireContext()).apply {
-            hint = "Abono inicial en efectivo (opcional)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            id = R.id.etAbonoInicial
+        etAbonoInicial = view.findViewById(R.id.etAbonoInicial)
+        etVencimiento = view.findViewById(R.id.etVencimientoFiado)
+        paymentUi = CheckoutPaymentUi(view)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view) { root, insets ->
+            val bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            val keyboard=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
+            root.setPadding(bars.left,bars.top,bars.right,maxOf(bars.bottom,keyboard.bottom))
+            insets
         }
-        etVencimiento = android.widget.EditText(requireContext()).apply {
-            hint = "Vencimiento AAAA-MM-DD (opcional)"; id = R.id.etVencimientoFiado
-        }
-        layoutFiado.addView(etAbonoInicial)
-        layoutFiado.addView(etVencimiento)
+        androidx.core.view.ViewCompat.requestApplyInsets(view)
         metodoPagoSeleccionado = savedInstanceState?.getString("metodo") ?: "Efectivo"
         clienteSeleccionadoId = savedInstanceState?.getLong("cliente")?.takeIf { it > 0 } ?: arguments?.getLong("document_client")?.takeIf {it>0}
         clienteSeleccionadoNombre = savedInstanceState?.getString("cliente_nombre") ?: arguments?.getString("document_client_name")
@@ -171,7 +166,7 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
         // Selección de Métodos de Pago
         btnEfectivo.setOnClickListener { seleccionarMetodo("Efectivo") }
         btnTransferencia.text="Transferencia"
-        btnTransferencia.setOnClickListener { seleccionarMetodo("Transferencia / QR") }
+        btnTransferencia.setOnClickListener { seleccionarMetodo("Transferencia") }
         btnFiado.setOnClickListener { seleccionarMetodo("Fiado") }
 
         // Seleccionar cliente mediante ClientesBottomSheet
@@ -203,6 +198,7 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
                     clienteSeleccionadoId = id
                     clienteSeleccionadoNombre = nombre
                     btnSeleccionarCliente.text = "Cliente: $nombre"
+                    updateSplitSummary()
                 }
             }
 
@@ -228,59 +224,8 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
 
     private fun seleccionarMetodo(metodo: String) {
         metodoPagoSeleccionado = metodo
-        actualizarEstilosBotones(metodo)
+        paymentUi.show(metodo)
         updateSplitSummary()
-
-        when (metodo) {
-            "Mixto" -> {
-                layoutEfectivo.visibility = View.GONE
-                layoutReferencia.visibility = View.GONE
-                layoutFiado.visibility = View.GONE
-            }
-            "Efectivo" -> {
-                layoutEfectivo.visibility = View.VISIBLE
-                layoutReferencia.visibility = View.GONE
-                layoutFiado.visibility = View.GONE
-            }
-            "Transferencia", "QR", "Transferencia / QR" -> {
-                layoutEfectivo.visibility = View.GONE
-                layoutReferencia.visibility = View.VISIBLE
-                layoutFiado.visibility = View.GONE
-            }
-            "Fiado" -> {
-                layoutEfectivo.visibility = View.GONE
-                layoutReferencia.visibility = View.GONE
-                layoutFiado.visibility = View.VISIBLE
-            }
-        }
-    }
-
-    private fun actualizarEstilosBotones(metodoSeleccionado: String) {
-        val colorSelected = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.treinta_green)
-        val colorWhite = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.white)
-        val colorGrayText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary)
-        val colorGrayStroke = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline)
-        val colorTransparent = Color.TRANSPARENT
-
-        val botones = mapOf(
-            "Efectivo" to btnEfectivo,
-            "Transferencia / QR" to btnTransferencia,
-            "Fiado" to btnFiado
-        )
-
-        botones.forEach { (metodo, btn) ->
-            btn.isCheckable = true
-            btn.isChecked = metodo == metodoSeleccionado
-            if (metodo == metodoSeleccionado) {
-                btn.backgroundTintList = ColorStateList.valueOf(colorSelected)
-                btn.setTextColor(colorWhite)
-                btn.strokeColor = ColorStateList.valueOf(colorSelected)
-            } else {
-                btn.backgroundTintList = ColorStateList.valueOf(colorTransparent)
-                btn.setTextColor(colorGrayText)
-                btn.strokeColor = ColorStateList.valueOf(colorGrayStroke)
-            }
-        }
     }
 
     private fun confirmarVenta() {
@@ -312,24 +257,18 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
         val payments=try {PaymentDraft.validate(total,parts,clienteSeleccionadoId,java.time.LocalDate.parse(saleDeviceDate.take(10)))} catch(error:Exception) {
             AppFeedback.makeText(requireContext(),error.message ?: "Revisa los pagos",AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show();return
         }
-        val note=etNotaPreimpresa.text.toString().trim()
-        if(note.isNotBlank() && !note.matches(Regex("[0-9]{3}-[0-9]{3}-[0-9]{1,9}"))) {
-            etNotaPreimpresa.error="Usa establecimiento-punto-secuencial, por ejemplo 001-001-123";return
-        }
-        if(total>java.math.BigDecimal("200") && !buyerWarningAccepted) {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Identificación en tu nota física")
-                .setMessage("El total supera $200. Revisa la identificación del comprador y anótala en la nota de tu talonario. DAJHO solo conserva la referencia.")
-                .setNegativeButton("Revisar",null).setPositiveButton("Continuar") {_,_ -> buyerWarningAccepted=true;confirmarVenta()}.show()
-            return
-        }
+        val discount = baseTotal() - total
+        val received = if (metodoPagoSeleccionado == "Efectivo") Money.amount(etMontoRecibido.text.toString()).toDouble() else null
+        val saleDate = saleDeviceDate
+        val customerId = clienteSeleccionadoId
+        val customerName = clienteSeleccionadoNombre
+        var locallySaved = false
         btnConfirmarVenta.isEnabled=false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val business=userNegocioId ?: getNegocioId() ?: error("Selecciona un negocio")
                 require(SyncManager.ownerFor(business)==saleOwner) {"La cuenta cambió"}
                 val db=DajhoDatabase.getInstance(requireContext())
-                val discount=Money.amount(etDescuento.text.toString().ifBlank {"0"})
                 val session=BusinessSession.current(requireContext()) ?: error("Selecciona un negocio")
                 require(BusinessSession.branchFor(business)==saleBranch) {"La sucursal cambió. Vuelve al carrito"}
                 require(session.negocio_id==business) {"El negocio cambió. Vuelve a abrir el cobro"}
@@ -343,10 +282,10 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
                 if(!db.hasLocalPending(business)) CashRegisterRepository.refresh(requireContext(),business)
                 require(db.isCajaAbierta(business)) {"Abre la caja desde Gestión del negocio antes de registrar la venta"}
                 val payload=buildJsonObject {
-                    put("_sucursal",requireNotNull(saleBranch));put("_nota",internalNote.text.toString().trim());put("p_negocio",business);put("p_uuid_dispositivo",saleRequestId);put("p_fecha_dispositivo",saleDeviceDate)
-                    put("p_cliente",clienteSeleccionadoId);put("p_nota_preimpresa",note.ifBlank {null})
-                    put("p_identificacion_comprador",etIdentificacionComprador.text.toString().trim().ifBlank {null})
-                    put("p_descuento",Money.json(Money.amount(etDescuento.text.toString().ifBlank {"0"})))
+                    put("_sucursal",requireNotNull(saleBranch));put("_nota","");put("p_negocio",business);put("p_uuid_dispositivo",saleRequestId);put("p_fecha_dispositivo",saleDate)
+                    put("p_cliente",customerId);put("p_nota_preimpresa",null as String?)
+                    put("p_identificacion_comprador",null as String?)
+                    put("p_descuento",Money.json(discount))
                     put("p_descuento_motivo",null as String?)
                     put("p_items",buildJsonArray {listaCarrito.forEach {item -> add(buildJsonObject {
                         put("variante_id",item.variante.id);put("cantidad",item.cantidad)
@@ -355,19 +294,39 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
                     freeConcept?.let {put("p_concepto",it);put("p_monto",Money.json(total))}
                     arguments?.getString("document_id")?.let {put("_documento",it)}
                 }
+                val credit = parts.filter { it.method == "fiado" }.fold(java.math.BigDecimal.ZERO) { sum, part -> sum + Money.amount(part.amount) }
+                val receipt = ReceiptImageGenerator.ReceiptData(
+                    businessName = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.removeSuffix(" ▾")?.trim().orEmpty().ifBlank { "Negocio" },
+                    branchName = BusinessSession.activeSucursalNombre ?: "Sucursal",
+                    referenceId = "LOCAL-$saleRequestId",
+                    dateTimeFormatted = DajhoDateFormatter.format(saleDate),
+                    customerName = customerName,
+                    sellerName = null,
+                    items = listaCarrito,
+                    total = total.toDouble(),
+                    paymentMethod = parts.joinToString(" · ") { "${it.method}: $${it.amount}" },
+                    amountPaid = received,
+                    changeOrBalance = if (credit.signum() > 0) credit.toDouble() else received?.minus(total.toDouble()),
+                    isCreditSale = credit.signum() > 0,
+                    discount = discount.toDouble(),
+                    freeConcept = freeConcept
+                )
                 db.saveSaleLocal(business,SyncManager.ownerFor(business),payload,total)
+                locallySaved = true
+                parentFragmentManager.setFragmentResult("request_venta_exitosa", android.os.Bundle().apply { putBoolean("exito", true) })
                 SyncManager.notifyChanged();SyncManager.triggerSync(requireContext())
-                parentFragmentManager.setFragmentResult("request_venta_exitosa",bundleOf("exito" to true))
-                AppFeedback.makeText(requireContext(),"Venta guardada en el dispositivo. Consulta su estado en Sincronización.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Resumen de venta")
-                    .setMessage("Total: $${total.toPlainString()}\n"+parts.joinToString("\n") {"${it.method}: $${it.amount}"}+"\nNota física: ${note.ifBlank {"Sin referencia"}}\nEste resumen no es un comprobante de venta.")
-                    .setPositiveButton("Cerrar",null).show()
+                AppFeedback.makeText(requireContext(), "Venta guardada. La sincronización es automática al tener conexión.", AppFeedback.LENGTH_LONG, AppFeedback.Kind.PENDING).show()
+                VentaExitosaBottomSheet.create(receipt).show(parentFragmentManager, "venta_exitosa")
                 dismiss()
             } catch(error:Exception) {
                 if(error is kotlinx.coroutines.CancellationException) throw error
-                btnConfirmarVenta.isEnabled=true
-                AppFeedback.makeText(requireContext(),error.userMessage("guardar la venta"),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()
+                btnConfirmarVenta.isEnabled = !locallySaved
+                if (locallySaved) {
+                    AppFeedback.makeText(context, "La venta está guardada. No se pudo abrir el comprobante.", AppFeedback.LENGTH_LONG, AppFeedback.Kind.INFO).show()
+                    dismissAllowingStateLoss()
+                } else {
+                    AppFeedback.makeText(context,error.userMessage("guardar la venta"),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()
+                }
             }
         }
     }
@@ -376,70 +335,48 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
         saleRequestId=saved?.getString("sale_request") ?: java.util.UUID.randomUUID().toString()
         saleDeviceDate=saved?.getString("sale_date") ?: java.time.OffsetDateTime.now(java.time.ZoneId.of("America/Guayaquil")).toString()
         saved?.getString("split_payments")?.let {splitPayments.addAll(ScreenArgs.json.decodeFromString<List<PaymentPart>>(it))}
-        val methods=btnEfectivo.parent as LinearLayout
-        val content=methods.parent as LinearLayout
-        fun button(label:String,action:()->Unit)=MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {text=label;isAllCaps=false;setOnClickListener {action()}}
-        val extraMethods=LinearLayout(requireContext()).apply {orientation=LinearLayout.HORIZONTAL}
-        qrButton=button("QR") {seleccionarMetodo("QR")}.apply {isCheckable=true}
-        mixedButton=button("Pagos combinados") {seleccionarMetodo("Mixto");editSplitPayments()}.apply {isCheckable=true}
-        extraMethods.addView(qrButton,LinearLayout.LayoutParams(0,-2,1f));extraMethods.addView(mixedButton,LinearLayout.LayoutParams(0,-2,1f))
-        content.addView(extraMethods,content.indexOfChild(methods)+1)
-        splitSummary=TextView(requireContext()).apply {textSize=15f;setPadding(0,12,0,12);setTextColor(androidx.core.content.ContextCompat.getColor(context,R.color.text_secondary))}
-        content.addView(splitSummary,content.indexOfChild(methods)+1)
+        splitSummary=root.findViewById(R.id.tvPagosCombinados)
+        root.findViewById<MaterialButton>(R.id.btnPagoCombinado).setOnClickListener {seleccionarMetodo("Mixto")}
+        root.findViewById<MaterialButton>(R.id.btnAgregarPagoCombinado).setOnClickListener {editSplitPayments()}
         splitSummary.setOnClickListener {editSplitPayments()}
-        // A customer may also be associated with a fully paid sale.
-        (btnSeleccionarCliente.parent as ViewGroup).removeView(btnSeleccionarCliente)
-        content.addView(btnSeleccionarCliente,content.indexOfChild(methods))
-        btnSeleccionarCliente.isAllCaps=false
-        btnSeleccionarCliente.maxLines=2
-        btnSeleccionarCliente.contentDescription="Seleccionar cliente. Opcional para pagos completos y obligatorio para fiado."
-        if(clienteSeleccionadoId==null) btnSeleccionarCliente.text="Seleccionar cliente (opcional)"
-        fun input(label:String,id:Int,numeric:Boolean=false):TextInputEditText {
-            val box=com.google.android.material.textfield.TextInputLayout(requireContext()).apply {hint=label;setPadding(0,8,0,0)}
-            val field=TextInputEditText(box.context).apply {this.id=id;inputType=if(numeric) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT}
-            box.addView(field);content.addView(box,content.indexOfChild(btnConfirmarVenta));return field
+        etVencimiento.setOnClickListener {
+            RetailDateDialog.show(this,"sale_due",etVencimiento.text.toString().ifBlank {RetailDates.today().toString()},true)
         }
-        etNotaPreimpresa=input("Referencia de nota física: 001-001-123 (opcional)",R.id.etNotaFisica)
-        etIdentificacionComprador=input("Identificación del comprador (opcional)",R.id.etBuyerIdentification,true)
-        internalNote=input("Nota interna de la venta (opcional)",R.id.retailSaleNote).apply {filters=arrayOf(android.text.InputFilter.LengthFilter(1000))}
-        val dateButton=button("Fecha de venta: ${saleDeviceDate.take(10)}") {RetailDateDialog.show(this,"sale_calendar",saleDeviceDate.take(10))}
-        content.addView(dateButton)
-        childFragmentManager.setFragmentResultListener("sale_calendar",viewLifecycleOwner) {_,result ->
-            val date=java.time.LocalDate.parse(result.getString("date"));require(!date.isAfter(RetailDates.today()))
-            saleDeviceDate=date.atTime(12,0).atZone(java.time.ZoneId.of("America/Guayaquil")).toOffsetDateTime().toString();dateButton.text="Fecha de venta: $date"
-        }
-        etVencimiento.isFocusable=false;etVencimiento.hint="Elegir vencimiento (opcional)";etVencimiento.setOnClickListener {RetailDateDialog.show(this,"sale_due",etVencimiento.text.toString().ifBlank {RetailDates.today().toString()},true)}
         childFragmentManager.setFragmentResultListener("sale_due",viewLifecycleOwner) {_,result ->etVencimiento.setText(result.getString("date"))}
         updateSplitSummary()
     }
 
     private fun updateSplitSummary() {
-        if(::qrButton.isInitialized && ::mixedButton.isInitialized) listOf(qrButton to "QR",mixedButton to "Mixto").forEach {(button,method) ->
-            button.backgroundTintList=ColorStateList.valueOf(if(metodoPagoSeleccionado==method) androidx.core.content.ContextCompat.getColor(requireContext(),R.color.sale_action_background) else Color.TRANSPARENT)
-            button.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(),if(metodoPagoSeleccionado==method) R.color.sale_action_foreground else R.color.text_primary))
+        if(::splitSummary.isInitialized) {
+            splitSummary.text=if(splitPayments.isEmpty()) "Agrega los métodos e importes de este pago."
+                else splitPayments.joinToString("\n") {
+                    CheckoutPaymentUi.paymentLabel(it.method)+": $"+it.amount+
+                        if(it.reference.isNotBlank()) " · "+it.reference else ""
+                }
         }
-        if(::qrButton.isInitialized) {qrButton.isChecked=metodoPagoSeleccionado=="QR";qrButton.isSelected=metodoPagoSeleccionado=="QR";qrButton.contentDescription="QR"+if(qrButton.isSelected) ", seleccionado" else ""}
-        if(::mixedButton.isInitialized) {mixedButton.isChecked=metodoPagoSeleccionado=="Mixto";mixedButton.isSelected=metodoPagoSeleccionado=="Mixto";mixedButton.contentDescription="Pagos combinados"+if(mixedButton.isSelected) ", seleccionado" else ""}
-        if(::splitSummary.isInitialized) splitSummary.text=if(splitPayments.isEmpty()) "Sin pagos combinados. Toca para agregar." else splitPayments.joinToString("\n") {"${it.method}: $${it.amount}"}+"\nToca para editar pagos"
-        if(::splitSummary.isInitialized) splitSummary.visibility=if(metodoPagoSeleccionado=="Mixto") View.VISIBLE else View.GONE
+        if(::paymentUi.isInitialized) paymentUi.customer(
+            clienteSeleccionadoId?.let {clienteSeleccionadoNombre?.takeIf {name -> name.isNotBlank()} ?: it.toString()},
+            metodoPagoSeleccionado=="Fiado" || (metodoPagoSeleccionado=="Mixto" && splitPayments.any {it.method=="fiado"})
+        )
     }
 
     private fun editSplitPayments() {
-        val labels=splitPayments.map {"Quitar ${it.method}: $${it.amount}"}+"Agregar pago"
+        val labels=splitPayments.map {"Quitar ${CheckoutPaymentUi.paymentLabel(it.method)}: $${it.amount}"}+"Agregar pago"
         com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Pagos combinados")
             .setItems(labels.toTypedArray()) {_,index ->
                 if(index<splitPayments.size) {splitPayments.removeAt(index);updateSplitSummary();return@setItems}
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Método")
-                    .setItems(arrayOf("Efectivo","Transferencia","QR","Fiado")) {_,method ->
+                    .setItems(arrayOf("Efectivo","Transferencia","Fiado")) {_,indexMethod ->
+                        val method=listOf("efectivo","transferencia","fiado")[indexMethod]
                         val remaining=Money.decimal(totalCalculado)-splitPayments.fold(java.math.BigDecimal.ZERO) {sum,p -> sum+Money.amount(p.amount)}
                         val fields=mutableListOf(FormField("Monto",remaining.max(java.math.BigDecimal.ZERO).toPlainString(),numeric=true))
-                        if(method in 1..2) fields.add(FormField("Referencia obligatoria"))
-                        if(method==3) fields.add(FormField("Vencimiento AAAA-MM-DD (vacío: sin fecha)"))
+                        if(method=="transferencia") fields.add(FormField("Referencia obligatoria"))
+                        if(method=="fiado") fields.add(FormField("Vencimiento AAAA-MM-DD (vacío: sin fecha)"))
                         showForm("Agregar pago",fields) {values ->
                             require(splitPayments.size<8) {"Máximo ocho pagos"}
                             val amount=Money.amount(values[0]);require(amount.signum()>0 && amount<=remaining) {"Revisa el monto pendiente"}
-                            if(method in 1..2) require(values[1].isNotBlank()) {"Referencia requerida"}
-                            splitPayments.add(PaymentPart(PaymentDraft.methods[method],amount.toPlainString(),if(method in 1..2) values[1] else "",if(method==3) values[1].ifBlank {null} else null))
+                            if(method=="transferencia") require(values[1].isNotBlank()) {"Referencia requerida"}
+                            splitPayments.add(PaymentPart(method,amount.toPlainString(),if(method=="transferencia") values[1] else "",if(method=="fiado") values[1].ifBlank {null} else null))
                             updateSplitSummary()
                         }
                     }.show()
@@ -458,5 +395,17 @@ class CobroBottomSheet() : BottomSheetDialogFragment() {
         super.onSaveInstanceState(outState)
     }
 
-    override fun onCreateDialog(state:Bundle?):Dialog=(super.onCreateDialog(state) as BottomSheetDialog).also {expandRetailDialog(it)}
+    override fun onStart() {
+        super.onStart()
+        val sheetDialog=dialog as? BottomSheetDialog ?: return
+        sheetDialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        sheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {sheet ->
+            sheet.layoutParams=sheet.layoutParams.apply {height=ViewGroup.LayoutParams.MATCH_PARENT}
+            BottomSheetBehavior.from(sheet).apply {
+                skipCollapsed=true
+                state=BottomSheetBehavior.STATE_EXPANDED
+            }
+        }
+        view?.let {androidx.core.view.ViewCompat.requestApplyInsets(it)}
+    }
 }

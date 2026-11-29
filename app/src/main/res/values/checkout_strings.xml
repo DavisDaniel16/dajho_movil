@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checkout_subtotal">Subtotal</string>
+    <string name="checkout_discount">Descuento opcional ($)</string>
+    <string name="checkout_customer_optional">Seleccionar cliente (opcional)</string>
+    <string name="checkout_transfer">Transferencia</string>
+    <string name="checkout_combined">Pago combinado</string>
+    <string name="checkout_reference">Número de referencia o comprobante</string>
+    <string name="checkout_initial_payment">Abono inicial opcional ($)</string>
+    <string name="checkout_due_date">Fecha de vencimiento opcional</string>
+    <string name="checkout_edit_payment">Agregar o editar pago</string>
+</resources>
