@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/bg_bottom_sheet"
-    android:padding="20dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <View
-            android:layout_width="40dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp"
-            android:background="@color/sale_outline" />
-
-        <TextView
-            android:id="@+id/tvTituloDetalleVenta"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Detalle de venta"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/layoutDetallesVenta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical" />
-
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="@drawable/bg_bottom_sheet">
+    <View android:layout_width="40dp" android:layout_height="4dp"
+        android:layout_gravity="center_horizontal" android:layout_marginBottom="12dp" android:background="@color/outline" />
+    <TextView android:id="@+id/tvTituloDetalleVenta" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/text_primary"
+        android:textSize="22sp" android:textStyle="bold" android:accessibilityHeading="true" />
+    <TextView android:id="@+id/saleDetailMetadata" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textSize="14sp" android:textColor="@color/text_secondary" />
+    <TextView android:id="@+id/saleDetailStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textSize="12sp" android:textColor="@color/text_secondary" android:visibility="gone" />
+    <androidx.core.widget.NestedScrollView android:id="@+id/saleDetailScroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false" android:paddingTop="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:id="@+id/layoutDetallesVenta" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="16dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/saleDetailPrint" style="@style/Widget.Dajho.Button.Secondary"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp"
+                    android:minHeight="56dp" android:text="Imprimir" android:textAllCaps="false" app:icon="@drawable/ic_printer" app:iconSize="20dp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/saleDetailPdf" style="@style/Widget.Dajho.Button.Secondary"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="4dp"
+                    android:minHeight="56dp" android:text="PDF" android:contentDescription="Exportar comprobante PDF" android:textAllCaps="false" app:icon="@drawable/ic_catalog" app:iconSize="20dp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton android:id="@+id/saleDetailImage" style="@style/Widget.Dajho.Button.Secondary"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="4dp"
+                    android:minHeight="56dp" android:text="Imagen" android:contentDescription="Exportar comprobante como imagen" android:textAllCaps="false" app:icon="@drawable/ic_share" app:iconSize="20dp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/saleDetailExcel" style="@style/Widget.Dajho.Button.Secondary"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="4dp"
+                    android:minHeight="56dp" android:text="Excel" android:contentDescription="Exportar reporte Excel" android:textAllCaps="false" app:icon="@drawable/ic_catalog" app:iconSize="20dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

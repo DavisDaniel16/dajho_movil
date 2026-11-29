@@ -45,7 +45,10 @@ object CommercialDocuments {
         val db=DajhoDatabase.getInstance(context)
         if(context.hasInternetConnection() && !db.hasLocalPending(business)) {
             val remote=SupabaseModule.client.from("documento_comercial").select {filter {eq("negocio_id",business)};limit(1000)}.decodeList<CommercialDocument>()
+            require(SyncManager.ownerFor(business)==owner) { "La cuenta cambió" }
             db.atomic {
+                if(db.hasLocalPending(business)) return@atomic
+                db.saveRetailCache(owner,business,"documents_loaded","true")
                 db.writableDatabase.delete("documentos_locales","negocio_id=? AND owner_id=?",arrayOf(business.toString(),owner))
                 remote.forEach {db.cacheDocument(it,owner)}
             }

@@ -64,30 +64,49 @@ class CommercialDocumentsFragment:Fragment() {
             try {business=BusinessSession.requireId();owner=SyncManager.ownerFor(business)
                 if(draft!=null) {renderEditor();return@launch}
                 val db=DajhoDatabase.getInstance(requireContext())
-                val rows=try {CommercialDocuments.load(requireContext(),business,owner)} catch(e:Exception) {error(e);db.localDocuments(business,owner)}
-                content.removeAllViews();content.addView(label(title(),24f))
-                content.addView(label("No reservan stock ni registran ingresos. Al cobrar se verifican el inventario y los precios vigentes.",14f))
-                content.addView(button("Crear ${if(type=="cotizacion") "cotización" else "pedido"}",true) {
-                    request=UUID.randomUUID().toString();draft=CommercialDocument(UUID.randomUUID().toString(),business,owner,type,"borrador",DocumentData(emptyList()));renderEditor()
-                })
-                content.addView(button("Buscar y filtrar") {
-                    showForm("Buscar ${title().lowercase()}",listOf(FormField("Cliente, número o nota",filter))) {values ->filter=values[0];load()}
-                })
-                content.addView(button("Estado: ${stateFilter ?: "todos"}") {
-                    val states=listOf(null,"borrador","confirmado","cancelado","convertido")
-                    MaterialAlertDialogBuilder(requireContext()).setTitle("Estado").setItems(arrayOf("Todos","Borrador","Confirmado","Cancelado","Convertido en venta")) {_,i ->stateFilter=states[i];load()}.show()
-                })
-                val filtered=rows.filter {it.tipo==type && (stateFilter==null || it.estado==stateFilter) && "${it.id} ${it.datos.cliente_nombre} ${it.datos.nota}".contains(filter,true)}
-                if(filtered.isEmpty()) content.addView(label("No hay documentos para este filtro."))
-                filtered.forEach {doc ->
-                    val pending=db.documentPending(doc.id,business,owner)
-                    val box=LinearLayout(requireContext()).apply {orientation=LinearLayout.VERTICAL;setPadding(12.dp,12.dp,12.dp,12.dp)}
-                    val card=MaterialCardView(requireContext()).apply {radius=16.dp.toFloat();setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context,R.color.card_bg));layoutParams=LinearLayout.LayoutParams(-1,-2).apply {topMargin=12.dp};addView(box)}
-                    box.addView(label("${doc.id.take(8)} · ${doc.estado}${if(pending) " · Pendiente de sincronizar" else ""}",18f))
-                    box.addView(label("${doc.datos.cliente_nombre ?: "Sin cliente"}\n$${doc.datos.total()} · ${doc.datos.items.sumOf {it.cantidad}} unidades\n${doc.datos.vencimiento?.let {"Vence: $it"} ?: "Sin vencimiento"}"))
-                    box.addView(button("Ver detalle") {draft=doc;renderEditor()});content.addView(card)
+                val ctx=requireContext().applicationContext
+                val requestedBusiness=business
+                val account=owner
+                cacheFirstLoad(
+                    local={
+                        val cached=db.localDocuments(requestedBusiness,account)
+                        if(cached.isNotEmpty() || db.retailCache(account,requestedBusiness,"documents_loaded")!=null) cached else null
+                    },
+                    online={ctx.hasInternetConnection()},
+                    remote={CommercialDocuments.load(ctx,requestedBusiness,account)}
+                ).collect { state ->
+                    if(draft!=null || BusinessSession.selectedId!=requestedBusiness || BusinessSession.localUserId!=account) return@collect
+                    renderDocuments(state.value.orEmpty(),state.value!=null)
+                    content.loadingStatus(state.statusText())
+                    if(state.initialLoading) content.initialSkeleton(SkeletonLoadingView.Shape.DOCUMENTS)
+                    if(state.value==null && !state.refreshing) content.addView(button("Reintentar") {load()})
                 }
             } catch(e:Exception) {error(e)} finally {loading=false}
+        }
+    }
+    private fun renderDocuments(rows: List<CommercialDocument>, loaded: Boolean) {
+        val db=DajhoDatabase.getInstance(requireContext())
+        content.removeAllViews();content.addView(label(title(),24f))
+        content.addView(label("No reservan stock ni registran ingresos. Al cobrar se verifican el inventario y los precios vigentes.",14f))
+        content.addView(button("Crear ${if(type=="cotizacion") "cotización" else "pedido"}",true) {
+            request=UUID.randomUUID().toString();draft=CommercialDocument(UUID.randomUUID().toString(),business,owner,type,"borrador",DocumentData(emptyList()));renderEditor()
+        })
+        content.addView(button("Buscar y filtrar") {
+            showForm("Buscar ${title().lowercase()}",listOf(FormField("Cliente, número o nota",filter))) {values ->filter=values[0];load()}
+        })
+        content.addView(button("Estado: ${stateFilter ?: "todos"}") {
+            val states=listOf(null,"borrador","confirmado","cancelado","convertido")
+            MaterialAlertDialogBuilder(requireContext()).setTitle("Estado").setItems(arrayOf("Todos","Borrador","Confirmado","Cancelado","Convertido en venta")) {_,i ->stateFilter=states[i];load()}.show()
+        })
+        val filtered=rows.filter {it.tipo==type && (stateFilter==null || it.estado==stateFilter) && "${it.id} ${it.datos.cliente_nombre} ${it.datos.nota}".contains(filter,true)}
+        if(loaded && filtered.isEmpty()) content.addView(label("No hay documentos para este filtro."))
+        filtered.forEach {doc ->
+            val pending=db.documentPending(doc.id,business,owner)
+            val box=LinearLayout(requireContext()).apply {orientation=LinearLayout.VERTICAL;setPadding(12.dp,12.dp,12.dp,12.dp)}
+            val card=MaterialCardView(requireContext()).apply {radius=16.dp.toFloat();setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context,R.color.card_bg));layoutParams=LinearLayout.LayoutParams(-1,-2).apply {topMargin=12.dp};addView(box)}
+            box.addView(label("${doc.id.take(8)} · ${doc.estado}${if(pending) " · Pendiente de sincronizar" else ""}",18f))
+            box.addView(label("${doc.datos.cliente_nombre ?: "Sin cliente"}\n$${doc.datos.total()} · ${doc.datos.items.sumOf {it.cantidad}} unidades\n${doc.datos.vencimiento?.let {"Vence: $it"} ?: "Sin vencimiento"}"))
+            box.addView(button("Ver detalle") {draft=doc;renderEditor()});content.addView(card)
         }
     }
     private fun renderEditor() {
