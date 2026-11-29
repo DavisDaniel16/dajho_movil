@@ -96,7 +96,10 @@ object SizeCatalogRepository {
                         if (norm.lowercase() !in existingNames && extraItems.none { it.nombre.equals(norm, ignoreCase = true) }) {
                             val isNum = norm.replace(',', '.').toDoubleOrNull() != null
                             val tipo = if (isNum) "calzado" else "ropa"
-                            extraItems.add(TallaConfigItem(negocio_id = negocioId, tipo = tipo, nombre = norm, activo = true, orden = 999, version = 1))
+                            // Do not add "Única" or "Sin talla" to footwear catalog
+                            if (!(tipo == "calzado" && (norm.equals("Única", ignoreCase = true) || norm.equals("Sin talla", ignoreCase = true)))) {
+                                extraItems.add(TallaConfigItem(negocio_id = negocioId, tipo = tipo, nombre = norm, activo = true, orden = 999, version = 1))
+                            }
                         }
                     }
                 }
@@ -166,7 +169,13 @@ object SizeCatalogRepository {
         return map.values.toList()
     }
 
-    fun saveSizes(context: Context, negocioId: Long, items: List<TallaConfigItem>, ownerId: String) {
+    fun saveSizes(
+        context: Context,
+        negocioId: Long,
+        items: List<TallaConfigItem>,
+        ownerId: String,
+        syncItems: List<TallaConfigItem> = emptyList()
+    ) {
         require(BusinessSession.localUserId == ownerId) {"La cuenta cambió; vuelve a abrir la configuración"}
         require(BusinessSession.cachedFor(ownerId)?.any {it.negocio_id == negocioId && it.rol == "propietario"} == true) {"Solo el propietario puede configurar tallas"}
         require(items.all {it.negocio_id == negocioId && it.tipo in setOf("ropa", "calzado") && it.nombre.isNotBlank()}) {"Revisa el negocio y el tipo de las tallas"}
@@ -175,8 +184,8 @@ object SizeCatalogRepository {
         val jsonStr = ScreenArgs.json.encodeToString(items)
         db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
 
-        // Enqueue individual custom size config changes for remote sync
-        items.forEach { item ->
+        // Enqueue only explicitly modified items for remote sync
+        syncItems.forEach { item ->
             val requestId = UUID.nameUUIDFromBytes("${ownerId}:${negocioId}:${item.tipo}:${ClothingFootwearHelper.normalizeTalla(item.nombre)}".toByteArray()).toString()
             val payload = buildJsonObject {
                 put("p_negocio", negocioId)
@@ -202,27 +211,26 @@ object SizeCatalogRepository {
         }
 
         val current = loadSizes(context, negocioId).toMutableList()
+        val modifiedItem: TallaConfigItem
 
         if (current.any { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }) {
             val index = current.indexOfFirst { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }
-            if (index >= 0) {
-                val existing = current[index]
-                current[index] = existing.copy(activo = true, version = existing.version + 1)
-            }
+            val existing = current[index]
+            modifiedItem = existing.copy(activo = true, version = existing.version + 1)
+            current[index] = modifiedItem
         } else {
-            current.add(
-                TallaConfigItem(
-                    negocio_id = negocioId,
-                    tipo = tipoNorm,
-                    nombre = norm,
-                    activo = true,
-                    orden = current.size + 1,
-                    version = 1
-                )
+            modifiedItem = TallaConfigItem(
+                negocio_id = negocioId,
+                tipo = tipoNorm,
+                nombre = norm,
+                activo = true,
+                orden = current.size + 1,
+                version = 1
             )
+            current.add(modifiedItem)
         }
 
-        saveSizes(context, negocioId, current, ownerId)
+        saveSizes(context, negocioId, current, ownerId, syncItems = listOf(modifiedItem))
         return true
     }
 
@@ -231,22 +239,27 @@ object SizeCatalogRepository {
         val index = current.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             val existing = current[index]
-            current[index] = existing.copy(activo = active, version = existing.version + 1)
-            saveSizes(context, negocioId, current, ownerId)
+            val modifiedItem = existing.copy(activo = active, version = existing.version + 1)
+            current[index] = modifiedItem
+            saveSizes(context, negocioId, current, ownerId, syncItems = listOf(modifiedItem))
         }
     }
 
     fun setAllActive(context: Context, negocioId: Long, tipo: String, active: Boolean, ownerId: String) {
         val current = loadSizes(context, negocioId).toMutableList()
         val tipoNorm = tipo.lowercase()
+        val modifiedItems = mutableListOf<TallaConfigItem>()
+
         val updated = current.map { item ->
-            if (item.tipo.lowercase() == tipoNorm) {
-                item.copy(activo = active, version = item.version + 1)
+            if (item.tipo.lowercase() == tipoNorm && item.activo != active) {
+                val modified = item.copy(activo = active, version = item.version + 1)
+                modifiedItems.add(modified)
+                modified
             } else {
                 item
             }
         }
-        saveSizes(context, negocioId, updated, ownerId)
+        saveSizes(context, negocioId, updated, ownerId, syncItems = modifiedItems)
     }
 
     private fun buildDefaultSizes(negocioId: Long): List<TallaConfigItem> {

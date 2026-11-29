@@ -6,6 +6,20 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.2] - Corrección de hallazgos de auditoría en persistencia, seguridad y sincronización de tallas
+- **Optimización de Encolamiento de Tallas (`SizeCatalogRepository.kt`)**:
+  - Corrección del encolamiento masivo en `saveSizes`. Ahora únicamente se encolan en `SyncManager` las tallas modificadas o agregadas explícitamente (`syncItems`), evitando la saturación con ítems no alterados.
+- **Respuesta Estructurada de Concurrencia Optimista en RPC SQL (`20261203_configuracion_tallas.sql`)**:
+  - En lugar de abortar con `RAISE EXCEPTION`, la RPC `guardar_talla_config` devuelve un objeto JSON estructurado `{"conflicto": true, "version_servidor": ...}` al detectar versiones clientes obsoletas, resolviendo conflictos limpiamente.
+- **Idempotencia Estricta con Resultado Consistente**:
+  - `guardar_talla_config` guarda la respuesta JSON del registro en `solicitud_operacion.datos` y la retorna idéntica en reintentos por `p_solicitud`.
+- **Inclusión del Script SQL en Control de Versiones**:
+  - Ajustado `.gitignore` (`!supabase/migrations/*.sql`) para rastrear el script de migración SQL en Git sin exponer respaldos privados.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Paso de **217 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.1] - Corrección de seguridad, aislamiento de cuentas y control de versiones de tallas
 - **Control de Concurrencia Optimista en PostgreSQL**:
   - Corrección de la RPC `guardar_talla_config` (`20261203_configuracion_tallas.sql`) para comparar `p_version` con la versión almacenada, rechazando actualizaciones obsoletas antes de incrementar.

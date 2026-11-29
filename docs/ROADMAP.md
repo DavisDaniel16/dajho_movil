@@ -17,8 +17,8 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 - **Control de Acceso por Rol**: Interfaz adaptativa que oculta módulos administrativos a vendedores.
 
 ### 🟡 Implementado Localmente / Pendiente de Despliegue Remoto
-- **Persistencia Remota y Concurrencia Optimista de Tallas (Fase 44 y 44.1)**:
-  - *Estado*: Cliente Kotlin (`SizeCatalogRepository`, `DajhoDatabase`) endurecido con aislamiento estricto por `(userId, negocioId)`, control optimista de versiones (`version`) y reglas de normalización. Script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla`, revokes de escritura directa, RLS y RPCs `guardar_talla_config` / `obtener_tallas_config`) corregido y preparado en `supabase/migrations/`.
+- **Persistencia Remota y Sincronización Optimizada de Tallas (Fases 44, 44.1 y 44.2)**:
+  - *Estado*: Cliente Kotlin (`SizeCatalogRepository`, `DajhoDatabase`) optimizado con encolamiento selectivo de cambios, aislamiento por `(userId, negocioId)`, control optimista de versiones (`version`) y reglas de normalización. Script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla`, respuestas estructuradas de conflicto, idempotencia estricta por `p_solicitud`, revokes de escritura directa y RLS) corregido y preparado en `supabase/migrations/`.
   - *Pendiente*: Despliegue del script SQL en el servidor remoto de Supabase (requiere autorización previa).
 - **Script de Desasignación de Sucursales (`20261202_desasignar_sucursal_empleado.sql`)**:
   - *Estado*: Preparado localmente en `supabase/migrations/`.

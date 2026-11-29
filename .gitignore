@@ -29,6 +29,7 @@ local.properties
 skills-lock.json
 supabase-mcp.json
 supabase/
+!supabase/migrations/*.sql
 tools/
 
 # Respaldos privados de bases de datos

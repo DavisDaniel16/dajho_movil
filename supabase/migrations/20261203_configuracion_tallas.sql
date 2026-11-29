@@ -1,0 +1,137 @@
+-- Migración para persistencia remota y sincronización de tallas personalizadas por negocio
+CREATE TABLE IF NOT EXISTS public.configuracion_talla (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    negocio_id bigint NOT NULL REFERENCES public.negocio(id) ON DELETE CASCADE,
+    tipo text NOT NULL CHECK (tipo IN ('ropa', 'calzado')),
+    nombre text NOT NULL,
+    nombre_normalizado text NOT NULL,
+    activo boolean NOT NULL DEFAULT true,
+    orden integer NOT NULL DEFAULT 0,
+    version integer NOT NULL DEFAULT 1,
+    creado timestamptz NOT NULL DEFAULT now(),
+    actualizado timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT configuracion_talla_unica UNIQUE (negocio_id, tipo, nombre_normalizado)
+);
+
+CREATE INDEX IF NOT EXISTS idx_configuracion_talla_negocio ON public.configuracion_talla(negocio_id, tipo);
+
+ALTER TABLE public.configuracion_talla ENABLE ROW LEVEL SECURITY;
+
+-- RLS: Lectura habilitada a miembros autenticados del negocio activo
+CREATE POLICY configuracion_talla_lectura ON public.configuracion_talla
+    FOR SELECT TO authenticated
+    USING (public.mi_rol(negocio_id) IS NOT NULL AND public.negocio_activo(negocio_id));
+
+-- Revocación estricta de escrituras directas a la tabla
+REVOKE ALL ON public.configuracion_talla FROM PUBLIC, anon;
+GRANT SELECT ON public.configuracion_talla TO authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.configuracion_talla FROM PUBLIC, anon, authenticated;
+
+-- RPC Guardar Talla Config con Idempotencia, Advisory Locks y Concurrencia Optimista
+CREATE OR REPLACE FUNCTION public.guardar_talla_config(
+    p_negocio bigint,
+    p_solicitud uuid,
+    p_tipo text,
+    p_nombre text,
+    p_activo boolean,
+    p_orden integer DEFAULT 0,
+    p_version integer DEFAULT 1
+)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE
+    v_norm text;
+    v_rec public.configuracion_talla%rowtype;
+    v_op public.solicitud_operacion%rowtype;
+    v_res jsonb;
+BEGIN
+    PERFORM pg_catalog.pg_advisory_xact_lock(p_negocio);
+    IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS DISTINCT FROM 'propietario' OR NOT public.negocio_activo(p_negocio) THEN
+        RAISE EXCEPTION 'Propietario y negocio activos requeridos';
+    END IF;
+
+    IF p_solicitud IS NULL OR p_tipo NOT IN ('ropa', 'calzado') OR nullif(trim(p_nombre), '') IS NULL THEN
+        RAISE EXCEPTION 'Datos de talla inválidos';
+    END IF;
+
+    -- Verificación de Idempotencia por UUID de solicitud
+    SELECT * INTO v_op FROM public.solicitud_operacion WHERE solicitud = p_solicitud;
+    IF FOUND THEN
+        IF v_op.negocio_id <> p_negocio OR v_op.usuario_id <> auth.uid() OR v_op.tipo <> 'guardar_talla_config' THEN
+            RAISE EXCEPTION 'Solicitud de otra operación o usuario inconsistente';
+        END IF;
+        -- Retornar la respuesta JSON exacta almacenada originalmente
+        RETURN v_op.datos;
+    END IF;
+
+    v_norm := lower(trim(p_nombre));
+    IF v_norm IN ('unica', 'única') THEN
+        v_norm := 'única';
+        p_nombre := 'Única';
+    ELSIF v_norm = 'sin talla' THEN
+        p_nombre := 'Sin talla';
+    ELSE
+        p_nombre := trim(p_nombre);
+    END IF;
+
+    -- Búsqueda de registro existente
+    SELECT * INTO v_rec FROM public.configuracion_talla
+    WHERE negocio_id = p_negocio AND tipo = p_tipo AND nombre_normalizado = v_norm FOR UPDATE;
+
+    IF FOUND THEN
+        -- Control de Concurrencia Optimista: Si la versión cliente es obsoleta, retornar respuesta estructurada de conflicto
+        IF p_version < v_rec.version THEN
+            RETURN jsonb_build_object(
+                'conflicto', true,
+                'mensaje', 'La configuración fue modificada en otro dispositivo',
+                'version_servidor', v_rec.version,
+                'item', to_jsonb(v_rec)
+            );
+        END IF;
+
+        UPDATE public.configuracion_talla
+        SET nombre = p_nombre,
+            activo = p_activo,
+            orden = coalesce(p_orden, orden),
+            version = version + 1,
+            actualizado = now()
+        WHERE id = v_rec.id
+        RETURNING * INTO v_rec;
+    ELSE
+        INSERT INTO public.configuracion_talla(negocio_id, tipo, nombre, nombre_normalizado, activo, orden, version)
+        VALUES(p_negocio, p_tipo, p_nombre, v_norm, p_activo, coalesce(p_orden, 0), 1)
+        RETURNING * INTO v_rec;
+    END IF;
+
+    v_res := to_jsonb(v_rec);
+
+    -- Registrar solicitud idempotente con la respuesta completa
+    INSERT INTO public.solicitud_operacion(solicitud, negocio_id, usuario_id, tipo, datos, resultado)
+    VALUES(p_solicitud, p_negocio, auth.uid(), 'guardar_talla_config', v_res, 0);
+
+    RETURN v_res;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.guardar_talla_config(bigint, uuid, text, text, boolean, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.guardar_talla_config(bigint, uuid, text, text, boolean, integer, integer) TO authenticated;
+
+-- RPC Obtener Tallas Config
+CREATE OR REPLACE FUNCTION public.obtener_tallas_config(p_negocio bigint)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE
+    v_res jsonb;
+BEGIN
+    IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS NULL OR NOT public.negocio_activo(p_negocio) THEN
+        RAISE EXCEPTION 'Membresía activa requerida';
+    END IF;
+
+    SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.tipo, t.orden, t.nombre), '[]'::jsonb) INTO v_res
+    FROM public.configuracion_talla t
+    WHERE t.negocio_id = p_negocio;
+
+    RETURN v_res;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.obtener_tallas_config(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.obtener_tallas_config(bigint) TO authenticated;
