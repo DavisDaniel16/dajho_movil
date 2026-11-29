@@ -9,6 +9,9 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collectLatest
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -37,7 +40,8 @@ import java.util.Locale
 data class DetalleVentaBalanceDto(
     val cantidad: Int? = null,
     val precio_unitario: Double? = null,
-    val variante: VarianteSimpleDto? = null
+    val variante: VarianteSimpleDto? = null,
+    val subtotal: Double? = null
 )
 
 @Serializable
@@ -54,7 +58,7 @@ class BalanceFragment : Fragment() {
     private lateinit var tvTotalIngresos: TextView
     private lateinit var tvTotalEgresos: TextView
     private lateinit var rvMovimientos: RecyclerView
-    private lateinit var progressBar: ProgressBar
+    private lateinit var progressBar: SkeletonLoadingView
     private lateinit var fabAgregarGasto: FloatingActionButton
 
     private lateinit var balanceAdapter: BalanceAdapter
@@ -132,7 +136,7 @@ class BalanceFragment : Fragment() {
         tvTotalIngresos = view.findViewById(R.id.tvTotalIngresos)
         tvTotalEgresos = view.findViewById(R.id.tvTotalEgresos)
         rvMovimientos = view.findViewById(R.id.rvMovimientos)
-        progressBar = view.findViewById(R.id.progressBar)
+        progressBar = view.findViewById<SkeletonLoadingView>(R.id.progressBar).apply { shape=SkeletonLoadingView.Shape.MOVEMENTS }
         fabAgregarGasto = view.findViewById(R.id.fabAgregarGasto)
 
         fun actualizarAccionesAdministrativas() {
@@ -150,7 +154,7 @@ class BalanceFragment : Fragment() {
 
         childFragmentManager.setFragmentResultListener("retail_balance_period",viewLifecycleOwner) {_,data ->fromDate=data.getString("from");toDate=data.getString("to");applyFilters()}
         balanceAdapter = BalanceAdapter { movimiento ->
-            DetalleVentaBottomSheet(movimiento.titulo, movimiento.detallesVenta)
+            DetalleVentaBottomSheet.create(SaleDetail.fromMovement(movimiento), userNegocioId)
                 .show(childFragmentManager, "DetalleVentaBottomSheet")
         }
         rvMovimientos.layoutManager = LinearLayoutManager(requireContext())
@@ -175,15 +179,23 @@ class BalanceFragment : Fragment() {
         }
 
         parentFragmentManager.setFragmentResultListener(HomeActivity.RESULTADO_CONEXION, viewLifecycleOwner) { _, _ -> cargarDatosBalance() }
-        cargarDatosBalance()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                SyncManager.changes.collectLatest { cargarDatosBalance() }
+            }
+        }
     }
 
     private suspend fun getNegocioId(): Long? = BusinessSession.current()?.negocio_id
 
-    private fun mostrarBalance(balance: BalanceNegocioDto, negocioId: Long) {
-        allMovements=balance.movimientos
+    private fun mostrarBalance(display: BalanceDisplay) {
+        allMovements=display.balance.movimientos
         applyFilters()
-        view?.findViewById<View>(R.id.tvResumenPendientes)?.visibility=if(DajhoDatabase.getInstance(requireContext()).hasLocalPending(negocioId)) View.VISIBLE else View.GONE
+        view?.findViewById<TextView>(R.id.tvResumenPendientes)?.apply {
+            text=if(display.localOnly) "Solo operaciones locales. Conéctate para obtener el balance completo."
+                else "Incluye cobros y gastos guardados en este dispositivo. Los fiados se reflejan al cobrar; revisa el estado de cada movimiento."
+            visibility=if(display.localOnly || display.hasLocal) View.VISIBLE else View.GONE
+        }
     }
     private fun renderBalance(balance:BalanceNegocioDto) {
         balanceAdapter.updateList(balance.movimientos)
@@ -214,31 +226,18 @@ class BalanceFragment : Fragment() {
             try {
                 val negocioId = userNegocioId ?: getNegocioId() ?: return@launch
                 userNegocioId = negocioId
-                val db = DajhoDatabase.getInstance(requireContext())
-                progressBar.visibility = View.VISIBLE
-                view?.findViewById<View>(R.id.tvEstadoBalance)?.visibility = View.GONE
-                view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.GONE
-
-                if (requireContext().hasInternetConnection()) {
-                    try {
-                        val balance = SupabaseModule.client.postgrest.rpc("balance_comercio", buildJsonObject {
-                            put("p_negocio", negocioId)
-                        }).decodeAs<BalanceNegocioDto>()
-                        db.saveGestionItems(negocioId, "balance", ScreenArgs.json.encodeToString(balance))
-                        mostrarBalance(balance, negocioId)
-                        return@launch
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        Log.e("BalanceFragment", "Error cargando balance remoto: " + e.userMessage())
-                    }
-                }
-
-                val cachedStr = db.getGestionItems(negocioId, "balance")
-                if (cachedStr != null) {
-                    val balance = ScreenArgs.json.decodeFromString<BalanceNegocioDto>(cachedStr)
-                    mostrarBalance(balance, negocioId)
-                } else {
-                    mostrarBalanceNoDisponible()
+                val ctx = requireContext().applicationContext
+                val owner = SyncManager.ownerFor(negocioId)
+                cacheFirstLoad(
+                    local = { BalanceRepository.cached(ctx, negocioId, owner) },
+                    online = { ctx.hasInternetConnection() },
+                    remote = { BalanceRepository.load(ctx, negocioId, owner) }
+                ).collect { state ->
+                    if (BusinessSession.selectedId != negocioId || BusinessSession.localUserId != owner) return@collect
+                    progressBar.visibility = if (state.initialLoading) View.VISIBLE else View.GONE
+                    state.value?.let(::mostrarBalance)
+                    if (state.value == null && !state.refreshing) mostrarBalanceNoDisponible()
+                    if (state.error != null && state.value != null) mostrarBalanceNoDisponible()
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
