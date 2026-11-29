@@ -16,8 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import kotlinx.serialization.json.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -146,18 +145,49 @@ class HomeFragment : Fragment() {
                 val negocioId=getNegocioId() ?: return@launch
                 val account=SyncManager.ownerFor(negocioId)
                 cacheFirstLoad(
-                    local={ db.getResumenDia(negocioId,fechaStr) },
-                    online={ ctx.hasInternetConnection() },
-                    remote={
-                        val resumen=SupabaseModule.client.postgrest.rpc("resumen_dia",buildJsonObject {
-                            put("p_negocio",negocioId);put("p_fecha",fechaStr)
+                    local = { db.getResumenDia(account, negocioId, fechaStr) },
+                    online = { ctx.hasInternetConnection() },
+                    remote = {
+                        val resumen = SupabaseModule.client.postgrest.rpc("resumen_dia", buildJsonObject {
+                            put("p_negocio", negocioId); put("p_fecha", fechaStr)
                         }).decodeAs<ResumenDiaDto>()
-                        require(SyncManager.ownerFor(negocioId)==account) { "La cuenta cambió" }
+
+                        require(SyncManager.ownerFor(negocioId) == account) { "La cuenta cambió" }
+
                         db.atomic {
-                            if(!db.hasLocalPending(negocioId)) {
-                                db.saveResumenDia(negocioId,fechaStr,resumen.ventas,resumen.ayer,resumen.gastos)
-                                resumen
-                            } else db.getResumenDia(negocioId,fechaStr) ?: error("Hay operaciones locales pendientes")
+                            val pendingFinancial = db.readPending().filter {
+                                it.ownerId == account && it.negocioId == negocioId &&
+                                        it.status in setOf("pendiente", "enviando") &&
+                                        it.tipo in setOf("registrar_venta", "registrar_venta_libre", "gasto", "abono")
+                            }
+
+                            val pendingSalesForDate = pendingFinancial.filter {
+                                it.tipo in setOf("registrar_venta", "registrar_venta_libre")
+                            }.sumOf { p ->
+                                runCatching {
+                                    val obj = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
+                                    obj["p_total"]?.jsonPrimitive?.doubleOrNull
+                                        ?: obj["p_monto"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                                }.getOrDefault(0.0)
+                            }
+
+                            val pendingExpensesForDate = pendingFinancial.filter {
+                                it.tipo == "gasto"
+                            }.sumOf { p ->
+                                runCatching {
+                                    val obj = ScreenArgs.json.parseToJsonElement(p.payloadJson).jsonObject
+                                    obj["p_monto"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                                }.getOrDefault(0.0)
+                            }
+
+                            val adjustedResumen = ResumenDiaDto(
+                                ventas = resumen.ventas + pendingSalesForDate,
+                                ayer = resumen.ayer,
+                                gastos = resumen.gastos + pendingExpensesForDate
+                            )
+
+                            db.saveResumenDia(account, negocioId, fechaStr, adjustedResumen.ventas, adjustedResumen.ayer, adjustedResumen.gastos)
+                            adjustedResumen
                         }
                     }
                 ).collect { snapshot ->

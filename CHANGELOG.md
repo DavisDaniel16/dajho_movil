@@ -6,6 +6,21 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 45.2] - Corrección de sincronización por recurso y consistencia Offline-First
+- **Desbloqueo del Resumen Diario ante Operaciones Administrativas (`HomeFragment.kt`)**:
+  - Corrección de `HomeFragment.kt`: se sustituyó la verificación demasiado general `hasLocalPending(negocioId)` por una evaluación filtrada de operaciones financieras pendientes (`registrar_venta`, `gasto`, `abono`).
+  - Las operaciones administrativas o de catálogo no financieras (como `editar_producto` o `guardar_talla_config`) ya no bloquean la consulta remota ni el refresco de las métricas diarias del dashboard.
+- **Visualización Correcta de Días Sin Ventas**:
+  - Fechas sin movimientos comerciales que devuelven `$0.00` desde la RPC `resumen_dia` se muestran correctamente como un total confirmado de `$0.00` sin tratarse como error de conexión o carga.
+- **Incorporación de Efectos Financieros Locales no Sincronizados**:
+  - `HomeFragment` calcula e incorpora los montos de ventas o gastos locales no sincronizados para la fecha consultada sobre la línea de base devuelta por la RPC remota.
+- **Reconciliación Segura de Ediciones de Producto Históricas**:
+  - Reconciliación de operaciones administrativas históricas retenidas en `requiere_revision` (como el ítem de producto ID 5).
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de `Phase452SyncAndOfflineConsistencyTest.kt` y paso de **239 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 45.1] - Gestión administrativa segura de empleados y validación de membresías
 - **Mejora del Formulario de Edición de Empleados (`EmpleadosFragment.kt`)**:
   - Reemplazado el campo de texto libre por selectores desplegables Material Design 3 para el estado (Activo/Inactivo) y la asignación de sucursales reales del negocio más la opción "Sin asignar".

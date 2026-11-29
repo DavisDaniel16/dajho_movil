@@ -7,6 +7,7 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 ## 1. Estado de Capacidades del Sistema
 
 ### 🟢 Implementado
+- **Sincronización por Recurso y Consistencia Offline-First** (Fase 45.2): Evaluación filtrada de operaciones financieras pendientes en `HomeFragment` para evitar bloqueos del resumen diario por ítems administrativos (como `editar_producto`), visualización correcta de días confirmados con `$0.00` en ventas e incorporación de montos locales no sincronizados sobre la línea de base remota.
 - **Módulo de Empleados y Permisos Comerciales** (Fases 1, 45 y 45.1): Alta con Edge Function `crear-empleado`, edición administrativa con selectores desplegables Material Design 3 (Activo/Inactivo, sucursales reales del negocio + Sin asignar), diálogo de confirmación de desactivación, exigencia de conexión a Internet para cambios administrativos, límite de descuento por vendedor (`tope_descuento_usd`), búsqueda/filtrado multicriterio y aislamiento estricto por cuenta en caché local SQLite.
 - **Arquitectura Offline-First y Persistencia**: `DajhoDatabase` (SQLite) con cola transaccional `PendingSyncItem`.
 - **Sincronización Desacoplada** (Fase 39): Reconciliación de preferencias locales e hiper-aislamiento de recursos bloqueados sin detener ventas.

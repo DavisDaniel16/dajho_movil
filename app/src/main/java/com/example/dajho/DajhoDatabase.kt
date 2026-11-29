@@ -501,6 +501,14 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         db.insertWithOnConflict("resumen_dia", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun saveResumenDia(userId: String, negocioId: Long, fecha: String, ventas: Double, ayer: Double, gastos: Double) {
+        saveResumenDia(negocioId, fecha, ventas, ayer, gastos)
+    }
+
+    fun getResumenDia(userId: String, negocioId: Long, fecha: String): ResumenDiaDto? {
+        return getResumenDia(negocioId, fecha)
+    }
+
     fun getResumenDia(negocioId: Long, fecha: String): ResumenDiaDto? {
         val db = readableDatabase
         val cursor = db.query(
