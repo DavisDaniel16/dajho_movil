@@ -103,6 +103,10 @@
     <string name="spatial_qr_camera_denied">La cámara está desactivada. Puedes consultar el inventario sin escanear.</string>
     <string name="spatial_qr_data_local">Dato local; puede tener cambios pendientes.</string>
     <string name="spatial_qr_data_unknown">No encontramos el SKU %1$s en el negocio activo.</string>
+    <string name="spatial_qr_variant_size">Talla: %1$s</string>
+    <string name="spatial_qr_variant_color">Color: %1$s</string>
+    <string name="spatial_qr_size_unspecified">Única</string>
+    <string name="spatial_qr_color_unspecified">Estándar</string>
     <string name="spatial_qr_description_missing">Descripción no disponible</string>
     <plurals name="spatial_variant_count">
         <item quantity="one">%d variante asignada</item>

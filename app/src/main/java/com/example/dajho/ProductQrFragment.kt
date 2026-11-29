@@ -33,6 +33,7 @@ class ProductQrFragment : Fragment() {
     private var lookupJob: kotlinx.coroutines.Job? = null
     private var started = false
     private var permissionRequested = false
+    private var latestFrame: QrOverlayFrame? = null
 
     private val cameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -147,6 +148,7 @@ class ProductQrFragment : Fragment() {
 
     private fun onDetection(detection: QrDetection?) {
         val frame = overlay.update(detection)
+        latestFrame = frame
         if (detection == null) {
             if (frame == null) {
                 stateMachine.onTrackingLost()
@@ -156,6 +158,7 @@ class ProductQrFragment : Fragment() {
             return
         }
         if (frame == null) return
+        if (productPanel.visibility == View.VISIBLE) positionProductPanel(frame)
 
         val current = stateMachine.state
         val currentSku = when (current) {
@@ -167,6 +170,8 @@ class ProductQrFragment : Fragment() {
         if (currentSku == detection.rawValue) return
         val request = stateMachine.onDetection(detection.rawValue)
         if (request == null) {
+            lookupJob?.cancel()
+            productPanel.visibility = View.GONE
             status.setText(R.string.spatial_qr_invalid)
         } else {
             lookupJob?.cancel()
@@ -176,6 +181,27 @@ class ProductQrFragment : Fragment() {
                 resolveProduct(request)
             }
         }
+    }
+
+    private fun showProductPanel() {
+        productPanel.visibility = View.VISIBLE
+        productPanel.post {
+            latestFrame?.let(::positionProductPanel)
+        }
+    }
+
+    private fun positionProductPanel(frame: QrOverlayFrame) {
+        if (productPanel.width <= 0 || productPanel.height <= 0) return
+        val position = QrOverlayGeometry.productPanelPosition(
+            frame = frame,
+            viewportWidth = overlay.width.toFloat(),
+            viewportHeight = overlay.height.toFloat(),
+            panelWidth = productPanel.width.toFloat(),
+            panelHeight = productPanel.height.toFloat(),
+            gap = 12f * resources.displayMetrics.density
+        ) ?: return
+        productPanel.translationX = position.x
+        productPanel.translationY = position.y
     }
 
     private suspend fun resolveProduct(request: QrLookupRequest) {
@@ -190,7 +216,7 @@ class ProductQrFragment : Fragment() {
                         R.string.spatial_qr_data_unknown,
                         request.payload.sku
                     )
-                    productPanel.visibility = View.VISIBLE
+                    showProductPanel()
                 }
                 return
             }
@@ -216,11 +242,25 @@ class ProductQrFragment : Fragment() {
                     if (brand != null) append("\n").append(brand)
                     append("\nSKU: ").append(request.payload.sku)
                     append("\n").append(description)
+                    append("\n").append(
+                        getString(
+                            R.string.spatial_qr_variant_size,
+                            result.variante.talla?.takeIf { it.isNotBlank() }
+                                ?: getString(R.string.spatial_qr_size_unspecified)
+                        )
+                    )
+                    append("\n").append(
+                        getString(
+                            R.string.spatial_qr_variant_color,
+                            result.variante.color?.takeIf { it.isNotBlank() }
+                                ?: getString(R.string.spatial_qr_color_unspecified)
+                        )
+                    )
                     append("\nStock: ").append(result.variante.stock_actual ?: 0)
                     append("\nPrecio: $").append(result.variante.precio_venta ?: 0.0)
                     append(sourceText)
                 }
-                productPanel.visibility = View.VISIBLE
+                showProductPanel()
                 status.setText(R.string.spatial_qr_product_found)
             }
         } catch (e: CancellationException) {
@@ -236,6 +276,7 @@ class ProductQrFragment : Fragment() {
         placeholder.visibility = View.VISIBLE
         reticle.visibility = View.GONE
         overlay.reset()
+        latestFrame = null
         lookupJob?.cancel()
         productPanel.visibility = View.GONE
         start.isEnabled = true

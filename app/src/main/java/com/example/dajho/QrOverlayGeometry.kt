@@ -1,7 +1,5 @@
 package com.example.dajho
 
-import kotlin.math.min
-
 data class QrDetection(
     val rawValue: String,
     val bounds: QrRect,
@@ -61,9 +59,52 @@ object QrOverlayGeometry {
             bounds = visibleBounds,
             center = center,
             connector = QrPoint(
-                x = min(viewportWidth - 8f, center.x + 48f),
-                y = min(viewportHeight - 8f, center.y + 48f)
+                x = (center.x + 48f).coerceIn(0f, (viewportWidth - 8f).coerceAtLeast(0f)),
+                y = (center.y + 48f).coerceIn(0f, (viewportHeight - 8f).coerceAtLeast(0f))
             )
+        )
+    }
+
+    fun productPanelPosition(
+        frame: QrOverlayFrame,
+        viewportWidth: Float,
+        viewportHeight: Float,
+        panelWidth: Float,
+        panelHeight: Float,
+        gap: Float
+    ): QrPoint? {
+        val values = listOf(
+            viewportWidth, viewportHeight, panelWidth, panelHeight, gap,
+            frame.bounds.left, frame.bounds.top, frame.bounds.right, frame.bounds.bottom,
+            frame.center.x, frame.center.y
+        )
+        if (values.any { !it.isFinite() } || viewportWidth <= 0f || viewportHeight <= 0f ||
+            panelWidth <= 0f || panelHeight <= 0f || gap < 0f
+        ) {
+            return null
+        }
+
+        val centeredTop = frame.center.y - panelHeight / 2f
+        val centeredLeft = frame.center.x - panelWidth / 2f
+        val candidates = listOf(
+            QrPoint(frame.bounds.right + gap, centeredTop),
+            QrPoint(frame.bounds.left - gap - panelWidth, centeredTop),
+            QrPoint(centeredLeft, frame.bounds.bottom + gap),
+            QrPoint(centeredLeft, frame.bounds.top - gap - panelHeight)
+        )
+        fun isInside(point: QrPoint) =
+            point.x >= 0f && point.y >= 0f &&
+                point.x + panelWidth <= viewportWidth &&
+                point.y + panelHeight <= viewportHeight
+
+        fun overflow(point: QrPoint) =
+            maxOf(0f, -point.x) + maxOf(0f, point.x + panelWidth - viewportWidth) +
+                maxOf(0f, -point.y) + maxOf(0f, point.y + panelHeight - viewportHeight)
+
+        val selected = candidates.firstOrNull(::isInside) ?: candidates.minBy(::overflow)
+        return QrPoint(
+            selected.x.coerceIn(0f, (viewportWidth - panelWidth).coerceAtLeast(0f)),
+            selected.y.coerceIn(0f, (viewportHeight - panelHeight).coerceAtLeast(0f))
         )
     }
 
