@@ -1,11 +1,58 @@
 package com.example.dajho
 
+import android.app.Application
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.UUID
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class Phase44RemoteSizePersistenceTest {
+
+    @Test
+    fun testProductionDatabaseAccountIsolationOnSharedDevice() {
+        val context = RuntimeEnvironment.getApplication()
+        val db = DajhoDatabase.getInstance(context)
+        val negocioId = 555L
+
+        val userA = "uuid-user-A"
+        val userB = "uuid-user-B"
+
+        // User A saves custom size config on device
+        val userAJson = "[\"XS\",\"S\",\"M\",\"L\",\"XL\",\"3XL\"]"
+        db.saveGestionItems(userA, negocioId, "configuracion_tallas", userAJson)
+
+        // User A queries data -> receives User A data
+        val readA = db.getGestionItems(userA, negocioId, "configuracion_tallas")
+        assertEquals(userAJson, readA)
+
+        // User B queries data on same device/database -> receives NULL (does NOT leak User A data)
+        val readB = db.getGestionItems(userB, negocioId, "configuracion_tallas")
+        assertNull("User B must NOT read User A's isolated data on shared device", readB)
+
+        // Querying with blank userId returns null
+        assertNull("Blank userId must return null", db.getGestionItems("", negocioId, "configuracion_tallas"))
+    }
+
+    @Test
+    fun testProductionSizeRepositoryRefusesAccountlessQuery() {
+        val context = RuntimeEnvironment.getApplication()
+        val negocioId = 777L
+
+        // Clear active session
+        BusinessSession.clear()
+
+        // loadSizes with no active session returns default sizes without reading or throwing fallback
+        val sizes = SizeCatalogRepository.loadSizes(context, negocioId)
+        assertNotNull(sizes)
+        assertTrue(sizes.any { it.nombre == "XS" })
+        assertTrue(sizes.any { it.nombre == "38" })
+    }
 
     @Test
     fun testCreationOfCustomSizeWithoutProducts() {

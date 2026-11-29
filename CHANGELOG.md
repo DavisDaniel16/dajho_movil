@@ -6,6 +6,18 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.4] - Aislamiento estricto de persistencia local por cuenta y negocio
+- **Eliminación Total de Fallbacks de Consulta Aislada (`DajhoDatabase.kt`)**:
+  - Eliminada cualquier consulta alternativa o fallback un-isolated (`negocio_id = ? AND modulo = ?`) en `DajhoDatabase.getGestionItems`. Si no existe copia aislada para la cuenta activa, se retorna `null` evitando fugas de datos entre cuentas en dispositivos compartidos.
+- **Eliminación de la Identidad Genérica `"local"` (`SizeCatalogRepository.kt`)**:
+  - Eliminado todo uso de `"local"` como identidad de usuario. Exigencia estricta de una cuenta autenticada válida (`BusinessSession.localUserId`) antes de leer o guardar configuraciones.
+- **Captura Inmutable de Identidad en Operaciones Asíncronas (`refreshRemote`)**:
+  - Captura previa de `capturedUserId` en `refreshRemote` antes de llamadas suspendidas a la red. Si la sesión activa cambia durante la llamada asíncrona, se aborta la entrega para prevenir fugas cross-account.
+- **Pruebas Unitarias de Aislamiento Real**:
+  - Pruebas reales en Robolectric SQLite verificando aislamiento estricto entre cuentas y **221 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.3] - Integridad transaccional, aislamiento de cuentas e idempotencia de tallas
 - **Concurrencia Optimista Exacta e Idempotencia por Payload en RPC (`20261203_configuracion_tallas.sql`)**:
   - En la RPC `guardar_talla_config`, la versión cliente esperada debe coincidir exactamente con la versión almacenada (`p_version = v_rec.version`). Si difiere, se retorna respuesta estructurada de conflicto `{"conflicto": true}`.

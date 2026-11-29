@@ -483,24 +483,8 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
 
     fun getGestionItems(negocioId: Long, modulo: String): String? {
         val uid = BusinessSession.localUserId
-        if (!uid.isNullOrBlank()) {
-            val result = getGestionItems(uid, negocioId, modulo)
-            if (result != null) return result
-        }
-        val db = readableDatabase
-        val cursor = db.query(
-            "gestion",
-            arrayOf("data_json"),
-            "negocio_id = ? AND modulo = ?",
-            arrayOf(negocioId.toString(), modulo),
-            null, null, null
-        )
-        cursor.use {
-            if (it.moveToFirst()) {
-                return it.getString(0)
-            }
-        }
-        return null
+        if (uid.isNullOrBlank()) return null
+        return getGestionItems(uid, negocioId, modulo)
     }
 
     // --- RESUMEN DEL DIA ---

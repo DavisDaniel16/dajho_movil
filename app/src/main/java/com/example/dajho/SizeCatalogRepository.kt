@@ -61,9 +61,12 @@ object SizeCatalogRepository {
 
     fun loadSizes(context: Context, negocioId: Long): List<TallaConfigItem> {
         val db = DajhoDatabase.getInstance(context)
-        val userId = BusinessSession.localUserId ?: "local"
+        val userId = BusinessSession.localUserId
+        if (userId.isNullOrBlank()) {
+            return buildDefaultSizes(negocioId)
+        }
+
         val cachedJson = db.getGestionItems(userId, negocioId, "configuracion_tallas")
-            ?: db.getGestionItems(negocioId, "configuracion_tallas")
 
         var list: List<TallaConfigItem> = if (cachedJson != null) {
             try {
@@ -78,7 +81,6 @@ object SizeCatalogRepository {
 
         // Discover custom sizes present in local catalog variants for this negocio
         val catalogJson = db.getGestionItems(userId, negocioId, "catalogo")
-            ?: db.getGestionItems(negocioId, "catalogo")
         if (catalogJson != null) {
             runCatching {
                 val element = ScreenArgs.json.parseToJsonElement(catalogJson)
@@ -134,7 +136,10 @@ object SizeCatalogRepository {
 
     suspend fun refreshRemote(context: Context, negocioId: Long): List<TallaConfigItem> {
         val db = DajhoDatabase.getInstance(context)
-        val userId = BusinessSession.localUserId ?: "local"
+        val capturedUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
+        if (capturedUserId.isNullOrBlank()) {
+            return loadSizes(context, negocioId)
+        }
 
         if (context.hasInternetConnection()) {
             try {
@@ -143,11 +148,17 @@ object SizeCatalogRepository {
                     buildJsonObject { put("p_negocio", negocioId) }
                 ).decodeAs<List<TallaConfigItem>>()
 
+                val currentUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
+                if (currentUserId != capturedUserId) {
+                    // Session changed during network call; abort deliver/write to prevent cross-account leakage
+                    return loadSizes(context, negocioId)
+                }
+
                 if (remoteList.isNotEmpty()) {
                     val localList = loadSizes(context, negocioId)
                     val merged = mergeSizes(localList, remoteList)
                     val jsonStr = ScreenArgs.json.encodeToString(merged)
-                    db.saveGestionItems(userId, negocioId, "configuracion_tallas", jsonStr)
+                    db.saveGestionItems(capturedUserId, negocioId, "configuracion_tallas", jsonStr)
                     return merged
                 }
             } catch (_: Exception) {
