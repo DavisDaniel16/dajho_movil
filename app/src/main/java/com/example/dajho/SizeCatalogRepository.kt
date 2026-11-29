@@ -59,13 +59,11 @@ object SizeCatalogRepository {
             .distinct()
     }
 
-    fun loadSizes(context: Context, negocioId: Long): List<TallaConfigItem> {
-        val db = DajhoDatabase.getInstance(context)
-        val userId = BusinessSession.localUserId
-        if (userId.isNullOrBlank()) {
+    fun loadSizesForUser(context: Context, userId: String, negocioId: Long): List<TallaConfigItem> {
+        if (userId.isBlank()) {
             return buildDefaultSizes(negocioId)
         }
-
+        val db = DajhoDatabase.getInstance(context)
         val cachedJson = db.getGestionItems(userId, negocioId, "configuracion_tallas")
 
         var list: List<TallaConfigItem> = if (cachedJson != null) {
@@ -79,7 +77,7 @@ object SizeCatalogRepository {
             buildDefaultSizes(negocioId)
         }
 
-        // Discover custom sizes present in local catalog variants for this negocio
+        // Discover custom sizes present in local catalog variants for this negocio & user
         val catalogJson = db.getGestionItems(userId, negocioId, "catalogo")
         if (catalogJson != null) {
             runCatching {
@@ -134,6 +132,11 @@ object SizeCatalogRepository {
         return deduped
     }
 
+    fun loadSizes(context: Context, negocioId: Long): List<TallaConfigItem> {
+        val userId = BusinessSession.localUserId.orEmpty()
+        return loadSizesForUser(context, userId, negocioId)
+    }
+
     suspend fun refreshRemote(context: Context, negocioId: Long): List<TallaConfigItem> {
         val db = DajhoDatabase.getInstance(context)
         val capturedUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
@@ -150,13 +153,13 @@ object SizeCatalogRepository {
 
                 val currentUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
                 if (currentUserId != capturedUserId) {
-                    // Session changed mid-operation; discard remote result to prevent cross-account leakage
+                    // Session changed mid-operation; discard remote result completely to prevent cross-account leakage
                     return emptyList()
                 }
 
                 if (remoteList.isNotEmpty()) {
-                    val localList = loadSizes(context, negocioId)
-                    val merged = mergeSizes(context, negocioId, localList, remoteList)
+                    val localList = loadSizesForUser(context, capturedUserId, negocioId)
+                    val merged = mergeSizes(context, negocioId, capturedUserId, localList, remoteList)
                     val jsonStr = ScreenArgs.json.encodeToString(merged)
                     db.saveGestionItems(capturedUserId, negocioId, "configuracion_tallas", jsonStr)
                     return merged
@@ -165,12 +168,17 @@ object SizeCatalogRepository {
                 // Remote RPC not yet deployed or temporary network issue; retain local
             }
         }
-        return loadSizes(context, negocioId)
+        return loadSizesForUser(context, capturedUserId, negocioId)
     }
 
-    private fun mergeSizes(context: Context, negocioId: Long, local: List<TallaConfigItem>, remote: List<TallaConfigItem>): List<TallaConfigItem> {
+    private fun mergeSizes(
+        context: Context,
+        negocioId: Long,
+        ownerId: String,
+        local: List<TallaConfigItem>,
+        remote: List<TallaConfigItem>
+    ): List<TallaConfigItem> {
         val db = DajhoDatabase.getInstance(context)
-        val ownerId = BusinessSession.localUserId.orEmpty()
         val pendingTypes = db.readPending().filter {
             it.ownerId == ownerId && it.negocioId == negocioId && it.tipo == "guardar_talla_config"
         }.mapNotNull { p ->
@@ -281,7 +289,7 @@ object SizeCatalogRepository {
             return false
         }
 
-        val current = loadSizes(context, negocioId).toMutableList()
+        val current = loadSizesForUser(context, ownerId, negocioId).toMutableList()
         val modifiedItem: TallaConfigItem
 
         if (current.any { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }) {
@@ -306,7 +314,7 @@ object SizeCatalogRepository {
     }
 
     fun toggleSizeActive(context: Context, negocioId: Long, itemId: String, active: Boolean, ownerId: String) {
-        val current = loadSizes(context, negocioId).toMutableList()
+        val current = loadSizesForUser(context, ownerId, negocioId).toMutableList()
         val index = current.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             val existing = current[index]
@@ -317,7 +325,7 @@ object SizeCatalogRepository {
     }
 
     fun setAllActive(context: Context, negocioId: Long, tipo: String, active: Boolean, ownerId: String) {
-        val current = loadSizes(context, negocioId).toMutableList()
+        val current = loadSizesForUser(context, ownerId, negocioId).toMutableList()
         val tipoNorm = tipo.lowercase()
         val modifiedItems = mutableListOf<TallaConfigItem>()
 

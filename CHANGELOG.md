@@ -6,6 +6,18 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.7.1] - Cierre de bloqueos de confirmación e integridad de tallas
+- **Función de Validación Fina `validateSizeConfigResponse` (`SyncManager.kt`)**:
+  - Implementación de `validateSizeConfigResponse` en `SyncManager`: valida `conflicto == false`, UUID devuelto válido, negocio coincidente, tipo y nombre normalizados, estado activo coincidente y versión servida coherente (`p_version + 1` o `1`).
+  - Si la validación falla o la talla no existe localmente, no se llama a `completePending` y se conserva la operación pendiente para revisión.
+- **Identidad Inmutable e Integridad por Usuario (`SizeCatalogRepository.kt`)**:
+  - Implementado `loadSizesForUser`: acepta `userId` explícito y evita invocar `BusinessSession.localUserId` desde la sesión global durante operaciones asíncronas en segundo plano.
+  - Protección en `refreshRemote`: descarte del resultado remoto si cambia el usuario activo durante llamadas suspendidas de red.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Adición de pruebas de validación fina de respuestas RPC y paso de **223 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.7] - Validación segura de operaciones pendientes y confirmaciones remotas de tallas
 - **Consolidación Restringida a Solicitudes No Enviadas (`SizeCatalogRepository.kt`, `DajhoDatabase.kt`)**:
   - `updatePendingPayload` exige que la solicitud pendiente tenga `attempts == 0` y `state == 'pendiente'`. Si la operación ya fue intentada, conserva el payload y encola una nueva solicitud dependiente.

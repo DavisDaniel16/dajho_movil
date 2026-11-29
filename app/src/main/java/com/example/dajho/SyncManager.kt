@@ -18,6 +18,52 @@ object SyncManager {
     private val mutex=Mutex()
     private val revision=MutableStateFlow(0L)
     val changes=revision.asStateFlow()
+    data class SizeValidationResult(
+        val isValid: Boolean,
+        val isConflict: Boolean,
+        val serverVersion: Int = 0,
+        val reason: String = ""
+    )
+
+    fun validateSizeConfigResponse(item: PendingSyncItem, result: JsonElement?): SizeValidationResult {
+        val resObj = result as? JsonObject
+            ?: return SizeValidationResult(isValid = false, isConflict = false, reason = "Respuesta no es un objeto JSON válido")
+
+        val isConflict = resObj["conflicto"]?.jsonPrimitive?.booleanOrNull == true
+        if (isConflict) {
+            val serverVer = resObj["version_servidor"]?.jsonPrimitive?.intOrNull ?: 0
+            return SizeValidationResult(isValid = false, isConflict = true, serverVersion = serverVer, reason = "CONFLICTO_VERSION: Servidor en v$serverVer")
+        }
+
+        val isSuccess = resObj["conflicto"]?.jsonPrimitive?.booleanOrNull == false
+        val resBusiness = resObj["negocio_id"]?.jsonPrimitive?.longOrNull
+        val serverId = resObj["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val sizeType = resObj["tipo"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val sizeName = resObj["nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val serverActive = resObj["activo"]?.jsonPrimitive?.booleanOrNull
+        val serverVersion = resObj["version"]?.jsonPrimitive?.intOrNull
+
+        val payload = runCatching { ScreenArgs.json.parseToJsonElement(item.payloadJson).jsonObject }.getOrNull()
+            ?: return SizeValidationResult(isValid = false, isConflict = false, reason = "Payload local corrupto")
+
+        val reqType = payload["p_tipo"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val reqName = payload["p_nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val reqActive = payload["p_activo"]?.jsonPrimitive?.booleanOrNull
+        val reqVersion = payload["p_version"]?.jsonPrimitive?.intOrNull ?: 0
+
+        val expectedVersion = if (reqVersion == 0) 1 else (reqVersion + 1)
+
+        if (!isSuccess) return SizeValidationResult(isValid = false, isConflict = false, reason = "Respuesta de servidor no indica éxito")
+        if (resBusiness != item.negocioId) return SizeValidationResult(isValid = false, isConflict = false, reason = "Negocio devuelto ($resBusiness) difiere de la solicitud (${item.negocioId})")
+        if (serverId.isBlank()) return SizeValidationResult(isValid = false, isConflict = false, reason = "ID devuelto es nulo o vacío")
+        if (!sizeType.equals(reqType, ignoreCase = true)) return SizeValidationResult(isValid = false, isConflict = false, reason = "Tipo devuelto ($sizeType) no coincide con solicitud ($reqType)")
+        if (!ClothingFootwearHelper.normalizeTalla(sizeName).equals(ClothingFootwearHelper.normalizeTalla(reqName), ignoreCase = true)) return SizeValidationResult(isValid = false, isConflict = false, reason = "Nombre devuelto ($sizeName) no coincide con solicitud ($reqName)")
+        if (serverActive != reqActive) return SizeValidationResult(isValid = false, isConflict = false, reason = "Estado activo devuelto ($serverActive) no coincide con solicitud ($reqActive)")
+        if (serverVersion != expectedVersion) return SizeValidationResult(isValid = false, isConflict = false, reason = "Versión devuelta ($serverVersion) no coincide con versión esperada ($expectedVersion)")
+
+        return SizeValidationResult(isValid = true, isConflict = false, serverVersion = serverVersion)
+    }
+
     fun ownerFor(business:Long):String {
         val user=runCatching { SupabaseModule.client.auth.currentUserOrNull()?.id }.getOrNull() ?: BusinessSession.localUserId
         require(!user.isNullOrBlank() && BusinessSession.cachedFor(user)?.any {it.negocio_id==business}==true) {"Vuelve a seleccionar tu negocio antes de guardar"}
@@ -75,38 +121,39 @@ object SyncManager {
                         else ->result=SupabaseModule.client.postgrest.rpc(request.function,request.parameters).decodeAs<JsonElement>()
                     }
                     if (item.tipo == "guardar_talla_config") {
-                        val resObj = result as? JsonObject
-                        val isConflict = resObj?.get("conflicto")?.jsonPrimitive?.booleanOrNull == true
-                        val isSuccess = resObj?.get("conflicto")?.jsonPrimitive?.booleanOrNull == false
-                        val resBusiness = resObj?.get("negocio_id")?.jsonPrimitive?.longOrNull
-                        val serverId = resObj?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val sizeType = resObj?.get("tipo")?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val sizeName = resObj?.get("nombre")?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val serverVersion = resObj?.get("version")?.jsonPrimitive?.intOrNull
-
-                        if (isConflict) {
-                            val serverVer = resObj.get("version_servidor")?.jsonPrimitive?.intOrNull ?: 0
-                            db.markSyncFailure(item, "CONFLICTO_VERSION: Servidor en v$serverVer", true)
+                        val validation = validateSizeConfigResponse(item, result)
+                        if (validation.isConflict) {
+                            db.markSyncFailure(item, validation.reason, true)
                             changed = true
                             continue
-                        } else if (isSuccess && resBusiness == business && serverId.isNotBlank() && sizeType.isNotBlank() && sizeName.isNotBlank() && serverVersion != null && serverVersion > 0) {
-                            db.atomic {
-                                val localSizes = SizeCatalogRepository.loadSizes(context, business).toMutableList()
-                                val idx = localSizes.indexOfFirst {
-                                    it.tipo.equals(sizeType, ignoreCase = true) &&
-                                            ClothingFootwearHelper.normalizeTalla(it.nombre).equals(ClothingFootwearHelper.normalizeTalla(sizeName), ignoreCase = true)
-                                }
-                                if (idx >= 0) {
-                                    localSizes[idx] = localSizes[idx].copy(version = serverVersion)
-                                    db.saveGestionItems(user, business, "configuracion_tallas", ScreenArgs.json.encodeToString(localSizes))
-                                }
-                                db.retainSyncedBalanceOperation(item)
-                                db.completePending(item)
-                            }
+                        } else if (!validation.isValid) {
+                            db.markSyncFailure(item, "RESPUESTA_INVALIDA: ${validation.reason}", true)
                             changed = true
                             continue
                         } else {
-                            db.markSyncFailure(item, "RESPUESTA_INVALIDA: Servidor devolvió respuesta incompleta o de otro negocio", true)
+                            val resObj = result as JsonObject
+                            val sizeType = resObj["tipo"]!!.jsonPrimitive.content
+                            val sizeName = resObj["nombre"]!!.jsonPrimitive.content
+                            val serverVersion = validation.serverVersion
+
+                            val localSizes = SizeCatalogRepository.loadSizesForUser(context, user, business).toMutableList()
+                            val idx = localSizes.indexOfFirst {
+                                it.tipo.equals(sizeType, ignoreCase = true) &&
+                                        ClothingFootwearHelper.normalizeTalla(it.nombre).equals(ClothingFootwearHelper.normalizeTalla(sizeName), ignoreCase = true)
+                            }
+
+                            if (idx < 0) {
+                                db.markSyncFailure(item, "RESPUESTA_INVALIDA: La talla confirmada no existe en el almacenamiento local de la cuenta", true)
+                                changed = true
+                                continue
+                            }
+
+                            db.atomic {
+                                localSizes[idx] = localSizes[idx].copy(id = resObj["id"]!!.jsonPrimitive.content, version = serverVersion)
+                                db.saveGestionItems(user, business, "configuracion_tallas", ScreenArgs.json.encodeToString(localSizes))
+                                db.retainSyncedBalanceOperation(item)
+                                db.completePending(item)
+                            }
                             changed = true
                             continue
                         }

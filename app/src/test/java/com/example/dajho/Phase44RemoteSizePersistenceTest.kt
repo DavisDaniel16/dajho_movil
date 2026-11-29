@@ -89,6 +89,63 @@ class Phase44RemoteSizePersistenceTest {
     }
 
     @Test
+    fun testValidationOfSizeConfigResponseProductionFunction() {
+        val pendingItem = PendingSyncItem(
+            id = 100L,
+            ownerId = "owner-valid",
+            negocioId = 10L,
+            tipo = "guardar_talla_config",
+            payloadJson = "{\"p_negocio\":10,\"p_solicitud\":\"req-val\",\"p_tipo\":\"ropa\",\"p_nombre\":\"3XL\",\"p_activo\":true,\"p_orden\":5,\"p_version\":0}",
+            requestId = "req-val",
+            status = "pendiente"
+        )
+
+        // 1. Valid server response
+        val validResponse = buildJsonObject {
+            put("conflicto", false)
+            put("id", "size-uuid-100")
+            put("negocio_id", 10)
+            put("tipo", "ropa")
+            put("nombre", "3XL")
+            put("activo", true)
+            put("orden", 5)
+            put("version", 1)
+        }
+        val val1 = SyncManager.validateSizeConfigResponse(pendingItem, validResponse)
+        assertTrue("Valid response must pass validation", val1.isValid)
+        assertFalse(val1.isConflict)
+        assertEquals(1, val1.serverVersion)
+
+        // 2. Response belonging to another business ID -> Invalid
+        val wrongBusinessResponse = buildJsonObject {
+            put("conflicto", false)
+            put("id", "size-uuid-100")
+            put("negocio_id", 999) // Wrong business!
+            put("tipo", "ropa")
+            put("nombre", "3XL")
+            put("activo", true)
+            put("orden", 5)
+            put("version", 1)
+        }
+        val val2 = SyncManager.validateSizeConfigResponse(pendingItem, wrongBusinessResponse)
+        assertFalse("Wrong business response must fail validation", val2.isValid)
+
+        // 3. Response with mismatched name or version -> Invalid
+        val wrongVersionResponse = buildJsonObject {
+            put("conflicto", false)
+            put("id", "size-uuid-100")
+            put("negocio_id", 10)
+            put("tipo", "ropa")
+            put("nombre", "3XL")
+            put("activo", true)
+            put("orden", 5)
+            put("version", 99) // Unexpected version!
+        }
+        val val3 = SyncManager.validateSizeConfigResponse(pendingItem, wrongVersionResponse)
+        assertFalse("Wrong version response must fail validation", val3.isValid)
+    }
+
+    @Test
     fun testCreationOfCustomSizeWithoutProducts() {
         val negocioId = 10L
         val customItem = TallaConfigItem(
