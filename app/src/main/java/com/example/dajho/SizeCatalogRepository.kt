@@ -16,7 +16,7 @@ data class TallaConfigItem(
     val nombre: String,
     val activo: Boolean = true,
     val orden: Int = 0,
-    val version: Int = 1
+    val version: Int = 0 // 0 for unconfirmed local items, 1..N for server-confirmed items
 )
 
 object SizeCatalogRepository {
@@ -100,7 +100,7 @@ object SizeCatalogRepository {
                             val tipo = if (isNum) "calzado" else "ropa"
                             // Do not add "Única" or "Sin talla" to footwear catalog
                             if (!(tipo == "calzado" && (norm.equals("Única", ignoreCase = true) || norm.equals("Sin talla", ignoreCase = true)))) {
-                                extraItems.add(TallaConfigItem(negocio_id = negocioId, tipo = tipo, nombre = norm, activo = true, orden = 999, version = 1))
+                                extraItems.add(TallaConfigItem(negocio_id = negocioId, tipo = tipo, nombre = norm, activo = true, orden = 999, version = 0))
                             }
                         }
                     }
@@ -138,7 +138,7 @@ object SizeCatalogRepository {
         val db = DajhoDatabase.getInstance(context)
         val capturedUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
         if (capturedUserId.isNullOrBlank()) {
-            return loadSizes(context, negocioId)
+            return emptyList()
         }
 
         if (context.hasInternetConnection()) {
@@ -150,8 +150,8 @@ object SizeCatalogRepository {
 
                 val currentUserId = SessionAccess.localUser()?.id ?: BusinessSession.localUserId
                 if (currentUserId != capturedUserId) {
-                    // Session changed during network call; abort deliver/write to prevent cross-account leakage
-                    return loadSizes(context, negocioId)
+                    // Session changed mid-operation; discard remote result to prevent cross-account leakage
+                    return emptyList()
                 }
 
                 if (remoteList.isNotEmpty()) {
@@ -173,8 +173,14 @@ object SizeCatalogRepository {
         remote.forEach { rem ->
             val key = "${rem.tipo.lowercase()}:${ClothingFootwearHelper.normalizeTalla(rem.nombre).lowercase()}"
             val loc = map[key]
-            if (loc == null || rem.version >= loc.version) {
+            if (loc == null) {
                 map[key] = rem
+            } else {
+                map[key] = loc.copy(
+                    id = rem.id,
+                    version = rem.version,
+                    activo = if (rem.version > loc.version) rem.activo else loc.activo
+                )
             }
         }
         return map.values.toList()
@@ -234,16 +240,18 @@ object SizeCatalogRepository {
         if (current.any { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }) {
             val index = current.indexOfFirst { it.tipo.lowercase() == tipoNorm && it.nombre.equals(norm, ignoreCase = true) }
             val existing = current[index]
-            modifiedItem = existing.copy(activo = true, version = existing.version + 1)
+            // Keep existing confirmed version when toggling active state locally
+            modifiedItem = existing.copy(activo = true)
             current[index] = modifiedItem
         } else {
+            // New unconfirmed custom size has version = 0 for creation contract
             modifiedItem = TallaConfigItem(
                 negocio_id = negocioId,
                 tipo = tipoNorm,
                 nombre = norm,
                 activo = true,
                 orden = current.size + 1,
-                version = 1
+                version = 0
             )
             current.add(modifiedItem)
         }
@@ -257,7 +265,8 @@ object SizeCatalogRepository {
         val index = current.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             val existing = current[index]
-            val modifiedItem = existing.copy(activo = active, version = existing.version + 1)
+            // Keep existing confirmed version when toggling active state
+            val modifiedItem = existing.copy(activo = active)
             current[index] = modifiedItem
             saveSizes(context, negocioId, current, ownerId, syncItems = listOf(modifiedItem))
         }
@@ -270,7 +279,7 @@ object SizeCatalogRepository {
 
         val updated = current.map { item ->
             if (item.tipo.lowercase() == tipoNorm && item.activo != active) {
-                val modified = item.copy(activo = active, version = item.version + 1)
+                val modified = item.copy(activo = active)
                 modifiedItems.add(modified)
                 modified
             } else {
@@ -284,10 +293,10 @@ object SizeCatalogRepository {
         val list = mutableListOf<TallaConfigItem>()
         var order = 1
         DEFAULT_ROPA.forEach {
-            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "ropa", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++, version = 1))
+            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "ropa", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++, version = 0))
         }
         DEFAULT_CALZADO.forEach {
-            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "calzado", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++, version = 1))
+            list.add(TallaConfigItem(negocio_id = negocioId, tipo = "calzado", nombre = ClothingFootwearHelper.normalizeTalla(it), activo = true, orden = order++, version = 0))
         }
         return list
     }

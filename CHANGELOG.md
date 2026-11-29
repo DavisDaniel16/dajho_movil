@@ -6,6 +6,20 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.5] - Control de concurrencia y versiones confirmadas de tallas
+- **Modelo de Versiones Confirmadas e Intactas (`TallaConfigItem`, `SizeCatalogRepository.kt`)**:
+  - Contrato explícito: `p_version = 0` para creación de una talla nueva no confirmada; `p_version = version` para actualización de una talla confirmada existente.
+  - Se eliminó el incremento prematuro de versión en Android antes de recibir respuesta del servidor.
+  - Confirmación e incremento de versión exclusivamente ejecutados por PostgreSQL en el servidor remoto al recibir una actualización válida.
+- **Manejo de Sesión Inmutable en `refreshRemote`**:
+  - Descarte completo del resultado si se detecta cambio de usuario/sesión activa durante la ejecución asíncrona de `refreshRemote`.
+- **Actualización de Versión Servidor en `SyncManager.kt`**:
+  - Tras la respuesta remota exitosa `{"conflicto": false, "version": N}`, `SyncManager` actualiza la versión confirmada `version = N` en SQLite local.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Paso de **221 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.4] - Aislamiento estricto de persistencia local por cuenta y negocio
 - **Eliminación Total de Fallbacks de Consulta Aislada (`DajhoDatabase.kt`)**:
   - Eliminada cualquier consulta alternativa o fallback un-isolated (`negocio_id = ? AND modulo = ?`) en `DajhoDatabase.getGestionItems`. Si no existe copia aislada para la cuenta activa, se retorna `null` evitando fugas de datos entre cuentas en dispositivos compartidos.

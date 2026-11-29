@@ -74,11 +74,29 @@ object SyncManager {
                         "editar_producto" ->SupabaseModule.client.postgrest.rpc(request.function,request.parameters)
                         else ->result=SupabaseModule.client.postgrest.rpc(request.function,request.parameters).decodeAs<JsonElement>()
                     }
-                    if (item.tipo == "guardar_talla_config" && result?.jsonObject?.get("conflicto")?.jsonPrimitive?.booleanOrNull == true) {
-                        val serverVer = result.jsonObject["version_servidor"]?.jsonPrimitive?.intOrNull ?: 0
-                        db.markSyncFailure(item, "CONFLICTO_VERSION: Servidor en v$serverVer", true)
-                        changed = true
-                        continue
+                    if (item.tipo == "guardar_talla_config") {
+                        val resObj = result?.jsonObject
+                        if (resObj?.get("conflicto")?.jsonPrimitive?.booleanOrNull == true) {
+                            val serverVer = resObj["version_servidor"]?.jsonPrimitive?.intOrNull ?: 0
+                            db.markSyncFailure(item, "CONFLICTO_VERSION: Servidor en v$serverVer", true)
+                            changed = true
+                            continue
+                        } else if (resObj != null) {
+                            val serverVersion = resObj["version"]?.jsonPrimitive?.intOrNull
+                            val sizeType = resObj["tipo"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                            val sizeName = resObj["nombre"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                            if (serverVersion != null && serverVersion > 0 && sizeType.isNotBlank() && sizeName.isNotBlank()) {
+                                val localSizes = SizeCatalogRepository.loadSizes(context, business).toMutableList()
+                                val idx = localSizes.indexOfFirst {
+                                    it.tipo.equals(sizeType, ignoreCase = true) &&
+                                            ClothingFootwearHelper.normalizeTalla(it.nombre).equals(ClothingFootwearHelper.normalizeTalla(sizeName), ignoreCase = true)
+                                }
+                                if (idx >= 0) {
+                                    localSizes[idx] = localSizes[idx].copy(version = serverVersion)
+                                    db.saveGestionItems(user, business, "configuracion_tallas", ScreenArgs.json.encodeToString(localSizes))
+                                }
+                            }
+                        }
                     }
                     db.atomic {
                         if(item.tipo=="crear_producto_offline") {
