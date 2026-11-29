@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Dajho.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/tvNombreTalla"
+            style="@style/TextAppearance.Dajho.TitleCard"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            tools:text="XL" />
+
+        <TextView
+            android:id="@+id/tvTipoTallaBadge"
+            style="@style/TextAppearance.Dajho.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_bottom_sheet"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="3dp"
+            tools:text="Ropa" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchTallaActiva"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="Activar o desactivar talla" />
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
