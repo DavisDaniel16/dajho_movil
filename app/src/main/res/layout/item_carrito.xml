@@ -93,19 +93,10 @@
                 android:textSize="@dimen/ui_text_secondary" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMenos"
-                style="@style/Widget.Dajho.Button.Secondary"
+                style="@style/Widget.Dajho.Checkout.Quantity"
                 android:layout_width="48dp"
                 android:layout_height="wrap_content"
-            android:minHeight="@dimen/ui_touch_target"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="@string/sale_minus"
-                android:textColor="@color/sale_accent"
-                android:textSize="@dimen/ui_text_section"
-                app:cornerRadius="8dp"
-                app:strokeColor="@color/sale_outline" />
+                android:text="@string/sale_minus" />
             <TextView
                 android:id="@+id/tvCantidad"
                 android:layout_width="48dp"
@@ -116,19 +107,10 @@
                 android:textStyle="bold" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMas"
-                style="@style/Widget.Dajho.Button.Secondary"
+                style="@style/Widget.Dajho.Checkout.Quantity"
                 android:layout_width="48dp"
                 android:layout_height="wrap_content"
-            android:minHeight="@dimen/ui_touch_target"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="@string/sale_plus"
-                android:textColor="@color/sale_accent"
-                android:textSize="@dimen/ui_text_section"
-                app:cornerRadius="8dp"
-                app:strokeColor="@color/sale_outline" />
+                android:text="@string/sale_plus" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

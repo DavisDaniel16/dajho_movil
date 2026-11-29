@@ -23,9 +23,16 @@ data class ReportQuery(
 data class LoadedReport(val snapshot: ReportSnapshot, val offline: Boolean)
 
 class BusinessReportRepository(private val context: Context) {
+    suspend fun cached(business: Long, query: ReportQuery): LoadedReport? = withContext(Dispatchers.IO) {
+        val account=SyncManager.ownerFor(business)
+        val key="reporte_v1_${account}_${query.period.start}_${query.period.end}_${query.employee}_${query.product}_${query.method}"
+        DajhoDatabase.getInstance(context).getGestionItems(business,key)?.let {
+            LoadedReport(ScreenArgs.json.decodeFromString<ReportSnapshot>(it),!context.hasInternetConnection())
+        }
+    }
+
     suspend fun load(business: Long, query: ReportQuery): LoadedReport = withContext(Dispatchers.IO) {
-        val account = SupabaseModule.client.auth.currentUserOrNull()?.id
-            ?: error("Inicia sesión para consultar reportes.")
+        val account = SyncManager.ownerFor(business)
         val db = DajhoDatabase.getInstance(context)
         val key = "reporte_v1_${account}_${query.period.start}_${query.period.end}_${query.employee}_${query.product}_${query.method}"
         if (!context.hasInternetConnection()) {
@@ -47,6 +54,7 @@ class BusinessReportRepository(private val context: Context) {
             val previous = query.period.previous()?.let { async { fetch(it) } }
             ReportSnapshot(current.await(), previous?.await(), Instant.now().toString())
         }
+        require(SyncManager.ownerFor(business)==account) { "La cuenta cambió" }
         db.saveGestionItems(business, key, ScreenArgs.json.encodeToString(snapshot))
         LoadedReport(snapshot, false)
     }

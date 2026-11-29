@@ -94,7 +94,7 @@ class EmpleadosFragment : Fragment() {
                 SyncManager.enqueueAndTrySync(requireContext(),requireNotNull(negocioIdActual),"editar_empleado_operacion",buildJsonObject {
                     put("p_negocio",negocioIdActual);put("p_solicitud",request);put("p_datos",payload)
                 },request)
-                AppFeedback.makeText(requireContext(),"Cambio de empleado guardado. Revisa Sincronización.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
+                AppFeedback.makeText(requireContext(),"Cambio de empleado guardado. Sincronización automática.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
             }
         }
 

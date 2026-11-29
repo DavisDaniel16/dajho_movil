@@ -50,10 +50,10 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <ProgressBar
+    <com.example.dajho.SkeletonLoadingView
         android:id="@+id/progressCargaLista"
-        android:layout_width="@dimen/ui_touch_target"
-        android:layout_height="@dimen/ui_touch_target"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:contentDescription="@string/ui_loading_content"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="@id/rvDeudas"

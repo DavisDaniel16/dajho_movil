@@ -21,6 +21,33 @@ object ExcelReportExporter {
 
 
 
+    internal fun generateSaleDetailXlsx(context: Context, businessName: String, sale: SaleDetail): File {
+        val rows=mutableListOf<List<String>>()
+        rows.add(listOf("Negocio",businessName))
+        rows.add(listOf("Venta",sale.title))
+        sale.date?.let { rows.add(listOf("Fecha",saleDate(it))) }
+        sale.state?.let { rows.add(listOf("Estado",it)) }
+        sale.customer?.let { rows.add(listOf("Cliente",it)) }
+        sale.seller?.let { rows.add(listOf("Vendedor",it)) }
+        rows.add(emptyList())
+        val header=rows.size
+        rows.add(listOf("Cantidad","Producto","SKU","Talla","Color","Precio unitario","Subtotal"))
+        sale.details.forEach { line ->
+            rows.add(listOf(line.cantidad?.toString().orEmpty(),line.variante?.producto?.nombre.orEmpty(),
+                line.variante?.sku.orEmpty(),line.variante?.talla.orEmpty(),line.variante?.color.orEmpty(),
+                line.precio_unitario?.let { String.format(Locale.US,"%.2f",it) }.orEmpty(),
+                line.lineSubtotal()?.let { String.format(Locale.US,"%.2f",it) }.orEmpty()))
+        }
+        sale.concept?.let { rows.add(listOf("Concepto",it)) }
+        rows.add(emptyList())
+        (sale.subtotal ?: sale.productSubtotal)?.let { rows.add(listOf("Subtotal",saleMoney(it))) }
+        sale.discount?.let { rows.add(listOf("Descuento",saleMoney(it))) }
+        rows.add(listOf("TOTAL VENTA",saleMoney(sale.total)))
+        sale.payments.forEach { rows.add(listOf("Pago",it.label())) }
+        val reference=(sale.id?.toString() ?: sale.title).replace(Regex("[^a-zA-Z0-9_]"),"_")
+        return buildNativeXlsxFile(context,"Venta_$reference.xlsx","Detalle de venta",rows,header)
+    }
+
     fun generateSalesReportXlsx(
         context: Context,
         title: String,

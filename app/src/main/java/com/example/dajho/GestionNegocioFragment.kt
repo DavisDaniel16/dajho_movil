@@ -65,6 +65,7 @@ class GestionNegocioFragment : Fragment() {
             // 2. Productos e Inventario
             val prodInventario = listOf(
                 ModuloGestionItem("catalogo", "Catálogo de productos", "Administración de prendas y calzado", R.drawable.ic_apparel, "#FFF6D6", soloPropietario = true),
+                ModuloGestionItem("configuracion_tallas", "Configuración de tallas", "Administrar tallas activas para ropa y calzado", R.drawable.ic_rule, "#FFF6D6"),
                 ModuloGestionItem("categoria", "Categorías", "Clasificación y catálogo de categorías", R.drawable.ic_catalog, "#F3E8FF", soloPropietario = true),
                 ModuloGestionItem("temporada", "Temporadas", "Organización de productos por temporada", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
                 ModuloGestionItem("inventario_avanzado", "Conteo e importación", "Ajustar existencias e importar productos", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
@@ -95,7 +96,6 @@ class GestionNegocioFragment : Fragment() {
                 ModuloGestionItem("empleados", "Empleados", "Personal del negocio y asignación de roles", R.drawable.ic_employees, "#DCFCE7", soloPropietario = true),
                 ModuloGestionItem("sucursales", "Sucursales del negocio", "Administración de sucursales y puntos de venta", R.drawable.ic_home, "#E0E7FF", soloPropietario = true),
                 ModuloGestionItem("avisos", "Avisos y actividad", "Vencimientos, stock bajo y notificaciones", R.drawable.ic_warning, "#DBEAFE"),
-                ModuloGestionItem("sincronizacion", "Sincronización", "Revisar operaciones pendientes y conectividad", R.drawable.ic_sync, "#DBEAFE"),
                 ModuloGestionItem("acceso_soporte", "Acceso de soporte", "Autorización y permisos para soporte técnico", R.drawable.ic_privacy, "#FEF3C7", soloPropietario = true),
                 ModuloGestionItem("configuracion", "Configuración y perfil", "Ajustes de cuenta, perfil del negocio y tema", R.drawable.ic_settings, "#FEF3C7")
             )
@@ -150,6 +150,7 @@ class GestionNegocioFragment : Fragment() {
             }
             "mapa_proveedores" -> activity.replaceFragment(ProviderMapFragment())
             "producto_qr" -> activity.replaceFragment(ProductQrFragment())
+            "configuracion_tallas" -> activity.replaceFragment(ConfiguracionTallasFragment())
             "reportes" -> {
                 viewLifecycleOwner.lifecycleScope.launch {
                     val session = try { BusinessSession.current() } catch (_: Exception) { null }

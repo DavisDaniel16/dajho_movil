@@ -286,14 +286,14 @@ class HomeActivity : ProtectedActivity() {
                             }.decodeSingle<NegocioDto>()
                             tvBusinessName.text = "${negocio.nombre} ▾"
                         }.onFailure {
-                            tvBusinessName.text = "Mi Negocio ▾"
+                            tvBusinessName.text = "DAJHO Shorts ▾"
                         }
                     } else {
-                        tvBusinessName.text = "Mi Negocio ▾"
+                        tvBusinessName.text = "DAJHO Shorts ▾"
                     }
                 } else {
                     actualizarRol("Propietario")
-                    tvBusinessName.text = "Mi Negocio ▾"
+                    tvBusinessName.text = "DAJHO Shorts ▾"
                 }
 
                 contextoListo = true

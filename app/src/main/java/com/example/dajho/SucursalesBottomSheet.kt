@@ -312,7 +312,7 @@ class SucursalesBottomSheet() : BottomSheetDialogFragment() {
                 put("p_negocio",negocioId);put("p_solicitud",request);put("p_id",existing?.get("id") ?: JsonNull)
                 put("p_datos",buildJsonObject {put("nombre",values[0]);put("direccion",values[1]);put("telefono",values[2])})
             },request)
-            AppFeedback.makeText(requireContext(),"Sucursal pendiente de confirmar. Consulta Sincronización.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
+            AppFeedback.makeText(requireContext(),"Sucursal guardada en el dispositivo. Sincronización automática.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
         }
     }
 }

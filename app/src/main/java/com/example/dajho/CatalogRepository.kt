@@ -23,11 +23,10 @@ object CatalogRepository {
         if(db.hasBranchPending(owner,negocio,branch)) return db.branchVariants(owner,negocio,branch,query)
         if(context.hasInternetConnection()) {
             try {
+                val baseline=db.branchVariants(owner,negocio,branch)
                 val rows=fetch(negocio,branch,query)
-                return db.atomic {
-                    if(db.hasBranchPending(owner,negocio,branch)) db.branchVariants(owner,negocio,branch,query)
-                    else rows.also {if(query.isBlank()) db.saveBranchVariants(owner,negocio,branch,it)}
-                }
+                require(SyncManager.ownerFor(negocio)==owner) { "La cuenta cambió" }
+                return db.acceptCatalogRefresh(owner,negocio,branch,baseline,rows,query)
             } catch(e:Exception) {
                 if(e is kotlinx.coroutines.CancellationException) throw e
                 if(!db.hasBranchCache(owner,negocio,branch)) throw e
@@ -36,9 +35,48 @@ object CatalogRepository {
         require(db.hasBranchCache(owner,negocio,branch)) {"Conéctate una vez para cargar el inventario de esta sucursal"}
         return db.branchVariants(owner,negocio,branch,query)
     }
+    internal data class Scope(val business: Long, val owner: String, val branch: Long) {
+        fun isCurrent() = BusinessSession.selectedId == business &&
+            BusinessSession.localUserId == owner && BusinessSession.branchFor(business) == branch
+    }
+    internal suspend fun scope(context: Context, business: Long): Scope = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val owner = SyncManager.ownerFor(business)
+        Scope(business, owner, StockBranchRepository.ensureSelected(context, business).id)
+    }
+    internal suspend fun cached(context: Context, scope: Scope, query: String = ""): List<VarianteDto>? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val db = DajhoDatabase.getInstance(context)
+            require(scope.isCurrent()) { "La cuenta o sucursal cambió" }
+            if (db.hasBranchCache(scope.owner, scope.business, scope.branch) || db.hasBranchPending(scope.owner, scope.business, scope.branch))
+                db.branchVariants(scope.owner, scope.business, scope.branch, query) else null
+        }
+
+    internal fun observe(context: Context, scope: Scope, query: String = "") =
+        cacheFirstLoad(
+            local = { cached(context, scope, query) },
+            online = { context.hasInternetConnection() },
+            remote = {
+                val db = DajhoDatabase.getInstance(context)
+                require(scope.isCurrent()) { "La cuenta o sucursal cambió" }
+                if (db.hasBranchPending(scope.owner, scope.business, scope.branch)) {
+                    db.branchVariants(scope.owner, scope.business, scope.branch, query)
+                } else {
+                    val baseline = db.branchVariants(scope.owner, scope.business, scope.branch)
+                    val rows = fetch(scope.business, scope.branch, query)
+                    require(scope.isCurrent()) { "La cuenta o sucursal cambió" }
+                    db.acceptCatalogRefresh(scope.owner,scope.business,scope.branch,baseline,rows,query)
+                }
+            }
+        )
+
     suspend fun refreshBranch(context:Context,business:Long,branch:Long,owner:String) {
         val db=DajhoDatabase.getInstance(context)
-        if(context.hasInternetConnection() && !db.hasBranchPending(owner,business,branch)) db.saveBranchVariants(owner,business,branch,fetch(business,branch,""))
+        if(context.hasInternetConnection() && !db.hasBranchPending(owner,business,branch)) {
+            val baseline=db.branchVariants(owner,business,branch)
+            val rows=fetch(business,branch,"")
+            require(SyncManager.ownerFor(business)==owner) { "La cuenta cambió" }
+            db.acceptCatalogRefresh(owner,business,branch,baseline,rows)
+        }
     }
     private suspend fun fetch(business:Long,branch:Long?,query:String):List<VarianteDto> {
         val all=mutableListOf<VarianteDto>()

@@ -47,27 +47,30 @@ class OperationalFormsTest {
             capture("gasto",scenario,"expense")
         }
     }
-    @Test fun checkoutRestoresIdentityAndQrWithoutLosingPhysicalNote() {
+    @Test fun checkoutRestoresIdentityAndTransferReferenceWithSimplifiedFields() {
         var request=""
         ActivityScenario.launch(RestorationHostActivity::class.java).use {scenario ->
             scenario.onActivity {activity ->
                 val sheet=CobroBottomSheet(10.0,listOf(ItemCarritoDto(VarianteDto(id=1,precio_venta=10.0,stock_actual=2))))
                 sheet.showNow(activity.supportFragmentManager,"checkout")
-                views(sheet.requireView()).filterIsInstance<TextView>().first {it.text.toString()=="QR"}.performClick()
-                sheet.requireView().findViewById<EditText>(R.id.etNotaFisica).setText("001-001-123")
+                sheet.requireView().findViewById<View>(R.id.btnTransferencia).performClick()
+                sheet.requireView().findViewById<EditText>(R.id.etReferencia).setText("QR-HISTORICO-123")
+                assertNull(sheet.requireView().findViewById<View>(R.id.etNotaFisica))
                 val saved=Bundle();sheet.onSaveInstanceState(saved);request=saved.getString("sale_request")!!
             }
             scenario.recreate()
             scenario.onActivity {activity ->
                 val sheet=activity.supportFragmentManager.findFragmentByTag("checkout") as CobroBottomSheet
                 val saved=Bundle();sheet.onSaveInstanceState(saved)
-                assertEquals(request,saved.getString("sale_request"));assertEquals("QR",saved.getString("metodo"))
-                assertEquals("001-001-123",sheet.requireView().findViewById<EditText>(R.id.etNotaFisica).text.toString())
+                assertEquals(request,saved.getString("sale_request"));assertEquals("Transferencia",saved.getString("metodo"))
+                assertEquals("QR-HISTORICO-123",sheet.requireView().findViewById<EditText>(R.id.etReferencia).text.toString())
+                assertNull(sheet.requireView().findViewById<View>(R.id.etNotaFisica))
                 assertEquals(View.VISIBLE,sheet.requireView().findViewById<View>(R.id.layoutReferencia).visibility)
-                val qr=views(sheet.requireView()).filterIsInstance<com.google.android.material.button.MaterialButton>().first {it.text.toString()=="QR"}
+                assertFalse(views(sheet.requireView()).filterIsInstance<com.google.android.material.button.MaterialButton>().any {it.text.toString()=="QR"})
+                val qr=sheet.requireView().findViewById<com.google.android.material.button.MaterialButton>(R.id.btnTransferencia)
                 assertTrue("El método seleccionado debe mantener contraste legible",androidx.core.graphics.ColorUtils.calculateContrast(qr.currentTextColor,qr.backgroundTintList!!.defaultColor)>=4.5)
             }
-            capture("cobro-qr",scenario,"checkout")
+            capture("cobro-transferencia",scenario,"checkout")
         }
     }
     @Test fun freeCheckoutDisplaysAmountWithoutInventoryAndDebtSheetOpensSafely() {

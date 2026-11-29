@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 sealed interface BusinessReportsState {
     data object Loading : BusinessReportsState
-    data class Ready(val query: ReportQuery, val report: LoadedReport) : BusinessReportsState
+    data class Ready(val query: ReportQuery, val report: LoadedReport, val status: String = "") : BusinessReportsState
     data object Failure : BusinessReportsState
 }
 class BusinessReportsViewModel : ViewModel() {
@@ -26,14 +26,23 @@ class BusinessReportsViewModel : ViewModel() {
         hasStarted = true
         val request = query
         job?.cancel()
-        mutableState.value = BusinessReportsState.Loading
+        val previous=mutableState.value as? BusinessReportsState.Ready
+        mutableState.value = if(previous?.query==request) previous.copy(status="Actualizando en segundo plano…")
+            else BusinessReportsState.Loading
         val repository = BusinessReportRepository(context.applicationContext)
         job = viewModelScope.launch {
+            var cached: LoadedReport? = null
             try {
+                cached = repository.cached(business,request)
+                cached?.let { mutableState.value=BusinessReportsState.Ready(request,it,
+                    if(context.hasInternetConnection()) "Actualizando en segundo plano…" else "Sin conexión · Reporte guardado") }
                 val result = repository.load(business, request)
                 mutableState.value = BusinessReportsState.Ready(request, result)
             } catch (e: CancellationException) { throw e
-            } catch (_: Exception) { mutableState.value = BusinessReportsState.Failure }
+            } catch (_: Exception) {
+                mutableState.value = cached?.let { BusinessReportsState.Ready(request,it,"No se pudo actualizar. Se conserva el reporte guardado.") }
+                    ?: BusinessReportsState.Failure
+            }
         }
     }
 }

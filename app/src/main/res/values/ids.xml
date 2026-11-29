@@ -2,4 +2,6 @@
 <resources>
     <item name="etAbonoInicial" type="id" />
     <item name="etVencimientoFiado" type="id" />
+    <item name="tvBranchNameTitle" type="id" />
+    <item name="saleDetailTotal" type="id" />
 </resources>

@@ -73,8 +73,21 @@ fun DajhoDatabase.retryPending(id:Long,owner:String,business:Long) {
         "id=? AND owner_id=? AND negocio_id=?",arrayOf(id.toString(),owner,business.toString()))
 }
 
-fun DajhoDatabase.completePending(item:PendingSyncItem) {
-    writableDatabase.delete("pending_sync","id=? AND owner_id=? AND negocio_id=?",arrayOf(item.id.toString(),requireNotNull(item.ownerId),item.negocioId.toString()))
+private fun DajhoDatabase.rememberSaleIdentity(owner:String,business:Long,request:String,id:Long,payload:JsonObject) {
+    val key="sale_applied:$request"
+    val existing=retailCache(owner,business,key)?.let {ScreenArgs.json.parseToJsonElement(it).jsonObject}
+    require(existing==null || existing["payload"]==payload) {"La venta ya guardada tiene otros datos"}
+    if(existing==null) saveRetailCache(owner,business,key,buildJsonObject {put("id",id);put("payload",payload)}.toString())
+}
+
+/** A confirmed sale retains its identity after leaving the queue, including across process restarts. */
+fun DajhoDatabase.completePending(item:PendingSyncItem,retainSaleIdentity:Boolean=true) {
+    val owner=requireNotNull(item.ownerId)
+    if(item.tipo in setOf("registrar_venta","registrar_venta_libre")) {
+        if(retainSaleIdentity) rememberSaleIdentity(owner,item.negocioId,item.requestId,item.id,ScreenArgs.json.parseToJsonElement(item.payloadJson).jsonObject)
+        else writableDatabase.delete("retail_cache","owner_id=? AND negocio_id=? AND kind=?",arrayOf(owner,item.negocioId.toString(),"sale_applied:${item.requestId}"))
+    }
+    writableDatabase.delete("pending_sync","id=? AND owner_id=? AND negocio_id=?",arrayOf(item.id.toString(),owner,item.negocioId.toString()))
 }
 
 private fun JsonObject.money(key:String)=Money.amount(this[key]?.jsonPrimitive?.content ?: "0")
@@ -83,8 +96,15 @@ private fun today()=LocalDate.now(ZoneId.of("America/Guayaquil")).toString()
 /** Queue row, stock, debt and daily totals commit together; retrying the same request has no second effect. */
 fun DajhoDatabase.saveSaleLocal(business:Long,owner:String,payload:JsonObject,total:BigDecimal):Long = atomic {
     val request=payload.getValue("p_uuid_dispositivo").jsonPrimitive.content
+    retailCache(owner,business,"sale_applied:$request")?.let {raw ->
+        val applied=ScreenArgs.json.parseToJsonElement(raw).jsonObject
+        require(applied["payload"]==payload) {"La venta ya guardada tiene otros datos"}
+        return@atomic applied.getValue("id").jsonPrimitive.long
+    }
     readPending().firstOrNull { it.negocioId==business && it.ownerId==owner && it.requestId==request }?.let {
-        require(ScreenArgs.json.parseToJsonElement(it.payloadJson)==payload) {"La venta ya guardada tiene otros datos"}; return@atomic it.id
+        require(ScreenArgs.json.parseToJsonElement(it.payloadJson)==payload) {"La venta ya guardada tiene otros datos"}
+        rememberSaleIdentity(owner,business,request,it.id,payload)
+        return@atomic it.id
     }
     require(isCajaAbierta(business)) {"Confirma que la caja está abierta antes de vender"}
     require(total.signum()>0) {"El total debe ser mayor que cero"}
@@ -110,6 +130,7 @@ fun DajhoDatabase.saveSaleLocal(business:Long,owner:String,payload:JsonObject,to
         val dto=DeudaDto(id=-id,cliente_id=client,venta_id=-id,monto_original=debt.toDouble(),saldo=debt.toDouble(),estado="pendiente",fecha_vencimiento=dateDue,cliente=ClienteSimpleDto(client,customer?.nombre,customer?.telefono))
         writableDatabase.insertOrThrow("deudas",null,ContentValues().apply {put("id",-id);put("negocio_id",business);put("cliente_id",client);put("monto_original",debt.toDouble());put("saldo",debt.toDouble());put("estado","pendiente");put("raw_json",ScreenArgs.json.encodeToString(dto))})
     }
+    rememberSaleIdentity(owner,business,request,id,payload)
     id
 }
 
@@ -179,13 +200,13 @@ fun DajhoDatabase.cancelLocalPending(id:Long,owner:String,business:Long) = atomi
     val raw=readableDatabase.rawQuery("SELECT effects_json FROM pending_sync WHERE id=?",arrayOf(id.toString())).use {if(it.moveToFirst()) it.getString(0) else null}
     require(raw!=null) {"Esta operación antigua requiere revisión manual; no se eliminarán sus datos"}
     val effects=ScreenArgs.json.parseToJsonElement(raw).jsonObject
-    if(effects["retail_effects"]?.jsonPrimitive?.booleanOrNull==true) {restoreRetailEffects(owner,business,effects);completePending(item);return@atomic}
-    if(effects["no_local_effects"]?.jsonPrimitive?.booleanOrNull==true) {completePending(item);return@atomic}
+    if(effects["retail_effects"]?.jsonPrimitive?.booleanOrNull==true) {restoreRetailEffects(owner,business,effects);completePending(item,retainSaleIdentity=false);return@atomic}
+    if(effects["no_local_effects"]?.jsonPrimitive?.booleanOrNull==true) {completePending(item,retainSaleIdentity=false);return@atomic}
     effects["document_id"]?.jsonPrimitive?.contentOrNull?.let {documentId ->
         val previous=effects["previous_document"] as? JsonObject
         if(previous==null) writableDatabase.delete("documentos_locales","id=? AND negocio_id=? AND owner_id=?",arrayOf(documentId,business.toString(),owner))
         else cacheDocument(ScreenArgs.json.decodeFromJsonElement<CommercialDocument>(previous),owner)
-        completePending(item);return@atomic
+        completePending(item,retainSaleIdentity=false);return@atomic
     }
     effects.getValue("variants").jsonArray.forEach { element ->
         val variant=ScreenArgs.json.decodeFromJsonElement<VarianteDto>(element)
@@ -198,10 +219,10 @@ fun DajhoDatabase.cancelLocalPending(id:Long,owner:String,business:Long) = atomi
             writableDatabase.insertOrThrow("deudas",null,ContentValues().apply {put("id",d.id);put("negocio_id",business);put("cliente_id",client);put("monto_original",d.monto_original);put("saldo",d.saldo);put("estado",d.estado);put("raw_json",element.toString())})
         }
     }
-    if(effects["transfer_effects"]?.jsonPrimitive?.booleanOrNull==true) {completePending(item);return@atomic}
+    if(effects["transfer_effects"]?.jsonPrimitive?.booleanOrNull==true) {completePending(item,retainSaleIdentity=false);return@atomic}
     val date=effects.getValue("date").jsonPrimitive.content
     val summary=effects["summary"] as? JsonObject
     if(summary==null) writableDatabase.delete("resumen_dia","negocio_id=? AND fecha=?",arrayOf(business.toString(),date))
     else saveResumenDia(business,date,summary.getValue("ventas").jsonPrimitive.double,summary.getValue("ayer").jsonPrimitive.double,summary.getValue("gastos").jsonPrimitive.double)
-    completePending(item)
+    completePending(item,retainSaleIdentity=false)
 }

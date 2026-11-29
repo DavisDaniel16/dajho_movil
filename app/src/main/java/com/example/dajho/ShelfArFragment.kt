@@ -79,6 +79,8 @@ class ShelfArFragment : Fragment() {
             } }
         )
         surface.setRenderer(renderer)
+        // The GL thread must wait until the ARCore session has resumed, including its first start.
+        surface.onPause()
         scene.addView(surface, 0, FrameLayout.LayoutParams(-1, -1))
         userStarted = state?.getBoolean("started") ?: false
         permissionRequested = state?.getBoolean("asked") ?: false

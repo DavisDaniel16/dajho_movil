@@ -8,7 +8,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -93,9 +92,6 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.cardDebts)?.setOnClickListener {
             (activity as? HomeActivity)?.replaceFragment(DeudasOverviewFragment())
         }
-        view.findViewById<View>(R.id.btnTodasHerramientas)?.setOnClickListener {
-            (activity as? HomeActivity)?.replaceFragment(GestionNegocioFragment())
-        }
 
         generateDynamicDates()
 
@@ -123,29 +119,16 @@ class HomeFragment : Fragment() {
     private fun actualizarEstadoSincronizacion() {
         val ctx = context ?: return
         val db = DajhoDatabase.getInstance(ctx)
-        val tvStatus = view?.findViewById<TextView>(R.id.tvSyncStatus) ?: return
-        val ivIcon = view?.findViewById<ImageView>(R.id.ivSyncIcon)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            val pendingCount = db.getPendingSyncCount()
+            val owner = SessionAccess.localUser()?.id ?: return@launch
+            val business = getNegocioId() ?: return@launch
+            val pending = db.getPendingSyncItems().filter { it.ownerId == owner && it.negocioId == business && !SyncQueuePolicy.isLocalSizePreference(it) }
+            val pendingCount = pending.size
             val hasInternet = ctx.hasInternetConnection()
 
-            when {
-                pendingCount > 0 -> {
-                    tvStatus.text = "Sincronización pendiente ($pendingCount operaciones)"
-                    ivIcon?.setImageResource(R.drawable.ic_sync)
-                    ivIcon?.setColorFilter(androidx.core.content.ContextCompat.getColor(ctx, R.color.warning))
-                }
-                !hasInternet -> {
-                    tvStatus.text = "Modo offline (Sin conexión a Internet)"
-                    ivIcon?.setImageResource(R.drawable.ic_warning)
-                    ivIcon?.setColorFilter(androidx.core.content.ContextCompat.getColor(ctx, R.color.warning))
-                }
-                else -> {
-                    tvStatus.text = "Sincronizado con la nube"
-                    ivIcon?.setImageResource(R.drawable.ic_sync)
-                    ivIcon?.setColorFilter(androidx.core.content.ContextCompat.getColor(ctx, R.color.success))
-                }
+            if (pendingCount > 0 && hasInternet) {
+                SyncManager.triggerSync(ctx)
             }
         }
     }
@@ -156,33 +139,42 @@ class HomeFragment : Fragment() {
         val db = DajhoDatabase.getInstance(ctx)
         val fechaStr = fechaSeleccionada.toString()
 
-        val idRapido = BusinessSession.selectedId
-        if (idRapido != null) {
-            val localRapido = db.getResumenDia(idRapido, fechaStr) ?: ResumenDiaDto(0.0, 0.0, 0.0)
-            mostrarResumen(localRapido)
-        }
-
         metricasJob = viewLifecycleOwner.lifecycleScope.launch {
-            val negocioId = getNegocioId() ?: return@launch
-            val localResumen = db.getResumenDia(negocioId, fechaStr) ?: ResumenDiaDto(0.0, 0.0, 0.0)
-            mostrarResumen(localResumen)
-
-            if (ctx.hasInternetConnection()) {
-                try {
-                    val resumen = SupabaseModule.client.postgrest.rpc("resumen_dia", buildJsonObject {
-                        put("p_negocio", negocioId)
-                        put("p_fecha", fechaStr)
-                    }).decodeAs<ResumenDiaDto>()
-
-                    if (!db.hasLocalPending(negocioId)) {
-                        db.saveResumenDia(negocioId, fechaStr, resumen.ventas, resumen.ayer, resumen.gastos)
-                        mostrarResumen(resumen)
+            val skeleton=view?.findViewById<SkeletonLoadingView>(R.id.homeLoading)
+            val card=view?.findViewById<View>(R.id.cardSummary)
+            try {
+                val negocioId=getNegocioId() ?: return@launch
+                val account=SyncManager.ownerFor(negocioId)
+                cacheFirstLoad(
+                    local={ db.getResumenDia(negocioId,fechaStr) },
+                    online={ ctx.hasInternetConnection() },
+                    remote={
+                        val resumen=SupabaseModule.client.postgrest.rpc("resumen_dia",buildJsonObject {
+                            put("p_negocio",negocioId);put("p_fecha",fechaStr)
+                        }).decodeAs<ResumenDiaDto>()
+                        require(SyncManager.ownerFor(negocioId)==account) { "La cuenta cambió" }
+                        db.atomic {
+                            if(!db.hasLocalPending(negocioId)) {
+                                db.saveResumenDia(negocioId,fechaStr,resumen.ventas,resumen.ayer,resumen.gastos)
+                                resumen
+                            } else db.getResumenDia(negocioId,fechaStr) ?: error("Hay operaciones locales pendientes")
+                        }
                     }
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    Log.e("HomeFragment", "Error al cargar métricas de red: " + e.userMessage())
+                ).collect { snapshot ->
+                    if(BusinessSession.selectedId!=negocioId || BusinessSession.localUserId!=account) return@collect
+                    skeleton?.shape=SkeletonLoadingView.Shape.DASHBOARD
+                    skeleton?.visibility=if(snapshot.initialLoading) View.VISIBLE else View.GONE
+                    card?.visibility=if(snapshot.value!=null) View.VISIBLE else View.GONE
+                    snapshot.value?.let(::mostrarResumen)
+                    view?.findViewById<TextView>(R.id.homeLoadingStatus)?.apply {
+                        text=snapshot.statusText();visibility=if(text.isBlank()) View.GONE else View.VISIBLE
+                    }
                 }
-            }
+            } catch(e:Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                Log.w("HomeFragment","No se pudo actualizar el resumen")
+                view?.findViewById<TextView>(R.id.homeLoadingStatus)?.apply { text=e.userMessage();visibility=View.VISIBLE }
+            } finally { skeleton?.visibility=View.GONE }
         }
     }
 

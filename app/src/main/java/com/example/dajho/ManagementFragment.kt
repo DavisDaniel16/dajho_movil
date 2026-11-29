@@ -124,11 +124,12 @@ class ManagementFragment : Fragment() {
                     return@launch
                 }
                 if (module == "catalogo") {
-                    val variants = CatalogRepository.load(business, context = requireContext()).filter {it.producto?.visible_catalogo!=false}
+                    val variants = CatalogRepository.load(business, context = requireContext()).filter { it.producto?.visible_catalogo != false }
+                    val grupos = ProductoGrupoItem.agrupar(variants)
                     content.removeAllViews()
                     renderHeaderCard("Catálogo Virtual", "Muestra tus productos y comparte con tus clientes") {
-                        addHeaderButton("Ver pedidos", R.drawable.ic_cart) {(activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create("pedido"))}
-                        addHeaderButton("Crear cotización", R.drawable.ic_catalog) {(activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create("cotizacion"))}
+                        addHeaderButton("Ver pedidos", R.drawable.ic_cart) { (activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create("pedido")) }
+                        addHeaderButton("Crear cotización", R.drawable.ic_catalog) { (activity as? HomeActivity)?.replaceFragment(CommercialDocumentsFragment.create("cotizacion")) }
                         addHeaderButton("Exportar catálogo (.xlsx)", R.drawable.ic_catalog, isPrimary = true) {
                             val businessName = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
                             val excelFile = ExcelReportExporter.generateCatalogReportXlsx(requireContext(), businessName, variants)
@@ -138,19 +139,51 @@ class ManagementFragment : Fragment() {
                             val lines = variants.map { "${it.producto?.nombre} · ${it.talla.orEmpty()} ${it.color.orEmpty()} · $${it.precio_venta}" }
                             ReceiptPrinter.print(requireActivity(), "Catálogo", lines.joinToString("\n"))
                         }
-                        addHeaderButton("Compartir WhatsApp", R.drawable.ic_catalog) {
+                        addHeaderButton("Compartir WhatsApp", R.drawable.ic_share) {
                             val businessName = (activity as? HomeActivity)?.findViewById<TextView>(R.id.tvBusinessName)?.text?.toString()?.replace(" ▾", "")?.trim() ?: "DAJHO"
-                            val itemsStr = variants.joinToString("\n") { v ->
-                                "• ${v.producto?.nombre ?: "Producto"} ${listOfNotNull(v.talla, v.color).filter { it.isNotBlank() }.joinToString(" / ")} - $${v.precio_venta}"
+                            val msg = buildString {
+                                append("*Catálogo de ").append(businessName).append("*\n\n")
+                                grupos.forEach { g ->
+                                    append(ClothingFootwearHelper.formatearCatalogoPrenda(g.nombre, g.marca, g.variantes)).append("\n---\n")
+                                }
                             }
-                            val msg = "*Catálogo de $businessName*\n\n$itemsStr\n\n¡Contáctanos para realizar tu pedido!"
                             WhatsappHelper.send(requireContext(), null, msg)
                         }
                     }
-                    if (variants.isEmpty()) {
+                    if (grupos.isEmpty()) {
                         renderEmptyState("Sin productos en el catálogo", "Registra productos en el inventario para visualizarlos aquí.")
                     } else {
-                        variants.forEach { variant -> renderCatalogCard(variant) }
+                        grupos.forEach { grupo -> renderCatalogGroupCard(grupo) }
+                    }
+                    return@launch
+                }
+
+                if (module in setOf("cliente","proveedor")) {
+                    val ctx=requireContext().applicationContext
+                    val requestedBusiness=business
+                    val account=SyncManager.ownerFor(business)
+                    val db=DajhoDatabase.getInstance(ctx)
+                    cacheFirstLoad(
+                        local={
+                            (db.retailCache(account,requestedBusiness,"directory:$module")
+                                ?: db.getGestionItems(requestedBusiness,module))
+                                ?.let { ScreenArgs.json.parseToJsonElement(it).jsonArray }
+                        },
+                        online={ ctx.hasInternetConnection() },
+                        remote={
+                            val result=directoryRows()
+                            require(SyncManager.ownerFor(requestedBusiness)==account) { "La cuenta cambió" }
+                            db.saveRetailCache(account,requestedBusiness,"directory:$module",result.toString())
+                            result
+                        }
+                    ).collect { snapshot ->
+                        if (BusinessSession.selectedId!=requestedBusiness || BusinessSession.localUserId!=account) return@collect
+                        snapshot.value?.let { values -> rows.clear();rows.addAll(values.map { it.jsonObject }) }
+                        renderDirectory(snapshot.value != null || !snapshot.refreshing)
+                        content.loadingStatus(snapshot.statusText())
+                        if(snapshot.initialLoading) content.initialSkeleton(SkeletonLoadingView.Shape.CONTACTS)
+                        if(snapshot.value==null && !snapshot.refreshing)
+                            content.addView(retailButton("Reintentar") { load() })
                     }
                     return@launch
                 }
@@ -228,6 +261,25 @@ class ManagementFragment : Fragment() {
         }
     }
 
+    private fun renderDirectory(loaded: Boolean) {
+        content.removeAllViews()
+        renderHeaderCard(titles[module] ?: module,"Gestión de contactos") {
+            addHeaderButton("Buscar: ${directoryQuery.ifBlank {"todos"}}",R.drawable.ic_search) {
+                showForm("Buscar en ${titles[module]?.lowercase()}",listOf(FormField("Nombre, teléfono o identificación",directoryQuery))) {
+                    directoryQuery=it[0];load()
+                }
+            }
+            addHeaderButton("Inicio",R.drawable.ic_home) { (activity as? HomeActivity)?.replaceFragment(HomeFragment()) }
+            if (module=="cliente" || owner())
+                addHeaderButton("Agregar ${titles[module]?.lowercase()}",R.drawable.ic_plus,isPrimary=true) { catalogForm() }
+        }
+        val visible=rows.filter { row -> directoryQuery.isBlank() ||
+            listOf("nombre","telefono","cedula","identificacion").any { row.str(it).contains(directoryQuery,true) } }
+        if (visible.isEmpty()) {
+            if(loaded) renderEmptyState(if(directoryQuery.isBlank()) "Todavía no hay registros" else "No hay coincidencias",if(directoryQuery.isBlank()) "Agrega un contacto para comenzar." else "Cambia tu búsqueda.")
+        } else visible.forEach(::renderRow)
+    }
+
     private fun owner() = (activity as? HomeActivity)?.esPropietario() == true
 
     private suspend fun rpc(name: String, data: JsonObject): io.github.jan.supabase.postgrest.result.PostgrestResult {
@@ -269,7 +321,7 @@ class ManagementFragment : Fragment() {
                 val request=java.util.UUID.randomUUID().toString()
                 val payload=buildJsonObject {put("p_negocio",business);put("p_solicitud",request);put("p_operacion",name);put("p_datos",data)}
                 SyncManager.enqueueAndTrySync(requireContext(),business,"gestion_idempotente",payload,request)
-                AppFeedback.makeText(requireContext(),"Cambio guardado en el dispositivo. Revisa su estado en Sincronización.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
+                AppFeedback.makeText(requireContext(),"Cambio guardado en el dispositivo. Sincronización automática.",AppFeedback.LENGTH_LONG,AppFeedback.Kind.PENDING).show()
                 return io.github.jan.supabase.postgrest.result.PostgrestResult(data="{\"pendiente\":true}",headers=io.ktor.http.Headers.Empty,postgrest=SupabaseModule.client.postgrest)
             }
             require(requireContext().hasInternetConnection()) {"Conéctate para confirmar esta operación"}
@@ -364,30 +416,38 @@ class ManagementFragment : Fragment() {
 
     inner class HeaderActionsBuilder(private val container: LinearLayout) {
         fun addHeaderButton(textLabel: String, iconRes: Int? = null, isPrimary: Boolean = false, action: () -> Unit) {
-            val btn = if (isPrimary) {
-                MaterialButton(requireContext()).apply {
-                    text = textLabel
-                    textSize = 14f
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_action))
-                    setTextColor(Color.WHITE)
-                    cornerRadius = 10.dp
-                    iconRes?.let { setIconResource(it); iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE) }
+            val btn = MaterialButton(
+                requireContext(),
+                null,
+                if (isPrimary) com.google.android.material.R.attr.materialButtonStyle else com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                text = textLabel
+                textSize = 13f
+                isAllCaps = false
+                cornerRadius = 10.dp
+                minHeight = 44.dp
+                if (isPrimary) {
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.primary))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_primary))
+                    iconRes?.let {
+                        setIconResource(it)
+                        iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_primary))
+                    }
+                } else {
+                    strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.outline))
+                    strokeWidth = 1.dp
+                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_surface))
+                    iconRes?.let {
+                        setIconResource(it)
+                        iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_surface))
+                    }
                 }
-            } else {
-                MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                    text = textLabel
-                    textSize = 14f
-                    setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
-                    strokeColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.sale_outline))
-                    cornerRadius = 10.dp
-                    iconRes?.let { setIconResource(it); iconTint = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary)) }
-                }
+                setOnClickListener { action() }
             }
             btn.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { marginEnd = 8.dp }
-            btn.setOnClickListener { action() }
             container.addView(btn)
         }
     }
@@ -960,7 +1020,7 @@ class ManagementFragment : Fragment() {
         }
     }
 
-    private fun renderCatalogCard(variant: VarianteDto) {
+    private fun renderCatalogGroupCard(grupo: ProductoGrupoItem) {
         val (card, layout) = createCardContainer()
 
         val topRow = LinearLayout(requireContext()).apply {
@@ -969,39 +1029,56 @@ class ManagementFragment : Fragment() {
         }
 
         topRow.addView(TextView(requireContext()).apply {
-            text = variant.producto?.nombre ?: "Producto"
-            textSize = 15f
+            text = grupo.nombre
+            textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_surface))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
 
         topRow.addView(TextView(requireContext()).apply {
-            text = "$${variant.precio_venta}"
-            textSize = 16f
+            text = grupo.precioDisplay
+            textSize = 15f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.feedback_success_fg))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_surface))
         })
 
         layout.addView(topRow)
-        variant.producto?.imagenes?.firstOrNull()?.let {path ->layout.addView(ImageView(requireContext()).apply {scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription="Foto de ${variant.producto?.nombre}";layoutParams=LinearLayout.LayoutParams(-1,180.dp);ProductImageLoader.load(this,business,path)})}
-        variant.producto?.descripcion?.takeIf {it.isNotBlank()}?.let {layout.addView(retailText(it,14f))}
-        layout.setOnClickListener {ProductContentSheet.create(business,variant,!owner()).show(childFragmentManager,"catalog_product")}
 
-        val attrText = listOfNotNull(variant.talla, variant.color).filter { it.isNotBlank() }.joinToString(" · ")
-        val skuText = if (!variant.sku.isNullOrBlank()) "SKU: ${variant.sku}" else ""
-        val subtitle = listOf(attrText, skuText).filter { it.isNotEmpty() }.joinToString("  |  ")
-
-        if (subtitle.isNotEmpty()) {
-            layout.addView(TextView(requireContext()).apply {
-                text = subtitle
-                textSize = 14f
-                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 4.dp }
+        if (!grupo.fotoUrl.isNullOrBlank()) {
+            layout.addView(ImageView(requireContext()).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "Foto de ${grupo.nombre}"
+                layoutParams = LinearLayout.LayoutParams(-1, 180.dp).apply { topMargin = 8.dp }
+                ProductImageLoader.load(this, business, grupo.fotoUrl)
             })
+        }
+
+        grupo.descripcion?.takeIf { it.isNotBlank() }?.let { desc ->
+            layout.addView(TextView(requireContext()).apply {
+                text = desc
+                textSize = 13f
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_surface_variant))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4.dp }
+            })
+        }
+
+        val marcaStr = grupo.marca?.takeIf { it.isNotBlank() }?.let { "Marca: $it" } ?: ""
+        val varsSummary = "${grupo.tallasCount} tallas · ${grupo.coloresCount} colores (${grupo.totalStock} uds. disponibles)"
+        val subtitle = listOfNotNull(marcaStr.takeIf { it.isNotBlank() }, varsSummary).joinToString("  |  ")
+
+        layout.addView(TextView(requireContext()).apply {
+            text = subtitle
+            textSize = 13f
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_surface_variant))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6.dp }
+        })
+
+        val primeraVariante = grupo.variantes.firstOrNull()
+        if (primeraVariante != null) {
+            layout.setOnClickListener {
+                ProductContentSheet.create(business, primeraVariante, !owner()).show(childFragmentManager, "catalog_product")
+            }
         }
 
         content.addView(card)

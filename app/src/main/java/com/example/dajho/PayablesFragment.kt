@@ -50,7 +50,23 @@ class PayablesFragment:Fragment() {
             val session=BusinessSession.current(requireContext()) ?: error("Selecciona un negocio")
             require(session.rol=="propietario") {"Solo el propietario puede consultar cuentas por pagar"}
             business=requireNotNull(session.negocio_id);owner=SyncManager.ownerFor(business)
-            all=PayableRepository.load(requireContext(),business,owner);render()
+            val ctx=requireContext().applicationContext
+            val requestedBusiness=business
+            val account=owner
+            val db=DajhoDatabase.getInstance(ctx)
+            cacheFirstLoad(
+                local={db.retailCache(account,requestedBusiness,"payables")?.let {db.payables(account,requestedBusiness)}},
+                online={ctx.hasInternetConnection()},
+                remote={PayableRepository.load(ctx,requestedBusiness,account)}
+            ).collect { state ->
+                if(BusinessSession.selectedId!=requestedBusiness || BusinessSession.localUserId!=account) return@collect
+                if(state.value!=null) {all=state.value;render()}
+                else {
+                    results.removeAllViews()
+                    if(state.initialLoading) results.initialSkeleton(SkeletonLoadingView.Shape.DEBTS)
+                }
+                if(state.statusText().isNotBlank()) summary.text=state.statusText()
+            }
         } catch(e:Exception) {if(e is kotlinx.coroutines.CancellationException) throw e;summary.text=e.userMessage("cargar las cuentas por pagar")}}
     }
     private fun render() {

@@ -165,7 +165,7 @@ class DeudasDetalleBottomSheet() : BottomSheetDialogFragment() {
                     "${DajhoDateFormatter.format(row.str("fecha"))} · ${row.str("metodo")}\n$${row.str("monto")} · ${row.str("referencia").ifBlank {"Sin referencia"}}"
                 }
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Abonos de $clienteNombre")
-                    .setMessage(message+"\n\nLos abonos pendientes aparecen en Sincronización.").setPositiveButton("Cerrar",null).show()
+                    .setMessage(message+"\n\nSincronización automática al conectar a Internet.").setPositiveButton("Cerrar",null).show()
             } catch(e:Exception) {
                 if(e is kotlinx.coroutines.CancellationException) throw e
                 AppFeedback.makeText(requireContext(),e.userMessage("cargar los abonos"),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()

@@ -89,6 +89,25 @@ class ProductContentSheet:BottomSheetDialogFragment() {
         content=content ?: ProductContent(product?.descripcion.orEmpty(),product?.visible_catalogo ?: true,product?.imagenes.orEmpty().map {ProductPhoto(it.substringAfterLast('/').substringBefore('.'),remotePath=it)})
         frame.fields.addView(retailText(product?.nombre ?: "Producto",20f));frame.fields.addView(retailText("${variant.sku.orEmpty()} · ${listOfNotNull(variant.talla,variant.color).joinToString(" / ")}\nVenta: $${Money.decimal(variant.precio_venta ?: 0.0)} · Stock: ${variant.stock_actual ?: 0}"))
         if(product?.visible_catalogo!=false) frame.fields.addView(retailButton("Compartir ficha y fotos") {viewLifecycleOwner.lifecycleScope.launch {try {shareProduct(business,variant)} catch(e:Exception) {if(e is kotlinx.coroutines.CancellationException) throw e;frame.message(e.userMessage("compartir el producto"),true)}}})
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val prodId = product?.id ?: variant.producto_id
+                if (prodId != null) {
+                    val allVars = CatalogRepository.load(business, "", requireContext()).filter { it.producto_id == prodId }
+                    if (allVars.isNotEmpty()) {
+                        val matrixTitle = retailText("Matriz Talla x Color", 16f)
+                        val matrixView = TallaColorMatrixView(requireContext()).apply {
+                            renderMatrix(allVars) { selectedVar ->
+                                AppFeedback.makeText(requireContext(), "SKU: ${selectedVar.sku.orEmpty()} · Stock: ${selectedVar.stock_actual ?: 0}", AppFeedback.LENGTH_SHORT, AppFeedback.Kind.INFO).show()
+                            }
+                        }
+                        frame.fields.addView(matrixTitle)
+                        frame.fields.addView(matrixView)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
         val readOnly=requireArguments().getBoolean("read_only")
         if(readOnly) {
             frame.fields.addView(retailText(content!!.descripcion.ifBlank {"Sin descripción"}))

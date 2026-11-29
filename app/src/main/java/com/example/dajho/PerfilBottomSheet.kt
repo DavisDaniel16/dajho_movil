@@ -148,7 +148,7 @@ class PerfilBottomSheet : BottomSheetDialogFragment() {
 
                 SyncManager.enqueueAndTrySync(requireContext(), userNegocioId ?: 0L, "actualizar_perfil", payload)
 
-                AppFeedback.makeText(requireContext(), getString(R.string.sync_profile_saved), AppFeedback.LENGTH_SHORT, AppFeedback.Kind.PENDING).show()
+                AppFeedback.makeText(requireContext(), getString(R.string.sync_profile_saved), AppFeedback.LENGTH_SHORT, AppFeedback.Kind.SUCCESS).show()
 
                 // Notificar a HomeActivity para refrescar la cabecera
                 parentFragmentManager.setFragmentResult(

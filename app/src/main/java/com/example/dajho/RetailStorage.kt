@@ -41,6 +41,19 @@ fun DajhoDatabase.saveBranchVariants(owner:String,business:Long,branch:Long,rows
         writableDatabase.insertWithOnConflict("branch_cache",null,ContentValues().apply {put("owner_id",owner);put("negocio_id",business);put("sucursal_id",branch);put("updated_at",System.currentTimeMillis())},SQLiteDatabase.CONFLICT_REPLACE)
     }
 }
+/** Ignore responses whose request started before a local stock change, even if its queue item already completed. */
+internal fun DajhoDatabase.acceptCatalogRefresh(
+    owner: String, business: Long, branch: Long, baseline: List<VarianteDto>,
+    remote: List<VarianteDto>, query: String = ""
+): List<VarianteDto> = atomic {
+    val current=branchVariants(owner,business,branch)
+    if(hasBranchPending(owner,business,branch) || current!=baseline) branchVariants(owner,business,branch,query)
+    else if(query.isBlank()) {
+        saveBranchVariants(owner,business,branch,remote)
+        branchVariants(owner,business,branch)
+    } else remote
+}
+
 internal fun DajhoDatabase.writeBranchVariant(owner:String,business:Long,branch:Long,variant:VarianteDto) {
     require(variant.id!=null && variant.sucursal_id==branch)
     check(writableDatabase.insertWithOnConflict("branch_variants",null,ContentValues().apply {put("owner_id",owner);put("negocio_id",business);put("sucursal_id",branch);put("variante_id",variant.id);put("raw_json",ScreenArgs.json.encodeToString(variant))},SQLiteDatabase.CONFLICT_REPLACE)!=-1L)

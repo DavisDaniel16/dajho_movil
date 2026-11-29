@@ -55,7 +55,6 @@ class GestionNegocioBottomSheet() : BottomSheetDialogFragment() {
             ModuloGestionItem("avisos", "Avisos y actividad", "Vencimientos, inventario y equipo", R.drawable.ic_inventory, "#DBEAFE"),
             ModuloGestionItem("traslados", "Traslados entre sucursales", "Mover tallas y colores con control de existencias", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),
             ModuloGestionItem("cuentas_pagar", "Cuentas por pagar", "Proveedores, vencimientos y abonos", R.drawable.ic_providers, "#E0E7FF", soloPropietario = true),
-            ModuloGestionItem("sincronizacion", "Sincronización", "Consultar confirmaciones y resolver rechazos", R.drawable.ic_refresh, "#DBEAFE"),
             ModuloGestionItem("cotizaciones", "Cotizaciones", "Preparar, compartir y convertir en venta", R.drawable.ic_catalog, "#DBEAFE"),
                 ModuloGestionItem("pedidos", "Pedidos", "Registrar pedidos y dar seguimiento al cobro", R.drawable.ic_cart, "#DCFCE7"),
                 ModuloGestionItem("inventario_avanzado", "Conteo e importación", "Ajustar existencias e importar productos con vista previa", R.drawable.ic_inventory, "#E0E7FF", soloPropietario = true),

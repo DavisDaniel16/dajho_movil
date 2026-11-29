@@ -95,7 +95,7 @@ class EditarPerfilBottomSheet() : BottomSheetDialogFragment() {
 
                 SyncManager.enqueueAndTrySync(requireContext(), negocioId ?: 0L, "actualizar_perfil", payload)
 
-                AppFeedback.makeText(requireContext(), getString(R.string.sync_profile_saved), AppFeedback.LENGTH_SHORT, AppFeedback.Kind.PENDING).show()
+                AppFeedback.makeText(requireContext(), getString(R.string.sync_profile_saved), AppFeedback.LENGTH_SHORT, AppFeedback.Kind.SUCCESS).show()
 
                 parentFragmentManager.setFragmentResult(
                     "request_perfil_actualizado",

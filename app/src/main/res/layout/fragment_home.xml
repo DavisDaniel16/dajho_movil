@@ -56,6 +56,12 @@
                 android:layout_marginBottom="12dp"
                 tools:text="Hoy · 23 nov" />
 
+            <TextView android:id="@+id/homeLoadingStatus"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/text_secondary" android:textSize="13sp" android:visibility="gone" />
+            <com.example.dajho.SkeletonLoadingView android:id="@+id/homeLoading"
+                android:layout_width="match_parent" android:layout_height="200dp" android:visibility="gone" />
+
             <!-- C. Daily Summary Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSummary"
@@ -453,52 +459,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </GridLayout>
-
-            <!-- F. Todas las Herramientas -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTodasHerramientas"
-                style="@style/Widget.Dajho.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Todas las herramientas de gestión"
-                app:icon="@drawable/ic_settings"
-                app:iconGravity="textStart" />
-
-            <!-- G. State Indicator (Sync & Network) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSyncStatus"
-                style="@style/Widget.Dajho.Card.Status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="12dp">
-
-                    <ImageView
-                        android:id="@+id/ivSyncIcon"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_sync"
-                        app:tint="@color/success"
-                        android:importantForAccessibility="no" />
-
-                    <TextView
-                        android:id="@+id/tvSyncStatus"
-                        style="@style/TextAppearance.Dajho.Secondary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:text="Sincronizado con la nube" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </LinearLayout>

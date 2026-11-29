@@ -80,7 +80,7 @@ class HistorialComprasClienteBottomSheet() : BottomSheetDialogFragment() {
                 if (requireContext().hasInternetConnection()) {
                     runCatching {
                         val remote = SupabaseModule.client.from("venta").select(
-                            Columns.raw("*, detalle_venta(*, variante(*, producto(*))), venta_pago(*)")
+                            Columns.raw(SaleDetailRepository.COLUMNS)
                         ) {
                             filter {
                                 eq("negocio_id", negocioId)
@@ -476,7 +476,7 @@ class HistorialComprasClienteBottomSheet() : BottomSheetDialogFragment() {
                     }
 
                     setOnClickListener {
-                        DetalleVentaBottomSheet("Venta #$vId", detallesList).show(childFragmentManager, "DetalleVentaBottomSheet")
+                        DetalleVentaBottomSheet.create(SaleDetail.fromJson(v, SaleDetail("Venta #$vId", details=detallesList)), negocioId).show(childFragmentManager, "DetalleVentaBottomSheet")
                     }
 
                     addView(layout)

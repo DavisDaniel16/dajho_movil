@@ -34,6 +34,7 @@ open class VentaFragment : Fragment() {
     private var viendoCarrito = false
     private var loading = false
     private var catalogError: String? = null
+    private var catalogStatus = ""
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         retailBranchRoot(inflater.inflate(R.layout.fragment_venta, container, false))
@@ -102,7 +103,7 @@ open class VentaFragment : Fragment() {
         }
         actualizarCarrito()
         cargarProductos()
-        bindRetailBranch(view,{listaCarrito.isNotEmpty()}) {listaCarrito.clear();actualizarCarrito();cargarProductos()}
+        bindRetailBranch(view,{listaCarrito.isNotEmpty()}) {listaCarrito.clear();productoAdapter.updateList(emptyList());actualizarCarrito();cargarProductos()}
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -128,15 +129,36 @@ open class VentaFragment : Fragment() {
                 val negocioId = userNegocioId ?: getNegocioId()
                     ?: error("No se pudo identificar tu negocio. Vuelve a Inicio y comprueba tu acceso.")
                 userNegocioId = negocioId
-                productoAdapter.updateList(loadCatalog(negocioId, etSearch.text.toString().trim()))
+                val ctx = requireContext().applicationContext
+                val query = etSearch.text.toString().trim()
+                val scope = if (negocioId > 0) CatalogRepository.scope(ctx, negocioId) else null
+                cacheFirstLoad(
+                    local = { scope?.let { CatalogRepository.cached(ctx, it, query) } },
+                    online = { ctx.hasInternetConnection() || scope == null },
+                    remote = { loadCatalog(negocioId, query) }
+                ).collect { state ->
+                    if (scope != null && !scope.isCurrent()) return@collect
+                    state.value?.let { productoAdapter.updateList(it) }
+                    loading = state.initialLoading
+                    catalogError = state.error?.userMessage("cargar el catálogo")
+                    rootStatus(state.statusText())
+                    render()
+                }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 catalogError = e.userMessage("cargar el catálogo")
-                productoAdapter.updateList(emptyList())
+                rootStatus(catalogError.orEmpty())
             } finally {
                 loading = false
             }
             render()
+        }
+    }
+
+    private fun rootStatus(status: String) {
+        catalogStatus = status
+        view?.findViewById<TextView>(R.id.tvSaleHint)?.apply {
+            text = status.ifBlank { getString(if (viendoCarrito) R.string.sale_cart_hint else R.string.sale_catalog_hint) }
         }
     }
 
@@ -167,13 +189,12 @@ open class VentaFragment : Fragment() {
         root.findViewById<View>(R.id.btnVaciarCarrito).isVisible = listaCarrito.isNotEmpty()
         root.findViewById<View>(R.id.btnCobrar).isEnabled = listaCarrito.isNotEmpty()
         root.findViewById<View>(R.id.tilSearch).isVisible = !viendoCarrito
-        root.findViewById<TextView>(R.id.tvSaleHint).setText(
-            if (viendoCarrito) R.string.sale_cart_hint else R.string.sale_catalog_hint
-        )
+        root.findViewById<TextView>(R.id.tvSaleHint).text = if(viendoCarrito) getString(R.string.sale_cart_hint)
+            else catalogStatus.ifBlank { getString(R.string.sale_catalog_hint) }
         val adapter = if (viendoCarrito) carritoAdapter else productoAdapter
         if (rvCarrito.adapter !== adapter) rvCarrito.adapter = adapter
         val empty = if (viendoCarrito) listaCarrito.isEmpty()
-            else loading || catalogError != null || productoAdapter.itemCount == 0
+            else productoAdapter.itemCount == 0
         rvCarrito.isVisible = !empty
         root.findViewById<View>(R.id.saleEmptyState).isVisible = empty
         root.findViewById<View>(R.id.saleLoading).isVisible = !viendoCarrito && loading

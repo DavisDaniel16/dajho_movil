@@ -275,17 +275,14 @@ class ReportesFragment() : Fragment() {
                         BusinessReportsState.Loading -> {
                             content.removeAllViews()
                             content.addView(text("Consultando reporte...", bold = false, sizeSp = 14f))
-                            content.addView(LinearProgressIndicator(requireContext()).apply {
-                                isIndeterminate = true
-                                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4)).apply { topMargin = dp(8) }
-                            })
+                            content.initialSkeleton(SkeletonLoadingView.Shape.REPORT)
                         }
                         BusinessReportsState.Failure -> {
                             content.removeAllViews()
                             content.addView(text("No se pudo cargar el reporte. Comprueba la conexión y el acceso al negocio.", colorRes = R.color.feedback_error_fg))
                             content.addView(button("Reintentar") { refresh() })
                         }
-                        is BusinessReportsState.Ready -> render(state)
+                        is BusinessReportsState.Ready -> { render(state);content.loadingStatus(state.status) }
                     }
                 }
             }

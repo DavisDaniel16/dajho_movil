@@ -133,10 +133,10 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_shopping_bag"
                     app:tint="@color/sky" />
-                <ProgressBar
+                <com.example.dajho.SkeletonLoadingView
                     android:id="@+id/saleLoading"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="240dp"
                     android:layout_marginTop="12dp"
                     android:visibility="gone" />
                 <TextView

@@ -75,35 +75,44 @@ class DeudasFragment : Fragment() {
 
     private suspend fun getNegocioId(): Long? = BusinessSession.current()?.negocio_id
 
+    private var loadJob: kotlinx.coroutines.Job? = null
     private fun cargarDeudas() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            view?.findViewById<View>(R.id.progressCargaLista)?.visibility = View.VISIBLE
-            view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.GONE
-            view?.findViewById<View>(R.id.tvEstadoVacio)?.visibility = View.GONE
+        loadJob?.cancel()
+        loadJob=viewLifecycleOwner.lifecycleScope.launch {
+            val skeleton=view?.findViewById<SkeletonLoadingView>(R.id.progressCargaLista)
+            skeleton?.shape=SkeletonLoadingView.Shape.DEBTS
             try {
-                val negocioId = userNegocioId ?: getNegocioId()
-                if (negocioId == null) {
-                    AppFeedback.makeText(requireContext(), "No se pudo identificar tu negocio. Vuelve a Inicio y comprueba tu acceso.", AppFeedback.LENGTH_SHORT, AppFeedback.Kind.ERROR).show()
-                    return@launch
-                }
-
-                val deudasRaw = CustomerRepository.debts(negocioId, context = requireContext())
-                mostrarDeudas(deudasRaw)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                Log.e("DeudasFragment", "Error al cargar deudas: " + e.userMessage())
-                if (deudaAdapter.itemCount == 0) {
-                    view?.findViewById<android.widget.TextView>(R.id.tvEstadoVacio)?.apply {
-                        setText(R.string.ui_debts_error)
-                        visibility = View.VISIBLE
+                val business=getNegocioId() ?: error("Selecciona un negocio")
+                userNegocioId=business
+                val owner=SyncManager.ownerFor(business)
+                val ctx=requireContext().applicationContext
+                val db=DajhoDatabase.getInstance(ctx)
+                cacheFirstLoad(
+                    local={
+                        val rows=db.getDeudas(business)
+                        if(rows.isNotEmpty() || db.retailCache(owner,business,"debts_loaded")!=null) rows else null
+                    },
+                    online={ctx.hasInternetConnection()},
+                    remote={
+                        val rows=CustomerRepository.debts(business,ctx)
+                        require(SyncManager.ownerFor(business)==owner) { "La cuenta cambió" }
+                        db.saveRetailCache(owner,business,"debts_loaded","true")
+                        rows
                     }
-                    view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility = View.VISIBLE
-                } else {
-                    AppFeedback.makeText(context, R.string.ui_debts_error, AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+                ).collect { state ->
+                    if(BusinessSession.selectedId!=business || BusinessSession.localUserId!=owner) return@collect
+                    skeleton?.visibility=if(state.initialLoading) View.VISIBLE else View.GONE
+                    state.value?.let(::mostrarDeudas)
+                    if(state.statusText().isNotBlank()) debtSummary.text=state.statusText()
+                    view?.findViewById<View>(R.id.btnReintentarCarga)?.visibility=if(state.error!=null || state.value==null&&!state.refreshing) View.VISIBLE else View.GONE
+                    if(state.value==null) view?.findViewById<android.widget.TextView>(R.id.tvEstadoVacio)?.apply {
+                        text=state.statusText();visibility=if(state.initialLoading) View.GONE else View.VISIBLE
+                    }
                 }
-            } finally {
-                view?.findViewById<View>(R.id.progressCargaLista)?.visibility = View.GONE
-            }
+            } catch(e:Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                debtSummary.text=e.userMessage()
+            } finally { skeleton?.visibility=View.GONE }
         }
     }
 
