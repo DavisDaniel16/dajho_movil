@@ -6,6 +6,22 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 44.3] - Integridad transaccional, aislamiento de cuentas e idempotencia de tallas
+- **Concurrencia Optimista Exacta e Idempotencia por Payload en RPC (`20261203_configuracion_tallas.sql`)**:
+  - En la RPC `guardar_talla_config`, la versión cliente esperada debe coincidir exactamente con la versión almacenada (`p_version = v_rec.version`). Si difiere, se retorna respuesta estructurada de conflicto `{"conflicto": true}`.
+  - Verificación de idempotencia estricta en `solicitud_operacion` comprobando que la solicitud reutilizada conserve el mismo payload original (`v_op.datos = v_payload`).
+- **UUIDs Aleatorios Independientes y Escritura Atómica Local (`SizeCatalogRepository.kt`)**:
+  - Generación de UUIDs aleatorios únicos (`UUID.randomUUID()`) para cada nueva modificación de talla.
+  - Guardado local en SQLite e inserción del ítem pendiente ejecutados en una misma transacción atómica (`db.atomic { ... }`).
+- **Manejo de Respuestas de Conflicto en `SyncManager.kt`**:
+  - Detección explícita de `{"conflicto": true}` en respuestas de sincronización de tallas, marcando la operación con motivo de versión sin llamar a `completePending`.
+- **Aislamiento de Recursos en `SyncQueuePolicy.kt`**:
+  - Asignación del recurso `size-config:tipo:nombre` para garantizar que un bloqueo en la configuración de una talla jamás detenga ventas o transacciones independientes.
+- **Suite de Pruebas Unitarias Aprobadas**:
+  - Paso de **219 pruebas unitarias JVM** en verde (`:app:testDebugUnitTest`).
+
+---
+
 ### [Fase 44.2] - Corrección de hallazgos de auditoría en persistencia, seguridad y sincronización de tallas
 - **Optimización de Encolamiento de Tallas (`SizeCatalogRepository.kt`)**:
   - Corrección del encolamiento masivo en `saveSizes`. Ahora únicamente se encolan en `SyncManager` las tallas modificadas o agregadas explícitamente (`syncItems`), evitando la saturación con ítems no alterados.

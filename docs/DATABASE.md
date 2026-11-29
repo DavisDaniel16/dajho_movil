@@ -40,7 +40,7 @@ Documentación técnica del modelo relacional en la nube (**Supabase PostgreSQL*
 - `editar_empleado_operacion(p_negocio, p_solicitud, p_datos)`: Asigna o desasigna sucursales y actualiza el estado y límite de descuento de un empleado.
 - `contexto_sucursales(p_negocio)`: Retorna la sucursal predeterminada y el listado de sucursales permitidas para la sesión activa.
 - `catalogo_sucursal(p_negocio, p_sucursal, p_busqueda, ...)`: Consulta optimizada del catálogo de productos y existencias filtradas por sucursal.
-- `guardar_talla_config(p_negocio, p_solicitud, p_tipo, p_nombre, p_activo, p_orden, p_version)` *(Preparado SQL local `20261203_configuracion_tallas.sql`)*: Registro idempotente de la configuración de tallas del negocio con respuesta estructurada de conflicto de versiones `{"conflicto": true}`.
+- `guardar_talla_config(p_negocio, p_solicitud, p_tipo, p_nombre, p_activo, p_orden, p_version)` *(Preparado SQL local `20261203_configuracion_tallas.sql`)*: Registro idempotente por payload de la configuración de tallas del negocio con validación exacta de versión (`p_version = v_rec.version`) y respuesta estructurada `{"conflicto": true}`.
 - `obtener_tallas_config(p_negocio)` *(Preparado SQL local)*: Recuperación remota del catálogo de tallas configuradas por el negocio.
 
 ---

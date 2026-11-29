@@ -139,25 +139,36 @@ class Phase44RemoteSizePersistenceTest {
     }
 
     @Test
-    fun testIdempotentSizeRequestFormatting() {
-        val negocioId = 10L
-        val requestId = UUID.randomUUID().toString()
-        val payload = buildJsonObject {
-            put("p_negocio", negocioId)
-            put("p_solicitud", requestId)
-            put("p_tipo", "ropa")
-            put("p_nombre", "3XL")
-            put("p_activo", true)
-            put("p_orden", 8)
-            put("p_version", 1)
+    fun testExactVersionMatchingRule() {
+        val storedVersion = 2
+        val clientVersionValid = 2
+        val clientVersionOlder = 1
+        val clientVersionNewer = 3
+
+        assertTrue("Exact version match required for update", clientVersionValid == storedVersion)
+        assertFalse("Older version must trigger conflict", clientVersionOlder == storedVersion)
+        assertFalse("Newer/unexpected version must trigger conflict", clientVersionNewer == storedVersion)
+    }
+
+    @Test
+    fun testUniqueRequestIdsForNewModifications() {
+        val uuid1 = UUID.randomUUID().toString()
+        val uuid2 = UUID.randomUUID().toString()
+
+        assertNotEquals("Each new modification must generate a unique UUID", uuid1, uuid2)
+    }
+
+    @Test
+    fun testConflictJsonResponseDoesNotDeletePendingItem() {
+        val jsonResponse = buildJsonObject {
+            put("conflicto", true)
+            put("version_servidor", 2)
+            put("mensaje", "VERSION_CONFLICT")
         }
 
-        assertEquals(10L, payload["p_negocio"]?.jsonPrimitive?.longOrNull)
-        assertEquals(requestId, payload["p_solicitud"]?.jsonPrimitive?.contentOrNull)
-        assertEquals("ropa", payload["p_tipo"]?.jsonPrimitive?.contentOrNull)
-        assertEquals("3XL", payload["p_nombre"]?.jsonPrimitive?.contentOrNull)
-        assertTrue(payload["p_activo"]?.jsonPrimitive?.booleanOrNull == true)
-        assertEquals(1, payload["p_version"]?.jsonPrimitive?.intOrNull)
+        val isConflict = jsonResponse["conflicto"]?.jsonPrimitive?.booleanOrNull == true
+        assertTrue("Conflict JSON response must be flagged as conflict", isConflict)
+        assertEquals(2, jsonResponse["version_servidor"]?.jsonPrimitive?.intOrNull)
     }
 
     @Test

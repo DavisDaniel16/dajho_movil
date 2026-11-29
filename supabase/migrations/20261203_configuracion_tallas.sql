@@ -27,7 +27,7 @@ REVOKE ALL ON public.configuracion_talla FROM PUBLIC, anon;
 GRANT SELECT ON public.configuracion_talla TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.configuracion_talla FROM PUBLIC, anon, authenticated;
 
--- RPC Guardar Talla Config con Idempotencia, Advisory Locks y Concurrencia Optimista
+-- RPC Guardar Talla Config con Idempotencia por Payload, Advisory Locks y Concurrencia Optimista Exacta
 CREATE OR REPLACE FUNCTION public.guardar_talla_config(
     p_negocio bigint,
     p_solicitud uuid,
@@ -40,9 +40,9 @@ CREATE OR REPLACE FUNCTION public.guardar_talla_config(
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE
     v_norm text;
+    v_payload jsonb;
     v_rec public.configuracion_talla%rowtype;
     v_op public.solicitud_operacion%rowtype;
-    v_res jsonb;
 BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(p_negocio);
     IF auth.uid() IS NULL OR public.mi_rol(p_negocio) IS DISTINCT FROM 'propietario' OR NOT public.negocio_activo(p_negocio) THEN
@@ -51,16 +51,6 @@ BEGIN
 
     IF p_solicitud IS NULL OR p_tipo NOT IN ('ropa', 'calzado') OR nullif(trim(p_nombre), '') IS NULL THEN
         RAISE EXCEPTION 'Datos de talla inválidos';
-    END IF;
-
-    -- Verificación de Idempotencia por UUID de solicitud
-    SELECT * INTO v_op FROM public.solicitud_operacion WHERE solicitud = p_solicitud;
-    IF FOUND THEN
-        IF v_op.negocio_id <> p_negocio OR v_op.usuario_id <> auth.uid() OR v_op.tipo <> 'guardar_talla_config' THEN
-            RAISE EXCEPTION 'Solicitud de otra operación o usuario inconsistente';
-        END IF;
-        -- Retornar la respuesta JSON exacta almacenada originalmente
-        RETURN v_op.datos;
     END IF;
 
     v_norm := lower(trim(p_nombre));
@@ -73,16 +63,47 @@ BEGIN
         p_nombre := trim(p_nombre);
     END IF;
 
+    IF p_tipo = 'calzado' AND v_norm IN ('única', 'sin talla') THEN
+        RAISE EXCEPTION 'Única y Sin talla no están permitidas en el catálogo de calzado';
+    END IF;
+
+    v_payload := jsonb_build_object(
+        'p_tipo', p_tipo,
+        'p_nombre', p_nombre,
+        'p_activo', p_activo,
+        'p_orden', coalesce(p_orden, 0),
+        'p_version', coalesce(p_version, 1)
+    );
+
+    -- Verificación de Idempotencia por UUID y Payload Original
+    SELECT * INTO v_op FROM public.solicitud_operacion WHERE solicitud = p_solicitud;
+    IF FOUND THEN
+        IF v_op.negocio_id <> p_negocio OR v_op.usuario_id <> auth.uid() OR v_op.tipo <> 'guardar_talla_config' OR v_op.datos <> v_payload THEN
+            RAISE EXCEPTION 'La solicitud corresponde a otra operación o contenido diferente';
+        END IF;
+        SELECT * INTO v_rec FROM public.configuracion_talla WHERE negocio_id = p_negocio AND tipo = p_tipo AND nombre_normalizado = v_norm;
+        RETURN jsonb_build_object(
+            'conflicto', false,
+            'id', v_rec.id,
+            'negocio_id', v_rec.negocio_id,
+            'tipo', v_rec.tipo,
+            'nombre', v_rec.nombre,
+            'activo', v_rec.activo,
+            'orden', v_rec.orden,
+            'version', v_rec.version
+        );
+    END IF;
+
     -- Búsqueda de registro existente
     SELECT * INTO v_rec FROM public.configuracion_talla
     WHERE negocio_id = p_negocio AND tipo = p_tipo AND nombre_normalizado = v_norm FOR UPDATE;
 
     IF FOUND THEN
-        -- Control de Concurrencia Optimista: Si la versión cliente es obsoleta, retornar respuesta estructurada de conflicto
-        IF p_version < v_rec.version THEN
+        -- Control de Concurrencia Optimista Exacta: p_version debe coincidir con la versión almacenada
+        IF p_version <> v_rec.version THEN
             RETURN jsonb_build_object(
                 'conflicto', true,
-                'mensaje', 'La configuración fue modificada en otro dispositivo',
+                'mensaje', 'VERSION_CONFLICT: La versión esperada (' || p_version || ') no coincide con la versión en servidor (' || v_rec.version || ')',
                 'version_servidor', v_rec.version,
                 'item', to_jsonb(v_rec)
             );
@@ -92,7 +113,7 @@ BEGIN
         SET nombre = p_nombre,
             activo = p_activo,
             orden = coalesce(p_orden, orden),
-            version = version + 1,
+            version = v_rec.version + 1,
             actualizado = now()
         WHERE id = v_rec.id
         RETURNING * INTO v_rec;
@@ -102,13 +123,20 @@ BEGIN
         RETURNING * INTO v_rec;
     END IF;
 
-    v_res := to_jsonb(v_rec);
-
-    -- Registrar solicitud idempotente con la respuesta completa
+    -- Registrar solicitud idempotente atómicamente
     INSERT INTO public.solicitud_operacion(solicitud, negocio_id, usuario_id, tipo, datos, resultado)
-    VALUES(p_solicitud, p_negocio, auth.uid(), 'guardar_talla_config', v_res, 0);
+    VALUES(p_solicitud, p_negocio, auth.uid(), 'guardar_talla_config', v_payload, 0);
 
-    RETURN v_res;
+    RETURN jsonb_build_object(
+        'conflicto', false,
+        'id', v_rec.id,
+        'negocio_id', v_rec.negocio_id,
+        'tipo', v_rec.tipo,
+        'nombre', v_rec.nombre,
+        'activo', v_rec.activo,
+        'orden', v_rec.orden,
+        'version', v_rec.version
+    );
 END;
 $$;
 

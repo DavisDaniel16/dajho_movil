@@ -8,8 +8,8 @@ object SyncQueuePolicy {
     private const val FINANCIAL="financial"
 
     /**
-     * Size preferences currently have no deployed server module. Old requests stay untouched
-     * for explicit reconciliation; selecting work must neither resend nor delete them.
+     * Historical size preferences currently have no deployed server module. Old requests stay untouched
+     * for explicit reconciliation in Phase 45; selecting work must neither resend nor delete them.
      */
     fun isLocalSizePreference(item:PendingSyncItem):Boolean {
         val payload=parse(item) ?: return false
@@ -55,10 +55,14 @@ object SyncQueuePolicy {
             }
             "registrar_venta_libre","gasto","registrar_gasto_comercio","abonar_cliente","abonar_proveedor","abono" ->setOf(FINANCIAL)
             "editar_variante","editar_variante_idempotente" ->id("p_variante")?.takeIf {it>0}?.let {setOf("variant:$it")} ?: setOf(ALL)
-            // This RPC changes name/brand/category/season, never variant prices or stock.
             "editar_producto","subir_ficha_producto" ->id("p_producto")?.takeIf {it>0}?.let {setOf("product-metadata:$it")} ?: setOf(ALL)
             "crear_producto_offline" ->setOf("new-product:${item.requestId}")
             "guardar_catalogo" ->payload["p_modulo"]?.jsonPrimitive?.contentOrNull?.let {setOf("catalog:$it")} ?: setOf(ALL)
+            "guardar_talla_config" -> {
+                val t = (payload["p_tipo"] ?: data["p_tipo"])?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
+                val n = (payload["p_nombre"] ?: data["p_nombre"])?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
+                if (t.isNotBlank() && n.isNotBlank()) setOf("size-config:$t:$n") else setOf("size-config")
+            }
             "compra" ->variantItems(data).takeIf {it.isNotEmpty()}?.plus(FINANCIAL) ?: setOf(ALL)
             "operacion_idempotente" ->when(payload["p_tipo"]?.jsonPrimitive?.contentOrNull) {
                 "gasto","abono" ->setOf(FINANCIAL)

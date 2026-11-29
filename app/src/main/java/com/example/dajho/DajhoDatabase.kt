@@ -167,6 +167,18 @@ class DajhoDatabase private constructor(context: Context, name: String = DB_NAME
         if(oldVersion<3) configureRetailStorage(db)
     }
 
+    fun <T> atomic(block: () -> T): T {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val result = block()
+            db.setTransactionSuccessful()
+            return result
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     // --- CATALOG / VARIANTES ---
 
     fun saveVariantes(negocioId: Long, variantes: List<VarianteDto>) {

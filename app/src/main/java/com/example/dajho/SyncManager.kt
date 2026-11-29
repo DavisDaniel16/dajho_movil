@@ -74,6 +74,12 @@ object SyncManager {
                         "editar_producto" ->SupabaseModule.client.postgrest.rpc(request.function,request.parameters)
                         else ->result=SupabaseModule.client.postgrest.rpc(request.function,request.parameters).decodeAs<JsonElement>()
                     }
+                    if (item.tipo == "guardar_talla_config" && result?.jsonObject?.get("conflicto")?.jsonPrimitive?.booleanOrNull == true) {
+                        val serverVer = result.jsonObject["version_servidor"]?.jsonPrimitive?.intOrNull ?: 0
+                        db.markSyncFailure(item, "CONFLICTO_VERSION: Servidor en v$serverVer", true)
+                        changed = true
+                        continue
+                    }
                     db.atomic {
                         if(item.tipo=="crear_producto_offline") {
                             val original=ScreenArgs.json.parseToJsonElement(item.payloadJson).jsonObject

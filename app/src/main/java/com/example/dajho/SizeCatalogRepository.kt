@@ -182,21 +182,28 @@ object SizeCatalogRepository {
 
         val db = DajhoDatabase.getInstance(context)
         val jsonStr = ScreenArgs.json.encodeToString(items)
-        db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
 
-        // Enqueue only explicitly modified items for remote sync
-        syncItems.forEach { item ->
-            val requestId = UUID.nameUUIDFromBytes("${ownerId}:${negocioId}:${item.tipo}:${ClothingFootwearHelper.normalizeTalla(item.nombre)}".toByteArray()).toString()
-            val payload = buildJsonObject {
-                put("p_negocio", negocioId)
-                put("p_solicitud", requestId)
-                put("p_tipo", item.tipo.lowercase())
-                put("p_nombre", ClothingFootwearHelper.normalizeTalla(item.nombre))
-                put("p_activo", item.activo)
-                put("p_orden", item.orden)
-                put("p_version", item.version)
+        db.atomic {
+            db.saveGestionItems(ownerId, negocioId, "configuracion_tallas", jsonStr)
+
+            syncItems.forEach { item ->
+                val requestId = UUID.randomUUID().toString()
+                val payload = buildJsonObject {
+                    put("p_negocio", negocioId)
+                    put("p_solicitud", requestId)
+                    put("p_tipo", item.tipo.lowercase())
+                    put("p_nombre", ClothingFootwearHelper.normalizeTalla(item.nombre))
+                    put("p_activo", item.activo)
+                    put("p_orden", item.orden)
+                    put("p_version", item.version)
+                }
+                db.insertOwnedPending(negocioId, "guardar_talla_config", payload.toString(), requestId, ownerId, "{\"no_local_effects\":true}")
             }
-            SyncManager.enqueueAndTrySync(context, negocioId, "guardar_talla_config", payload, requestId)
+        }
+
+        if (syncItems.isNotEmpty()) {
+            SyncManager.notifyChanged()
+            SyncManager.triggerSync(context)
         }
     }
 
