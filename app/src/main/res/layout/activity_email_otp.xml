@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/bg_app">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+        <ImageView android:layout_width="72dp" android:layout_height="72dp"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="24dp"
+            android:src="@mipmap/ic_launcher" android:contentDescription="@string/app_name"/>
+        <TextView android:id="@+id/otpTitle" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="24dp"
+            android:textAppearance="@style/TextAppearance.Dajho.TitleSection" android:textStyle="bold"
+            android:text="@string/otp_signup_title"/>
+        <TextView android:id="@+id/otpExplanation" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:textAppearance="@style/TextAppearance.Dajho.Secondary"/>
+        <TextView android:id="@+id/otpEmail" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:textColor="@color/text_primary" android:textStyle="bold" android:textSize="16sp"/>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/otpCodeBox"
+            style="@style/Widget.Dajho.Input" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="24dp"
+            android:hint="@string/otp_code" app:helperText="@string/otp_code_help">
+            <com.example.dajho.OtpCodeEditText android:id="@+id/otpCode"
+                android:layout_width="match_parent" android:layout_height="64dp"
+                android:inputType="number" android:digits="0123456789" android:maxLength="10"
+                android:singleLine="true" android:fontFamily="monospace" android:textSize="24sp"
+                android:gravity="center" android:letterSpacing="0.25" android:layoutDirection="ltr"
+                android:textDirection="ltr" android:imeOptions="actionDone"
+                android:saveEnabled="false" android:importantForAutofill="no"/>
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:id="@+id/otpMessage" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:textColor="@color/text_secondary" android:accessibilityLiveRegion="polite"/>
+        <ProgressBar android:id="@+id/otpProgress" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+            android:visibility="gone" android:layout_marginTop="16dp"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/otpVerify"
+            style="@style/Widget.Dajho.Button.Primary" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="24dp"
+            android:text="@string/otp_verify" android:enabled="false"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/otpResend"
+            style="@style/Widget.Dajho.Button.Outlined" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:text="@string/otp_resend" android:enabled="false"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/otpCorrectEmail"
+            style="@style/Widget.Dajho.Button.Outlined" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:text="@string/otp_correct_email"/>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

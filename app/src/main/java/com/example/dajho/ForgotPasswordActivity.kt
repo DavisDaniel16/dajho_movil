@@ -68,6 +68,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
     }
 
     private fun sendRecoveryEmail() {
+        if(!btnSend.isEnabled) return
         tilEmail.error = null
         val email = etEmail.text.toString().trim()
 
@@ -84,17 +85,20 @@ class ForgotPasswordActivity : AppCompatActivity() {
         setLoading(true)
 
         lifecycleScope.launch {
+            var flow:EmailOtpFlow?=null
+            var handedOff=false
             try {
-                AuthRequests.recover(SupabaseModule.client, BuildConfig.AUTH_REDIRECT_URL, email)
+                flow=EmailOtpSessions.create(applicationContext,email,EmailOtpPurpose.RECOVERY)
+                flow.resend()
+                if(etEmail.text.toString().trim()!=email) throw kotlinx.coroutines.CancellationException("El correo cambió")
                 setLoading(false)
 
-                tvSuccessSubtitle.text = "Hemos enviado un enlace de recuperación a $email. Sigue las instrucciones para crear tu nueva contraseña."
-                layoutForm.visibility = View.GONE
-                layoutSuccess.visibility = View.VISIBLE
+                startActivity(EmailOtpActivity.intent(this@ForgotPasswordActivity,flow))
+                handedOff=true
 
                 AppFeedback.makeText(
                     this@ForgotPasswordActivity,
-                    "Enlace de recuperación enviado con éxito",
+                    getString(R.string.otp_recovery_code_notice),
                     AppFeedback.LENGTH_LONG,
                     AppFeedback.Kind.SUCCESS
                 ).show()
@@ -104,10 +108,13 @@ class ForgotPasswordActivity : AppCompatActivity() {
                 setLoading(false)
                 AppFeedback.makeText(
                     this@ForgotPasswordActivity,
-                    e.userMessage("solicitar el enlace de recuperación"),
+                    e.otpMessage(),
                     AppFeedback.LENGTH_LONG,
                     AppFeedback.Kind.ERROR
                 ).show()
+            } finally {
+                setLoading(false)
+                if(!handedOff) EmailOtpSessions.release(flow?.id)
             }
         }
     }

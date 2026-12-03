@@ -32,7 +32,7 @@ fun Throwable.userMessage(action: String = "completar la operación"): String {
             code in setOf("invalid_credentials", "invalid_grant", "invalid login credentials") ->
                 "No pudimos validar tus datos. Revisa tu correo y contraseña."
             code == "email_not_confirmed" ->
-                "Abre el enlace que recibiste por correo y confirma tu cuenta antes de iniciar sesión."
+                "Para iniciar sesión, confirma tu correo con el código recibido. Puedes continuar la verificación o solicitar otro código."
             code in setOf("user_already_exists", "email_exists") ->
                 "No se pudo registrar ese correo. Si ya tienes cuenta, inicia sesión o recupera tu contraseña."
             code in setOf("weak_password", "same_password") ->

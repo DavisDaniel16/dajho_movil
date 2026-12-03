@@ -9,7 +9,8 @@ object AuthRedirect {
     val path: String? = uri.path?.takeIf { it.isNotBlank() }
 
     fun isTrusted(uri: Uri): Boolean =
-        uri.scheme == scheme &&
-            uri.host == host && uri.userInfo == null && uri.port == this.uri.port &&
-            (path == null || uri.path == path)
+        uri.userInfo==null && uri.port==-1 && (
+            uri.scheme==scheme && uri.host==host && uri.encodedAuthority==host && (path==null || uri.path==path) ||
+            uri.scheme=="dajho" && uri.encodedAuthority=="confirm" && uri.path.orEmpty() in setOf("","/")
+        )
 }

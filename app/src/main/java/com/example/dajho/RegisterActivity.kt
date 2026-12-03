@@ -45,6 +45,8 @@ class RegisterActivity : AppCompatActivity() {
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         etConfirmPassword = findViewById(R.id.etConfirmPassword)
+        etPassword.isSaveEnabled=false
+        etConfirmPassword.isSaveEnabled=false
         btnRegister = findViewById(R.id.btnRegister)
         tvLoginRedirect = findViewById(R.id.tvLoginRedirect)
         progressBar = findViewById(R.id.progressBar)
@@ -68,6 +70,7 @@ class RegisterActivity : AppCompatActivity() {
         })
 
         btnRegister.setOnClickListener {
+            if(!btnRegister.isEnabled) return@setOnClickListener
             val name = etName.text.toString().trim()
             val businessName = etBusinessName.text.toString().trim()
             val businessIdentificacion = etBusinessIdentificacion.text.toString().trim()
@@ -111,13 +114,19 @@ class RegisterActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                etEmail.error="Ingresa un correo electrónico válido";return@setOnClickListener
+            }
             progressBar.visibility = View.VISIBLE
             btnRegister.isEnabled = false
+            etEmail.isEnabled=false
 
             lifecycleScope.launch {
+                var flow:EmailOtpFlow?=null
+                var handedOff=false
                 try {
-                    // Registro guardando datos del negocio en los metadatos del usuario
-                    AuthRequests.register(SupabaseModule.client, BuildConfig.AUTH_REDIRECT_URL, email, password,
+                    flow=EmailOtpSessions.create(applicationContext,email,EmailOtpPurpose.SIGNUP)
+                    flow.register(password,
                         buildJsonObject {
                             put("nombre", name)
                             put("negocio_nombre", businessName)
@@ -129,14 +138,19 @@ class RegisterActivity : AppCompatActivity() {
                     progressBar.visibility = View.GONE
                     btnRegister.isEnabled = true
 
-                    AppFeedback.onNextScreen(LoginActivity::class.java, R.string.feedback_account_created)
-                    finish()
+                    if(etEmail.text.toString().trim()!=email) throw kotlinx.coroutines.CancellationException("El correo cambió")
+                    etPassword.text?.clear();etConfirmPassword.text?.clear()
+                    startActivity(EmailOtpActivity.intent(this@RegisterActivity,flow))
+                    handedOff=true
                 } catch (e: Exception) {
                     e.rethrowCancellation()
                     logTechnicalFailure("RegisterActivity", "auth_signup_request", e)
                     progressBar.visibility = View.GONE
                     btnRegister.isEnabled = true
-                    AppFeedback.makeText(this@RegisterActivity, e.userMessage("crear la cuenta"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+                    AppFeedback.makeText(this@RegisterActivity, (if(e is OtpFlowException) e.otpMessage() else e.userMessage("crear la cuenta")), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+                } finally {
+                    etEmail.isEnabled=true;btnRegister.isEnabled=true;progressBar.visibility=View.GONE
+                    if(!handedOff) EmailOtpSessions.release(flow?.id)
                 }
             }
         }

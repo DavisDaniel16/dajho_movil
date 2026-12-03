@@ -1,0 +1,20 @@
+<resources>
+    <string name="otp_signup_title">Verifica tu correo</string>
+    <string name="otp_recovery_title">Verifica la recuperación</string>
+    <string name="otp_signup_hint">Introduce el código del correo de confirmación. Después podrás iniciar sesión con tu contraseña.</string>
+    <string name="otp_recovery_hint">Introduce el código de recuperación para crear una contraseña nueva.</string>
+    <string name="otp_destination">Correo: %1$s</string>
+    <string name="otp_code">Código de verificación</string>
+    <string name="otp_code_help">Código numérico del correo, de 6 a 10 dígitos. Puedes pegarlo completo.</string>
+    <string name="otp_verify">Verificar código</string>
+    <string name="otp_resend">Reenviar código</string>
+    <string name="otp_resend_wait">Reenviar en %1$d s</string>
+    <string name="otp_correct_email">Corregir correo o volver</string>
+    <string name="otp_confirmed">Correo confirmado. Inicia sesión con tu contraseña para continuar.</string>
+    <string name="otp_recovery_code_notice">Si la dirección puede recibir este correo, encontrarás un código para recuperar tu cuenta. Revisa también Spam.</string>
+    <string name="otp_recovery_required">Valida un código de recuperación antes de cambiar la contraseña. Si cerraste la aplicación, solicita uno nuevo.</string>
+    <string name="otp_request_again">Solicitar otro código</string>
+    <string name="otp_password_changed">Contraseña actualizada. Inicia sesión con tu nueva contraseña.</string>
+    <string name="otp_revoke_notice">Contraseña actualizada. No se pudo confirmar el cierre de las sesiones anteriores. Inicia sesión y revisa tus accesos.</string>
+    <string name="otp_revoke_info">Al actualizar se solicitará a Supabase cerrar las sesiones anteriores de esta cuenta.</string>
+</resources>

@@ -25,6 +25,14 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
 
+            <!-- Compatibility for historical confirmation emails; verification remains server-side. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dajho" android:host="confirm" />
+            </intent-filter>
+
             <!-- Este filtro es para que la app sea la que abre por defecto -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -42,6 +50,9 @@
             </intent-filter>
 
         </activity>
+
+        <activity android:name=".EmailOtpActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AppLockActivity"

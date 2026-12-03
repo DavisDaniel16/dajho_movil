@@ -6,6 +6,15 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 45.2.4] - Verificación y recuperación de cuentas mediante OTP por correo
+- Login con correo/contraseña conservado; registro pendiente abre verificación signup y recuperación utiliza OTP recovery con sesión temporal aislada.
+- Pantalla XML/Material reutilizable con correo enmascarado, editor numérico segmentado y pegado, reenvío con espera, carga y restauración sin guardar códigos/contraseñas.
+- El formulario de nueva contraseña exige recuperación verificada; controles de identidad/propósito, doble envío y contexto obsoleto. Las sesiones offline y datos comerciales se conservan.
+- Callbacks históricos conservados con verificación remota y rechazo de ambigüedades; el fragmento recovery requiere un código nuevo. Logs sanitizados.
+- Bloques exactos Token y transición de plantillas preparados para revisión. CLI de lectura confirmó configuración real: OTP de 8 dígitos, 3600 segundos, frecuencia 5s, confirmación obligatoria y Brevo SMTP habilitado. Propuesta 6 dígitos/600 segundos/60 segundos pendiente de autorización. No se modificaron Supabase ni Brevo.
+- Validación: 369 pruebas JVM (335 anteriores + 34), 0 fallos/omitidas; lint exitoso con 907 advertencias del proyecto. Sin APK/AAB ni pruebas instrumentadas.
+- La entrega local no certifica envío/recepción ni autenticación real en dispositivo; el 404 histórico no se declara resuelto. [Auditoría y límites](docs/FASE_45_2_4_AUTH.md), [plantillas](docs/FASE_45_2_4_PLANTILLAS.md).
+
 ### [Fase 45.2.3] - Correcciones de caja, filtros, interfaz y autenticación
 - Inicio: las seis tarjetas de gestión comparten superficie neutra y estados de pulsación/foco; se elimina el amarillo permanente de Catálogo sin rediseñar.
 - Caja: contrato verificado con RPC remota, consulta previa de caja abierta, validación de importes y respuestas escalares, estado cacheado solo tras confirmación y mensajes específicos. El negocio6 ya tiene la caja42 abierta; no se ejecutaron aperturas/cierres de prueba.

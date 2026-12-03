@@ -13,6 +13,8 @@ object SupabaseModule {
             supabaseUrl = AuthUrls.projectOrigin(BuildConfig.SUPABASE_URL),
             supabaseKey = BuildConfig.SUPABASE_ANON_KEY
         ) {
+            // SDK exceptions can include private request context. App diagnostics use sanitized labels.
+            defaultLogLevel=io.github.jan.supabase.logging.LogLevel.NONE
             install(Auth) {
                 sessionManager = SettingsSessionManager()
                 autoLoadFromStorage = true

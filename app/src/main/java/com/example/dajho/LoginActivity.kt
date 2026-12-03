@@ -10,9 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
-import io.github.jan.supabase.gotrue.OtpType
 import io.github.jan.supabase.gotrue.auth
-import io.github.jan.supabase.gotrue.handleDeeplinks
 import io.github.jan.supabase.gotrue.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -41,6 +39,8 @@ class LoginActivity : AppCompatActivity() {
 
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
+        etPassword.isSaveEnabled=false
+        intent.getStringExtra("email")?.let(etEmail::setText)
         btnLogin = findViewById(R.id.btnLogin)
         tvRegister = findViewById(R.id.tvRegister)
 
@@ -50,14 +50,16 @@ class LoginActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }
+        val openedAuthLink=intent.data!=null
         handleAuthLink(intent)
-        if (intent.data == null) lifecycleScope.launch {
+        if (!openedAuthLink && !intent.getBooleanExtra("force_password_login",false)) lifecycleScope.launch {
             if (SessionAccess.localUser() != null) {
                 startActivity(Intent(this@LoginActivity, HomeActivity::class.java)); finish()
             }
         }
 
         btnLogin.setOnClickListener {
+            if(!btnLogin.isEnabled) return@setOnClickListener
             val email = etEmail.text.toString().trim()
             val password = etPassword.text.toString()
 
@@ -78,33 +80,34 @@ class LoginActivity : AppCompatActivity() {
                     }
 
                     val currentUser = SupabaseModule.client.auth.currentUserOrNull()
-                    if (currentUser != null) {
-                        // 1. Verificar si ya tiene negocio en negocio_usuario
-                        val negocioUsuario = BusinessSession.current()
+                    if(currentUser==null || !currentUser.email.equals(email,ignoreCase=true) || currentUser.emailConfirmedAt==null) {
+                        throw OtpFlowException(OtpFailure.CONFIGURATION)
+                    }
+                    // 1. Verificar si ya tiene negocio en negocio_usuario
+                    val negocioUsuario = BusinessSession.current()
 
-                        // 2. Si NO tiene negocio, crearlo usando los metadatos del registro
-                        val profile = runCatching {
-                            SupabaseModule.client.from("perfil").select {
-                                filter { eq("id", currentUser.id) }
-                            }.decodeSingleOrNull<UsuarioPerfilDto>()
-                        }.getOrNull()
+                    // 2. Si NO tiene negocio, crearlo usando los metadatos del registro
+                    val profile = runCatching {
+                        SupabaseModule.client.from("perfil").select {
+                            filter { eq("id", currentUser.id) }
+                        }.decodeSingleOrNull<UsuarioPerfilDto>()
+                    }.getOrNull()
 
-                        if (negocioUsuario == null && profile?.es_administrador != true) {
-                            val metadata = currentUser.userMetadata
-                            val negocioNombre = metadata?.get("negocio_nombre")?.toString()?.replace("\"", "")
-                            val negocioIdentificacion = metadata?.get("negocio_identificacion")?.toString()?.replace("\"", "")
+                    if (negocioUsuario == null && profile?.es_administrador != true) {
+                        val metadata = currentUser.userMetadata
+                        val negocioNombre = metadata?.get("negocio_nombre")?.toString()?.replace("\"", "")
+                        val negocioIdentificacion = metadata?.get("negocio_identificacion")?.toString()?.replace("\"", "")
 
-                            if (!negocioNombre.isNullOrBlank() && !negocioIdentificacion.isNullOrBlank()) {
-                                runCatching {
-                                    SupabaseModule.client.postgrest.rpc(
-                                        "crear_negocio",
-                                        buildJsonObject {
-                                            put("p_nombre", negocioNombre)
-                                            put("p_identificacion", negocioIdentificacion)
-                                            put("p_direccion", "Sin dirección")
-                                        }
-                                    )
-                                }
+                        if (!negocioNombre.isNullOrBlank() && !negocioIdentificacion.isNullOrBlank()) {
+                            runCatching {
+                                SupabaseModule.client.postgrest.rpc(
+                                    "crear_negocio",
+                                    buildJsonObject {
+                                        put("p_nombre", negocioNombre)
+                                        put("p_identificacion", negocioIdentificacion)
+                                        put("p_direccion", "Sin dirección")
+                                    }
+                                )
                             }
                         }
                     }
@@ -120,7 +123,17 @@ class LoginActivity : AppCompatActivity() {
                     e.rethrowCancellation()
                     logTechnicalFailure("LoginActivity", "auth_signin_request", e)
                     btnLogin.isEnabled = true
-                    AppFeedback.makeText(this@LoginActivity, e.userMessage("iniciar sesión"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+                    if(e.causeChain().filterIsInstance<io.github.jan.supabase.exceptions.RestException>().any {it.error=="email_not_confirmed"}) {
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this@LoginActivity)
+                            .setTitle(R.string.otp_signup_title)
+                            .setMessage("Confirma el correo con el código recibido. Puedes continuar la verificación o solicitar un código nuevo.")
+                            .setPositiveButton("Continuar verificación") {_,_ ->lifecycleScope.launch {
+                                try {
+                                    val flow=EmailOtpSessions.create(applicationContext,email,EmailOtpPurpose.SIGNUP)
+                                    startActivity(EmailOtpActivity.intent(this@LoginActivity,flow))
+                                } catch(error:Exception) {error.rethrowCancellation();logTechnicalFailure("LoginActivity","resume_signup",error)}
+                            }}.setNegativeButton("Volver",null).show()
+                    } else AppFeedback.makeText(this@LoginActivity, if(e is OtpFlowException) e.otpMessage() else e.userMessage("iniciar sesión"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
                 }
             }
         }
@@ -139,41 +152,19 @@ class LoginActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        intent.getStringExtra("email")?.let(etEmail::setText)
         handleAuthLink(intent)
     }
 
     private fun handleAuthLink(link: Intent) {
         val uri = link.data ?: return
+        link.data=null
         if (!AuthRedirect.isTrusted(uri)) return
-        val type = uri.getQueryParameter("type")
-        val isRecovery = (uri.fragment?.contains("type=recovery") == true) || (type == "recovery")
-        if (isRecovery) {
-            val resetIntent = Intent(this, ResetPasswordActivity::class.java).apply {
-                data = uri
-            }
-            startActivity(resetIntent)
-            return
-        }
-        val tokenHash = uri.getQueryParameter("token_hash")?.takeIf { it.isNotBlank() }
-        if (tokenHash != null) {
-            lifecycleScope.launch {
-                try {
-                    SupabaseModule.client.auth.verifyEmailOtp(type=OtpType.Email.EMAIL,tokenHash=tokenHash)
-                    link.data=null
-                    AppFeedback.makeText(this@LoginActivity,
-                        "Correo confirmado. Ahora puedes iniciar sesión",AppFeedback.LENGTH_LONG,AppFeedback.Kind.SUCCESS).show()
-                } catch (error:Exception) {
-                    error.rethrowCancellation()
-                    logTechnicalFailure("LoginActivity","auth_confirm_token_hash",error)
-                    AppFeedback.makeText(this@LoginActivity,error.userMessage("confirmar el correo"),
-                        AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()
-                }
-            }
-            return
-        }
-        SupabaseModule.client.handleDeeplinks(link) {
-            runOnUiThread {
-                AppFeedback.makeText(this, "Correo confirmado. Inicia sesión para continuar.", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
+        lifecycleScope.launch {
+            try { EmailOtpActivity.openHistorical(this@LoginActivity,uri) }
+            catch(error:Exception) {
+                error.rethrowCancellation();logTechnicalFailure("LoginActivity","historical_auth_link",error)
+                AppFeedback.makeText(this@LoginActivity,error.otpMessage(),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()
             }
         }
     }

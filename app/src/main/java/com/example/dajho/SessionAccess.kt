@@ -37,11 +37,31 @@ internal suspend fun resolveLocalUser(
     }
 }
 
+/** Older non-email identity snapshots remain usable; explicit unconfirmed email accounts cannot access commerce. */
+internal fun UserInfo.commercialIdentityAllowed():Boolean =
+    email.isNullOrBlank() || emailConfirmedAt!=null
+
+/** An older app may have persisted the purpose from a recovery email fragment. */
+internal fun io.github.jan.supabase.gotrue.user.UserSession.commercialSessionAllowed():Boolean =
+    !type.trim().equals("recovery",ignoreCase=true)
+
+internal suspend fun resolveCommercialUser(
+    status:()->SessionStatus,
+    storedSession:suspend ()->io.github.jan.supabase.gotrue.user.UserSession?
+):UserInfo? {
+    val before=status()
+    if(before is SessionStatus.Authenticated && !before.session.commercialSessionAllowed()) return null
+    val user=resolveLocalUser(status) {storedSession()?.takeIf {it.commercialSessionAllowed()}?.user}
+    val after=status()
+    if(after is SessionStatus.Authenticated && !after.session.commercialSessionAllowed()) return null
+    return user?.takeIf {it.commercialIdentityAllowed()}
+}
+
 internal object SessionAccess {
     suspend fun localUser(): UserInfo? {
         val auth = SupabaseModule.client.auth
         auth.awaitInitialization()
-        return resolveLocalUser({ auth.sessionStatus.value }) { auth.sessionManager.loadSession()?.user }
+        return resolveCommercialUser({ auth.sessionStatus.value }) { auth.sessionManager.loadSession() }
     }
 
     /** Revoke this server session when reachable and always forget it on this device. */
