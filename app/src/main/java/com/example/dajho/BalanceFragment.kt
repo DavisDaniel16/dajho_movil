@@ -85,36 +85,26 @@ class BalanceFragment : Fragment() {
         out.putLong("supplier",supplier ?: 0);out.putString("from",fromDate);out.putString("to",toDate);out.putString("method",method);out.putString("kind",kind);out.putString("person",person);out.putLong("customer",customer ?: 0L)
     }
     private fun filterMenu() {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Filtrar balance")
-            .setItems(arrayOf("Período","Método de pago","Ingresos o gastos","Usuario","Cliente","Proveedor","Quitar filtros")) {_,i ->
-                when(i) {
-                    0 -> RetailPeriodSheet.create(fromDate,toDate).show(childFragmentManager,"balance_period")
-                    1 -> com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Método")
-                        .setItems(arrayOf("Todos","Efectivo","Transferencia","QR")) {_,j -> method=listOf(null,"efectivo","transferencia","qr")[j];applyFilters()}.show()
-                    2 -> com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Movimiento")
-                        .setItems(arrayOf("Todos","Ingresos","Gastos")) {_,j ->kind=listOf(null,"ingreso","egreso")[j];applyFilters()}.show()
-                    3 -> {
-                        val values=allMovements.mapNotNull {it.usuario_id}.distinct()
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Usuario")
-                            .setItems((listOf("Todos")+values.map {if(it==BusinessSession.localUserId) "Mi usuario" else it.take(8)}).toTypedArray()) {_,j ->person=values.getOrNull(j-1);applyFilters()}.show()
-                    }
-                    4 -> viewLifecycleOwner.lifecycleScope.launch {
-                        val clients=CustomerRepository.clients(userNegocioId ?: return@launch,requireContext())
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Cliente")
-                            .setItems((listOf("Todos")+clients.map {it.nombre ?: "Cliente"}).toTypedArray()) {_,j ->customer=clients.getOrNull(j-1)?.id;applyFilters()}.show()
-                    }
-                    5 -> viewLifecycleOwner.lifecycleScope.launch {try {
-                        val suppliers=SupplierRepository.load(requireContext(),userNegocioId ?: return@launch,SyncManager.ownerFor(userNegocioId!!))
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Proveedor").setItems((listOf("Todos")+suppliers.map {it.nombre}).toTypedArray()) {_,index ->supplier=suppliers.getOrNull(index-1)?.id;applyFilters()}.show()
-                    } catch(e:Exception) {if(e is kotlinx.coroutines.CancellationException) throw e;AppFeedback.makeText(requireContext(),e.userMessage(),AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()}}
-                    else -> {supplier=null;fromDate=null;toDate=null;method=null;kind=null;person=null;customer=null;applyFilters()}
-                }
-            }.show()
+        val initial=Bundle().apply {
+            putString("from",fromDate);putString("to",toDate);putString("method",method)
+            putString("kind",kind);putString("person",person)
+            putString("customer",customer?.toString());putString("supplier",supplier?.toString())
+        }
+        // Options come from the already-authorized displayed snapshot, with no extra data disclosure.
+        fun ids(values:List<Long>,label:String)=listOf("" to "Todos")+values.distinct().sorted().map {it.toString() to "$label #$it"}
+        val users=allMovements.mapNotNull {it.usuario_id}.distinct()
+        FinancialFiltersSheet.create("Filtros de balance","balance_filters",initial,listOf(
+            FinancialFiltersSheet.field("method","Método de pago",listOf("" to "Todos","efectivo" to "Efectivo","transferencia" to "Transferencia","qr" to "QR")),
+            FinancialFiltersSheet.field("kind","Ingresos o gastos",listOf("" to "Todos","ingreso" to "Ingresos","egreso" to "Gastos")),
+            FinancialFiltersSheet.field("person","Usuario",listOf("" to "Todos")+users.map {it to if(it==BusinessSession.localUserId) "Mi usuario" else "Usuario ${it.take(8)}"}),
+            FinancialFiltersSheet.field("customer","Cliente",ids(allMovements.mapNotNull {it.cliente_id},"Cliente")),
+            FinancialFiltersSheet.field("supplier","Proveedor",ids(allMovements.mapNotNull {it.proveedor_id},"Proveedor"))
+        ),period=true).show(childFragmentManager,"balance_filters")
     }
     private fun applyFilters() {
         val rows=OperationalFilters.balance(allMovements,fromDate,toDate,method,kind,person,customer,supplier)
         filterButton.text=listOfNotNull(fromDate?.let {"Desde $it"},toDate?.let {"Hasta $it"},method,kind,person?.let {"Usuario"},customer?.let {"Cliente"},supplier?.let {"Proveedor"}).joinToString(" · ").ifBlank {"Filtrar balance · Todos los movimientos"}
-        renderBalance(BalanceNegocioDto(rows.filter {it.tipo=="ingreso"}.sumOf {it.monto},rows.filter {it.tipo=="egreso"}.sumOf {it.monto},rows))
+        renderBalance(OperationalFilters.balanceTotals(rows))
     }
 
     override fun onCreateView(
@@ -123,7 +113,7 @@ class BalanceFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         val root=android.widget.LinearLayout(requireContext()).apply {orientation=android.widget.LinearLayout.VERTICAL}
-        filterButton=com.google.android.material.button.MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {text="Filtrar balance";setOnClickListener {filterMenu()}}
+        filterButton=com.google.android.material.button.MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {text="Filtrar balance";setIconResource(R.drawable.ic_filter);setOnClickListener {filterMenu()}}
         root.addView(filterButton)
         root.addView(inflater.inflate(R.layout.fragment_balance,root,false),android.widget.LinearLayout.LayoutParams(-1,0,1f))
         return root
@@ -152,7 +142,12 @@ class BalanceFragment : Fragment() {
             actualizarAccionesAdministrativas()
         }
 
-        childFragmentManager.setFragmentResultListener("retail_balance_period",viewLifecycleOwner) {_,data ->fromDate=data.getString("from");toDate=data.getString("to");applyFilters()}
+        childFragmentManager.setFragmentResultListener("balance_filters",viewLifecycleOwner) {_,data ->
+            fromDate=data.getString("from");toDate=data.getString("to");method=data.getString("method")
+            kind=data.getString("kind");person=data.getString("person")
+            customer=data.getString("customer")?.toLongOrNull();supplier=data.getString("supplier")?.toLongOrNull()
+            applyFilters()
+        }
         balanceAdapter = BalanceAdapter { movimiento ->
             DetalleVentaBottomSheet.create(SaleDetail.fromMovement(movimiento), userNegocioId)
                 .show(childFragmentManager, "DetalleVentaBottomSheet")
@@ -200,7 +195,7 @@ class BalanceFragment : Fragment() {
     private fun renderBalance(balance:BalanceNegocioDto) {
         balanceAdapter.updateList(balance.movimientos)
         view?.findViewById<TextView>(R.id.tvEstadoBalance)?.apply {
-            setText(R.string.ui_balance_empty)
+            text=if(fromDate!=null || toDate!=null || method!=null || kind!=null || person!=null || customer!=null || supplier!=null) "No hay movimientos para estos filtros." else getString(R.string.ui_balance_empty)
             visibility = if (balance.movimientos.isEmpty()) View.VISIBLE else View.GONE
         }
         tvTotalIngresos.text = "$${String.format(Locale.US, "%.2f", balance.ingresos)}"

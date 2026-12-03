@@ -1,4 +1,12 @@
 <resources>
+    <!-- Navigation actions have no persistent selected state. Keyboard focus remains distinct. -->
+    <style name="Widget.Dajho.Home.ManagementAccess" parent="Widget.Dajho.Card">
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="cardBackgroundColor">@color/home_access_background</item>
+        <item name="strokeColor">@color/home_access_outline</item>
+        <item name="rippleColor">@color/primary</item>
+    </style>
     <style name="Widget.Dajho.Dashboard.Card" parent="Widget.Dajho.Card">
         <item name="cardCornerRadius">24dp</item>
         <item name="strokeColor">@color/divider_color</item>

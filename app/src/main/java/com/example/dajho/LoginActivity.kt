@@ -2,7 +2,6 @@ package com.example.dajho
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -55,36 +54,6 @@ class LoginActivity : AppCompatActivity() {
         if (intent.data == null) lifecycleScope.launch {
             if (SessionAccess.localUser() != null) {
                 startActivity(Intent(this@LoginActivity, HomeActivity::class.java)); finish()
-            }
-        }
-
-        // Manejar Deep Link de confirmación de correo electrónico
-        intent.data?.let { uri ->
-            if (AuthRedirect.isTrusted(uri)) {
-                val tokenHash = uri.getQueryParameter("token_hash")
-
-                if (tokenHash != null) {
-                    lifecycleScope.launch {
-                        try {
-                            SupabaseModule.client.auth.verifyEmailOtp(
-                                type = OtpType.Email.EMAIL,
-                                tokenHash = tokenHash
-                            )
-                            AppFeedback.makeText(
-                                this@LoginActivity,
-                                "Correo confirmado. Ahora puedes iniciar sesión",
-                                AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS
-                            ).show()
-                            intent.data = null // Limpiar el intent para evitar re-verificaciones
-                        } catch (e: Exception) {
-                            AppFeedback.makeText(
-                                this@LoginActivity,
-                                e.userMessage("confirmar el correo"),
-                                AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR
-                            ).show()
-                        }
-                    }
-                }
             }
         }
 
@@ -148,7 +117,8 @@ class LoginActivity : AppCompatActivity() {
                     startActivity(intent)
                     finish()
                 } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    e.rethrowCancellation()
+                    logTechnicalFailure("LoginActivity", "auth_signin_request", e)
                     btnLogin.isEnabled = true
                     AppFeedback.makeText(this@LoginActivity, e.userMessage("iniciar sesión"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
                 }
@@ -182,6 +152,23 @@ class LoginActivity : AppCompatActivity() {
                 data = uri
             }
             startActivity(resetIntent)
+            return
+        }
+        val tokenHash = uri.getQueryParameter("token_hash")?.takeIf { it.isNotBlank() }
+        if (tokenHash != null) {
+            lifecycleScope.launch {
+                try {
+                    SupabaseModule.client.auth.verifyEmailOtp(type=OtpType.Email.EMAIL,tokenHash=tokenHash)
+                    link.data=null
+                    AppFeedback.makeText(this@LoginActivity,
+                        "Correo confirmado. Ahora puedes iniciar sesión",AppFeedback.LENGTH_LONG,AppFeedback.Kind.SUCCESS).show()
+                } catch (error:Exception) {
+                    error.rethrowCancellation()
+                    logTechnicalFailure("LoginActivity","auth_confirm_token_hash",error)
+                    AppFeedback.makeText(this@LoginActivity,error.userMessage("confirmar el correo"),
+                        AppFeedback.LENGTH_LONG,AppFeedback.Kind.ERROR).show()
+                }
+            }
             return
         }
         SupabaseModule.client.handleDeeplinks(link) {

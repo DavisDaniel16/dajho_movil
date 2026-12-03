@@ -26,5 +26,14 @@ class DeudasOverviewFragment:Fragment() {
         if(childFragmentManager.findFragmentById(R.id.retailDebtContent)==null) showTab()
     }
     private fun renderSelection() {choices?.let {row ->for(index in 0 until row.childCount) (row.getChildAt(index) as com.google.android.material.button.MaterialButton).apply {isCheckable=true;isChecked=index==tab;setTextColor(androidx.core.content.ContextCompat.getColor(context,if(index==tab) R.color.sale_action_foreground else R.color.text_primary));backgroundTintList=android.content.res.ColorStateList.valueOf(if(index==tab) androidx.core.content.ContextCompat.getColor(context,R.color.sale_action_background) else android.graphics.Color.TRANSPARENT)}}}
-    private fun showTab() {renderSelection();childFragmentManager.beginTransaction().replace(R.id.retailDebtContent,if(tab==0) DeudasFragment() else PayablesFragment()).commit()}
+    private fun showTab() {
+        renderSelection()
+        val tag=if(tab==0) "receivables" else "payables"
+        val transaction=childFragmentManager.beginTransaction()
+        childFragmentManager.fragments.forEach {transaction.hide(it)}
+        val current=childFragmentManager.findFragmentByTag(tag)
+        if(current!=null) transaction.show(current)
+        else transaction.add(R.id.retailDebtContent,if(tab==0) DeudasFragment() else PayablesFragment(),tag)
+        transaction.commit()
+    }
 }

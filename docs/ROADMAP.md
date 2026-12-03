@@ -7,6 +7,7 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 ## 1. Estado de Capacidades del Sistema
 
 ### 🟢 Implementado
+- **Correcciones funcionales y filtros** (45.2.3): tarjetas neutras en Inicio, preflight/contrato de caja y filtros Material compartidos con totales coherentes. [Evidencia](FASE_45_2_3_VALIDACION.md). La validación visual física sigue pendiente.
 - **Reconciliación y protección financiera** (Fase 45.2.1): política central por recurso; resumen aislado por cuenta/negocio/fecha; confirmación por UUID y conservación explícita de datos locales si falta evidencia, sin sumar importes inciertos. Revisión histórica auditada de productos y selector de fechas anteriores. Ver [evidencia y límites](FASE_45_2_1_VALIDACION.md); la validación física sigue pendiente.
 - **Módulo de Empleados y Permisos Comerciales** (Fases 1, 45 y 45.1): Alta con Edge Function `crear-empleado`, edición administrativa con selectores desplegables Material Design 3 (Activo/Inactivo, sucursales reales del negocio + Sin asignar), diálogo de confirmación de desactivación, exigencia de conexión a Internet para cambios administrativos, límite de descuento por vendedor (`tope_descuento_usd`), búsqueda/filtrado multicriterio y aislamiento estricto por cuenta en caché local SQLite.
 - **Arquitectura Offline-First y Persistencia**: `DajhoDatabase` (SQLite) con cola transaccional `PendingSyncItem`.
@@ -18,6 +19,7 @@ Plan de trabajo detallado por fases para la evolución de **DAJHO 2.0**, diferen
 - **Control de Acceso por Rol**: Interfaz adaptativa que oculta módulos administrativos a vendedores.
 
 ### 🟡 Implementado Localmente / Pendiente de Despliegue Remoto
+- **Autenticación 45.2.3**: callback Android corregido; 404 del navegador aún sin atribución definitiva. Destino comunicado: https://dajho.com/ (HEAD 200 el 03/12/2026). Falta comprobar la cadena de redirecciones, Site URL, Redirect URLs y plantilla; no se modificó configuración remota. [Checklist exacto](FASE_45_2_3_AUTH.md).
 - **Persistencia Remota e Integración de Tallas (Fases 44 a 44.7.2)**:
   - *Estado*: Implementación parcial conservada; integración remota suspendida mediante bandera `ENABLE_REMOTE_SIZE_SYNC = false`. La gestión local de tallas en SQLite funciona con aislamiento estricto por `(userId, negocioId)`. Script SQL `20261203_configuracion_tallas.sql` (tabla `configuracion_talla`, RPCs `guardar_talla_config` / `obtener_tallas_config`, contrato de versiones 0/N e idempotencia estricta por payload) corregido y preparado en `supabase/migrations/`.
   - *Pendiente*: Despliegue del script SQL en Supabase remoto, validación completa de UUID/orden, encadenamiento de solicitudes, confirmación remota de operaciones, conciliación histórica y validación cruzada entre cuentas.

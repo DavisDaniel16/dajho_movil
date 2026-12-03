@@ -10,7 +10,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 object SupabaseModule {
     val client: SupabaseClient by lazy {
         createSupabaseClient(
-            supabaseUrl = BuildConfig.SUPABASE_URL,
+            supabaseUrl = AuthUrls.projectOrigin(BuildConfig.SUPABASE_URL),
             supabaseKey = BuildConfig.SUPABASE_ANON_KEY
         ) {
             install(Auth) {

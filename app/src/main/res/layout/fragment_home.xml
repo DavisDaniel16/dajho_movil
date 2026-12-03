@@ -248,7 +248,7 @@
                 <!-- 1. Catálogo -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardCatalog"
-                    style="@style/Widget.Dajho.Card.QuickAccess"
+                    style="@style/Widget.Dajho.Home.ManagementAccess"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
@@ -284,7 +284,7 @@
                 <!-- 2. Clientes -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardClients"
-                    style="@style/Widget.Dajho.Card"
+                    style="@style/Widget.Dajho.Home.ManagementAccess"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
@@ -320,7 +320,7 @@
                 <!-- 3. Proveedores -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardProviders"
-                    style="@style/Widget.Dajho.Card"
+                    style="@style/Widget.Dajho.Home.ManagementAccess"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
@@ -356,7 +356,7 @@
                 <!-- 4. Caja -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardCash"
-                    style="@style/Widget.Dajho.Card"
+                    style="@style/Widget.Dajho.Home.ManagementAccess"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
@@ -391,7 +391,7 @@
                 <!-- 5. Gastos -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExpenses"
-                    style="@style/Widget.Dajho.Card"
+                    style="@style/Widget.Dajho.Home.ManagementAccess"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
@@ -426,7 +426,7 @@
                 <!-- 6. Deudas / Fiados -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardDebts"
-                    style="@style/Widget.Dajho.Card"
+                    style="@style/Widget.Dajho.Home.ManagementAccess"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"

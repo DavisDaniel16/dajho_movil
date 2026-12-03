@@ -87,6 +87,8 @@ class ResetPasswordActivity : AppCompatActivity() {
                             tokenHash = tokenHash
                         )
                     } catch (e: Exception) {
+                        e.rethrowCancellation()
+                        logTechnicalFailure("ResetPassword","auth_recovery_token_hash",e)
                         AppFeedback.makeText(
                             this@ResetPasswordActivity,
                             e.userMessage("verificar el enlace de recuperación"),
@@ -145,6 +147,8 @@ class ResetPasswordActivity : AppCompatActivity() {
                 startActivity(intent)
                 finish()
             } catch (e: Exception) {
+                e.rethrowCancellation()
+                logTechnicalFailure("ResetPassword","auth_password_update",e)
                 setLoading(false)
                 AppFeedback.makeText(
                     this@ResetPasswordActivity,

@@ -24,6 +24,7 @@ class DeudasFragment : Fragment() {
     private var allDebts=emptyList<DeudaDto>()
     private var query=""
     private var aging=0
+    private lateinit var filterButton:com.google.android.material.button.MaterialButton
     private lateinit var debtSummary: android.widget.TextView
     override fun onSaveInstanceState(out:Bundle) {super.onSaveInstanceState(out);out.putString("debt_query",query);out.putInt("debt_aging",aging)}
 
@@ -32,7 +33,7 @@ class DeudasFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        query=savedInstanceState?.getString("debt_query").orEmpty();aging=savedInstanceState?.getInt("debt_aging") ?: 0
+        if(savedInstanceState!=null) {query=savedInstanceState.getString("debt_query").orEmpty();aging=savedInstanceState.getInt("debt_aging").coerceIn(0,5)}
         val root=android.widget.LinearLayout(requireContext()).apply {orientation=android.widget.LinearLayout.VERTICAL;setPadding(16,0,16,0)}
         val search=com.google.android.material.textfield.TextInputEditText(requireContext()).apply {hint="Buscar cliente o teléfono";setText(query);isSingleLine=true}
         val box=com.google.android.material.textfield.TextInputLayout(requireContext());box.addView(search);root.addView(box)
@@ -41,11 +42,12 @@ class DeudasFragment : Fragment() {
             override fun afterTextChanged(s:android.text.Editable?) {query=s.toString();renderDebts()}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) {}
         })
-        root.addView(com.google.android.material.button.MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            val labels=arrayOf("Todas las deudas","Vencidas","Vencen en 7 días","Sin vencimiento")
-            text=labels[aging]
-            setOnClickListener {com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Vencimiento").setItems(labels) {_,i ->aging=i;text=labels[i];renderDebts()}.show()}
-        })
+        filterButton=com.google.android.material.button.MaterialButton(requireContext(),null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text="Estado: ${OperationalFilters.debtLabels[aging]}"
+            setOnClickListener {FinancialFiltersSheet.debt("Filtros de cuentas por cobrar","receivable_filters",aging).show(childFragmentManager,"receivable_filters")}
+        }
+        filterButton.setIconResource(R.drawable.ic_filter)
+        root.addView(filterButton)
         debtSummary=android.widget.TextView(requireContext()).apply {setPadding(16,16,16,16)};root.addView(debtSummary)
         root.addView(inflater.inflate(R.layout.fragment_deudas,root,false),android.widget.LinearLayout.LayoutParams(-1,0,1f))
         return root
@@ -68,6 +70,11 @@ class DeudasFragment : Fragment() {
         rvDeudas.adapter = deudaAdapter
         view.findViewById<View>(R.id.btnReintentarCarga).setOnClickListener { cargarDeudas() }
 
+        childFragmentManager.setFragmentResultListener("receivable_filters",viewLifecycleOwner) {_,data ->
+            aging=data.getString("aging")?.toIntOrNull()?.takeIf {it in 0..5} ?: 0
+            filterButton.text="Estado: ${OperationalFilters.debtLabels[aging]}${if(aging!=0) " · Filtro activo" else ""}"
+            renderDebts()
+        }
         childFragmentManager.setFragmentResultListener("deudas_actualizadas", viewLifecycleOwner) { _, _ -> cargarDeudas() }
         parentFragmentManager.setFragmentResultListener(HomeActivity.RESULTADO_CONEXION, viewLifecycleOwner) { _, _ -> cargarDeudas() }
         cargarDeudas()
@@ -89,12 +96,12 @@ class DeudasFragment : Fragment() {
                 val db=DajhoDatabase.getInstance(ctx)
                 cacheFirstLoad(
                     local={
-                        val rows=db.getDeudas(business)
+                        val rows=DebtHistoryRepository.cached(db,owner,business)
                         if(rows.isNotEmpty() || db.retailCache(owner,business,"debts_loaded")!=null) rows else null
                     },
                     online={ctx.hasInternetConnection()},
                     remote={
-                        val rows=CustomerRepository.debts(business,ctx)
+                        val rows=DebtHistoryRepository.load(ctx,business,owner)
                         require(SyncManager.ownerFor(business)==owner) { "La cuenta cambió" }
                         db.saveRetailCache(owner,business,"debts_loaded","true")
                         rows
@@ -120,7 +127,13 @@ class DeudasFragment : Fragment() {
     private fun renderDebts() {
                 if(!::deudaAdapter.isInitialized) return
                 val deudasRaw=OperationalFilters.debts(allDebts,query,aging)
-                debtSummary.text="Saldo: ${"$"+Money.decimal(deudasRaw.sumOf {it.saldo ?: 0.0}).toPlainString()} · ${deudasRaw.size} deudas"
+                val complete=BusinessSession.localUserId?.let {owner ->userNegocioId?.let {business ->
+                    DebtHistoryRepository.completeCache(DajhoDatabase.getInstance(requireContext()),owner,business)
+                }}==true
+                val pending=userNegocioId?.let {DajhoDatabase.getInstance(requireContext()).hasSharedPending(it,PendingResource.DEBTS)}==true
+                debtSummary.text="Saldo: ${"$"+Money.decimal(deudasRaw.sumOf {it.saldo ?: 0.0}).toPlainString()} · ${deudasRaw.size} deudas"+
+                    (if(pending) "\nDatos locales · Hay operaciones pendientes de sincronizar." else "")+
+                    (if(!complete && aging in setOf(4,5)) "\nHistorial incompleto · Conéctate para cargar las cuentas pagadas." else "")
                 // Agrupar por cliente_id
                 val deudasAgrupadas = deudasRaw.groupBy { it.cliente_id }.map { (clienteId, fiadosCliente) ->
                     val primerCliente = fiadosCliente.firstOrNull()?.cliente
@@ -138,7 +151,7 @@ class DeudasFragment : Fragment() {
                 deudaAdapter.updateList(deudasAgrupadas)
 
                 view?.findViewById<android.widget.TextView>(R.id.tvEstadoVacio)?.apply {
-                    setText(R.string.ui_debts_empty)
+                    text=if(query.isNotBlank() || aging!=0) "No hay cuentas por cobrar para estos filtros." else getString(R.string.ui_debts_empty)
                     visibility = if (deudasAgrupadas.isEmpty()) View.VISIBLE else View.GONE
                 }
 

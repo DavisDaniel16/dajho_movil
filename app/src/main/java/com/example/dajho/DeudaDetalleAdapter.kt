@@ -39,11 +39,11 @@ class DeudaDetalleAdapter(
         }
 
         val fechaRaw = item.venta?.fecha_dispositivo
-        val fechaStr = if (!fechaRaw.isNullOrEmpty()) fechaRaw.take(10) else ""
+        val fechaStr = if (!fechaRaw.isNullOrEmpty()) runCatching {if(fechaRaw.length==10) java.time.LocalDate.parse(fechaRaw).toString() else java.time.OffsetDateTime.parse(fechaRaw).atZoneSameInstant(java.time.ZoneId.of("America/Guayaquil")).toLocalDate().toString()}.getOrDefault("") else ""
 
         holder.tvFechaCompra.text = if (fechaStr.isNotEmpty()) "$resumenProductos • $fechaStr" else resumenProductos
         val due=item.fecha_vencimiento
-        val overdue=due!=null && due<java.time.LocalDate.now().toString() && (item.saldo ?: 0.0)>0
+        val overdue=due!=null && due<RetailDates.today().toString() && (item.saldo ?: 0.0)>0 && item.estado !in setOf("pagado","anulado")
         holder.tvEstado.text = "${if(overdue) "Vencida" else item.estado?.replaceFirstChar {it.uppercase()} ?: "Pendiente"} · ${due?.let {"Vence: $it"} ?: "Sin vencimiento"}\nOriginal: $${String.format(Locale.US,"%.2f",item.monto_original ?: 0.0)}"
 
         val saldo = item.saldo ?: item.monto_original ?: 0.0

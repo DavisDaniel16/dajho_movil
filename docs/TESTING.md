@@ -18,6 +18,8 @@ Para cumplir de forma estricta con las restricciones del proyecto (prohibición 
 
 La línea base auditada de `0a33d3c` aprobó **239 pruebas JVM**. La fase 45.2.1 amplía la suite a **305 pruebas**, con cero fallos u omisiones en la ejecución validada. Los resultados y límites se detallan en [FASE_45_2_1_VALIDACION.md](FASE_45_2_1_VALIDACION.md). Las pruebas usan producción real con SQLite Robolectric y sustitutos únicamente en los límites de red; no equivalen a una validación integral en dispositivo.
 
+La fase 45.2.3 conserva esas 305 pruebas y añade 30: **335 aprobadas, 0 fallos y 0 omitidas** el 03/12/2026. `CashOperationContractTest` comprueba importes, parámetros y escalares de caja, preflight y autorización; `FinancialFiltersTest` comprueba filtros individuales/combinados y totales; `FinancialFiltersSheetTest` y `HomeAccessCardTest` inflan XML Material real; `DebtHistoryContractTest` verifica el cliente PostgREST, paginación y SQLite; las pruebas Auth ejercen el SDK real con Ktor MockEngine y los contratos de URL/404. No se abrieron cajas, crearon cuentas ni enviaron correos reales. Lint finaliza correctamente con 907 advertencias en el proyecto. El 404 histórico del navegador permanece sin reproducción y pendiente de la configuración remota, como detalla [FASE_45_2_3_AUTH.md](FASE_45_2_3_AUTH.md).
+
 La validación conjunta permitida es `./gradlew :app:testDebugUnitTest :app:lintDebug`. Su grafo se inspeccionó antes: produce clases/recursos de pruebas JVM, sin tareas de empaquetado APK/AAB ni ejecución de instrumentación.
 
 Áreas cubiertas por la fase:

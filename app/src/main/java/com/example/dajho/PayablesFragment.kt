@@ -20,10 +20,10 @@ import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.serialization.json.*
-import java.time.LocalDate
 
 class PayablesFragment:Fragment() {
     private lateinit var content:LinearLayout;private lateinit var results:LinearLayout;private lateinit var summary:TextView
+    private lateinit var filterButton:com.google.android.material.button.MaterialButton
     private var all=emptyList<PayableDto>();private var query="";private var filter=0;private var business=0L;private var owner="";private var job:Job?=null
     override fun onCreate(state:Bundle?) {super.onCreate(state);query=state?.getString("payable_query").orEmpty();filter=state?.getInt("payable_filter") ?: 0}
     override fun onSaveInstanceState(out:Bundle) {super.onSaveInstanceState(out);out.putString("payable_query",query);out.putInt("payable_filter",filter)}
@@ -34,8 +34,16 @@ class PayablesFragment:Fragment() {
     override fun onViewCreated(view:View,state:Bundle?) {
         content.addView(retailText("Cuentas por pagar",22f));content.addView(retailText("Controla lo que debes a tus proveedores y registra cada abono.",14f))
         val box=TextInputLayout(requireContext()).apply {hint="Buscar proveedor o concepto"};box.addView(TextInputEditText(box.context).apply {id=R.id.retailPayableSearch;setText(query);isSingleLine=true;doAfterTextChanged {query=it.toString();render()}});content.addView(box)
-        val labels=arrayOf("Pendientes","Vencidas","Vencen en 7 días","Sin vencimiento","Pagadas","Todas")
-        content.addView(retailButton(labels[filter]) {}.apply {setOnClickListener {MaterialAlertDialogBuilder(requireContext()).setTitle("Estado y vencimiento").setItems(labels) {_,i ->filter=i;text=labels[i];render()}.show()}})
+        filterButton=retailButton("Estado: ${OperationalFilters.debtLabels[filter]}") {
+            FinancialFiltersSheet.debt("Filtros de cuentas por pagar","payable_filters",filter).show(childFragmentManager,"payable_filters")
+        }
+        filterButton.setIconResource(R.drawable.ic_filter)
+        content.addView(filterButton)
+        childFragmentManager.setFragmentResultListener("payable_filters",viewLifecycleOwner) {_,data ->
+            filter=data.getString("aging")?.toIntOrNull()?.takeIf {it in 0..5} ?: 0
+            filterButton.text="Estado: ${OperationalFilters.debtLabels[filter]}${if(filter!=0) " · Filtro activo" else ""}"
+            render()
+        }
         content.addView(retailButton("Registrar cuenta por pagar",true) {if(business>0) GastoBottomSheet(business).apply {requireArguments().putBoolean("unpaid",true)}.show(childFragmentManager,"new_payable")})
         content.addView(retailButton("Actualizar") {load()});summary=retailText("");content.addView(summary)
         results=LinearLayout(requireContext()).apply {orientation=LinearLayout.VERTICAL};content.addView(results)
@@ -71,13 +79,7 @@ class PayablesFragment:Fragment() {
     }
     private fun render() {
         if(!::results.isInitialized) return
-        val today=RetailDates.today();val rows=all.filter {row ->
-            val due=row.vencimiento?.let {runCatching {LocalDate.parse(it)}.getOrNull()}
-            "${row.proveedor_nombre} ${row.concepto}".contains(query,true) && when(filter) {
-                0 ->row.saldo>0;1 ->row.saldo>0 && due!=null && due<today;2 ->row.saldo>0 && due!=null && due>=today && due<=today.plusDays(7)
-                3 ->row.saldo>0 && due==null;4 ->row.saldo==0.0;else ->true
-            }
-        }.sortedWith(compareBy<PayableDto> {it.vencimiento ?: "9999"}.thenBy {it.proveedor_nombre})
+        val rows=OperationalFilters.payables(all,query,filter)
         summary.text="Saldo: $${Money.decimal(rows.sumOf {it.saldo})} · ${rows.size} cuentas"
         results.removeAllViews()
         if(rows.isEmpty()) results.addView(retailText(if(all.isEmpty()) "Todavía no tienes cuentas por pagar. Registra un gasto y elige Por pagar." else "No hay cuentas para este filtro."))

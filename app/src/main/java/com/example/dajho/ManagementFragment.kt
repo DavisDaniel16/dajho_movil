@@ -1328,16 +1328,13 @@ class ManagementFragment : Fragment() {
     }
 
     private fun cashForm(close: Boolean) {
+        val account=BusinessSession.localUserId ?: return
+        val selectedBusiness=business
+        val version=BusinessSession.scopeVersion
         showForm(if (close) "Cerrar caja" else "Abrir caja", listOf(FormField(if (close) "Efectivo contado" else "Efectivo inicial", numeric = true)), { load() }) {
-            val amount = Money.amount(it[0]); require(amount.signum() >= 0) { "El monto no puede ser negativo" }
-            require(requireContext().hasInternetConnection()) { "Confirma apertura o cierre con conexión; las ventas ya guardadas seguirán pendientes" }
-            SyncManager.ownerFor(business)
-            require(!DajhoDatabase.getInstance(requireContext()).hasSharedPending(business,PendingResource.CASH)) { "Sincroniza o revisa los movimientos de caja pendientes antes de cambiar la caja" }
-            val result = rpc(if (close) "cerrar_caja" else "abrir_caja", buildJsonObject {
-                put(if (close) "p_monto_declarado" else "p_monto_inicial", Money.json(amount))
-            })
-            DajhoDatabase.getInstance(requireContext()).setCajaEstado(business, !close)
-            if (close) AppFeedback.makeText(requireContext(), "Caja cerrada. Diferencia: $${result.data}", AppFeedback.LENGTH_LONG, AppFeedback.Kind.SUCCESS).show()
+            val result=CashRegisterRepository.change(requireContext(),selectedBusiness,account,close,it[0],version)
+            AppFeedback.makeText(requireContext(),if(close) "Caja cerrada. Diferencia: $$result" else "Caja abierta y confirmada.",
+                AppFeedback.LENGTH_LONG,AppFeedback.Kind.SUCCESS).show()
         }
     }
 

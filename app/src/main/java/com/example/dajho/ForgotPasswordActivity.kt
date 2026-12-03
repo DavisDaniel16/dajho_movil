@@ -13,7 +13,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.launch
 
 class ForgotPasswordActivity : AppCompatActivity() {
@@ -86,7 +85,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                SupabaseModule.client.auth.resetPasswordForEmail(email, BuildConfig.AUTH_REDIRECT_URL)
+                AuthRequests.recover(SupabaseModule.client, BuildConfig.AUTH_REDIRECT_URL, email)
                 setLoading(false)
 
                 tvSuccessSubtitle.text = "Hemos enviado un enlace de recuperación a $email. Sigue las instrucciones para crear tu nueva contraseña."
@@ -100,6 +99,8 @@ class ForgotPasswordActivity : AppCompatActivity() {
                     AppFeedback.Kind.SUCCESS
                 ).show()
             } catch (e: Exception) {
+                e.rethrowCancellation()
+                logTechnicalFailure("ForgotPassword", "auth_recovery_request", e)
                 setLoading(false)
                 AppFeedback.makeText(
                     this@ForgotPasswordActivity,

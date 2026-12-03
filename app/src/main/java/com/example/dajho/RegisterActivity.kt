@@ -1,6 +1,5 @@
 package com.example.dajho
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -12,8 +11,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
-import io.github.jan.supabase.gotrue.auth
-import io.github.jan.supabase.gotrue.providers.builtin.Email
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -120,16 +117,14 @@ class RegisterActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 try {
                     // Registro guardando datos del negocio en los metadatos del usuario
-                    SupabaseModule.client.auth.signUpWith(Email) {
-                        this.email = email
-                        this.password = password
-                        this.data = buildJsonObject {
+                    AuthRequests.register(SupabaseModule.client, BuildConfig.AUTH_REDIRECT_URL, email, password,
+                        buildJsonObject {
                             put("nombre", name)
                             put("negocio_nombre", businessName)
                             put("negocio_identificacion", businessIdentificacion)
+                            // Existing Supabase user metadata; this does not select a Brevo SMTP template.
                             put("template_id", 2)
-                        }
-                    }
+                        })
 
                     progressBar.visibility = View.GONE
                     btnRegister.isEnabled = true
@@ -137,6 +132,8 @@ class RegisterActivity : AppCompatActivity() {
                     AppFeedback.onNextScreen(LoginActivity::class.java, R.string.feedback_account_created)
                     finish()
                 } catch (e: Exception) {
+                    e.rethrowCancellation()
+                    logTechnicalFailure("RegisterActivity", "auth_signup_request", e)
                     progressBar.visibility = View.GONE
                     btnRegister.isEnabled = true
                     AppFeedback.makeText(this@RegisterActivity, e.userMessage("crear la cuenta"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()

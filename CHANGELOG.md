@@ -6,6 +6,17 @@ Historial completo de cambios, fases de desarrollo e hitos técnicos registrados
 
 ## [DAJHO 2.0] — Fases de Desarrollo
 
+### [Fase 45.2.3] - Correcciones de caja, filtros, interfaz y autenticación
+- Inicio: las seis tarjetas de gestión comparten superficie neutra y estados de pulsación/foco; se elimina el amarillo permanente de Catálogo sin rediseñar.
+- Caja: contrato verificado con RPC remota, consulta previa de caja abierta, validación de importes y respuestas escalares, estado cacheado solo tras confirmación y mensajes específicos. El negocio6 ya tiene la caja42 abierta; no se ejecutaron aperturas/cierres de prueba.
+- Filtros XML Material reutilizables de balance/cuentas: aplicar/limpiar, selección visible, fechas Guayaquil, totales coherentes, vacío explícito y conservación del estado. Historial paginado de cuentas por cobrar con RLS, detalle y caché separada, sin sobrescribir efectos offline.
+- Auth: callback completo explícito en registro/recuperación, ruta de confirmación unificada, URLs validadas y mensajes 404 por etapa. Destino comunicado https://dajho.com/ (HEAD 200 el 03/12/2026); el 404 histórico sigue pendiente de identificar en la cadena de redirecciones y configuración remota; no se culpa a SMTP.
+- Conservadas las correcciones financieras, UUID, Offline-First y tallas remotas desactivadas.
+- Validación 03/12/2026: 335 pruebas JVM (305 anteriores + 30 nuevas), 0 fallos/omitidas; lint exitoso con 907 advertencias del proyecto. Sin APK/AAB ni pruebas instrumentadas.
+- Evidencia, límites y comprobaciones físicas pendientes en [validación](docs/FASE_45_2_3_VALIDACION.md) e [informe Auth](docs/FASE_45_2_3_AUTH.md).
+
+---
+
 ### [Fase 45.2.1] - Corrección de reconciliación financiera y aislamiento de datos
 - Resumen por cuenta, negocio y fecha en `retail_cache`; los registros antiguos sin cuenta quedan conservados en `resumen_dia`, sin atribución automática.
 - Se elimina la suma de payloads locales sobre totales remotos. Se comprueban UUID con RLS y se conservan los efectos locales cuando la inclusión remota es incierta.

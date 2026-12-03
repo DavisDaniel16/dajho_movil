@@ -46,6 +46,8 @@ fun Throwable.userMessage(action: String = "completar la operación"): String {
                 "La sesión ya no es válida. Vuelve a iniciar sesión para continuar."
             code == "user_banned" ->
                 "Esta cuenta tiene el acceso suspendido. Contacta al administrador."
+            remote.statusCode == 404 ->
+                "No se encontró la ruta del servicio (HTTP 404) al intentar $action. Revisa la URL y la etapa del proceso con soporte."
             remote.statusCode == 429 || code.startsWith("over_") && code.endsWith("rate_limit") ->
                 "Se alcanzó el límite de solicitudes. Espera unos minutos antes de volver a intentarlo."
             remote.statusCode == 403 || code == "42501" || code.contains("permission denied") || code.contains("row-level security") ->

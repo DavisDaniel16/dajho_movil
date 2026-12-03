@@ -1,0 +1,7 @@
+<resources>
+    <string name="filter_close">Cerrar</string>
+    <string name="filter_help">Combina opciones y aplica para actualizar los resultados.</string>
+    <string name="filter_apply">Aplicar filtros</string>
+    <string name="filter_clear">Limpiar filtros</string>
+    <string name="filter_dates_error">Revisa las fechas: usa AAAA-MM-DD y un período en orden.</string>
+</resources>

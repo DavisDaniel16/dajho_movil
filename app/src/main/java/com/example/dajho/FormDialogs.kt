@@ -175,7 +175,9 @@ fun Fragment.showForm(
                 onSaved()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                AppFeedback.makeText(root, e.userMessage("guardar los datos del formulario"), AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
+                logTechnicalFailure("FormDialogs","save_form",e)
+                val message=if(e is CashOperationException) e.displayMessage else e.userMessage("guardar los datos del formulario")
+                AppFeedback.makeText(root, message, AppFeedback.LENGTH_LONG, AppFeedback.Kind.ERROR).show()
             } finally {
                 btnSave.isEnabled = true
             }
